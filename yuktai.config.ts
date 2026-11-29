@@ -25,12 +25,12 @@ const config = {
   features: {
     launcher: true, // ✨ one button that shows / hides all the tools below
     accessibility: true, // ♿ contrast, colours, colour blindness, text size, dyslexia font, reduced motion
-    agent: true, // 🤖 AI agent (Chrome built-in AI, runs in the browser)
+    agent: false, // 🤖 AI agent (Chrome built-in AI, runs in the browser)
     pageTools: true, // 🛠 Copilot, QA report (WCAG checks), Forms, Design, Ask, Voice
     rag: false, // 💬 extra page-search chat button (Ask page below does the same job, better)
     vibeCoder: false, // ⚡ developer code generator: keep off on the public site
-    ask: true, // "ఈ పేజీని అడగండి" panel (Ctrl + K)
-    webmcp: true, // browser AI agents can use the "searchBhavalamala" tool (lib/webmcp.ts)
+    ask: false, // "ఈ పేజీని అడగండి" panel (Ctrl + K)
+    webmcp: false, // browser AI agents can use the "searchBhavalamala" tool (lib/webmcp.ts)
   },
 
   /* ── Where and how the tools open ──────────────────────────────────────── */

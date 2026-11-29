@@ -1,4 +1,4 @@
-// AGENTS.md → see "FeaturedContent Component Rules"
+// AGENTS.md → see "Poem Rotation Module" and the శతకముల rules
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";

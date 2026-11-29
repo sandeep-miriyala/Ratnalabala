@@ -1,0 +1,34 @@
+"use client";
+
+/* Navbar లో "చాట్ | క్లాసిక్": ముఖ పేజీ ఏ రూపంలో తెరుచుకోవాలో పాఠకుడే ఎంచుకుంటారు.
+   వేరే పేజీ నుంచి నొక్కితే ముఖ పేజీకి వెళ్తుంది. */
+
+import { usePathname, useRouter } from "next/navigation";
+import { useSiteStyle, type SiteStyle } from "@/lib/ask/style";
+
+const OPTIONS: { id: SiteStyle; label: string; icon: string }[] = [
+  { id: "chat", label: "చాట్", icon: "💬" },
+  { id: "classic", label: "క్లాసిక్", icon: "▦" },
+];
+
+export default function StyleToggle({ compact = false }: { compact?: boolean }) {
+  const { style, setStyle } = useSiteStyle();
+  const path = usePathname();
+  const router = useRouter();
+  const home = path === "/";
+  const pick = (id: SiteStyle) => {
+    setStyle(id);
+    if (!home) router.push("/");
+    else window.scrollTo({ top: 0 });
+  };
+  return (
+    <div className="rb-style-toggle" role="group" aria-label="ముఖ పేజీ రూపం">
+      {OPTIONS.map(({ id, label, icon }) => (
+        <button key={id} type="button" aria-pressed={home && style === id} onClick={() => pick(id)} aria-label={compact ? label : undefined} title={compact ? `${label} రూపం` : undefined}>
+          <span aria-hidden>{icon}</span>
+          {!compact && <span>{label}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}

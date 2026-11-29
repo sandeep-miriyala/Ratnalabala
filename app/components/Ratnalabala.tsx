@@ -197,7 +197,8 @@ function Toggle({ open, onClick, icon, children, controls }: { open: boolean; on
 
 /* ═══════════════════════════════════════════════════════════════ */
 
-export default function RatnalabalaHighlights({ poets }: { poets?: React.ReactNode }) {
+/** hideHero: ముఖ పేజీ "చాట్" రూపంలో పైన ప్రశ్న పెట్టె ఉంటుంది, అందుకే పెద్ద శీర్షిక (h1) రెండోసారి వద్దు */
+export default function RatnalabalaHighlights({ poets, hideHero = false }: { poets?: React.ReactNode; hideHero?: boolean }) {
   const [poems, setPoems] = useState<Poem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -210,10 +211,18 @@ export default function RatnalabalaHighlights({ poets }: { poets?: React.ReactNo
     let alive = true;
     (async () => {
       try {
-        const res = await fetch("/api/poems");
+        // పద్యాలమాల (poet_id 1) — /poems పేజీ వాడే అదే endpoint. పాత /api/poems కు poet_id
+        // లేకుండా అడిగితే 400 వచ్చి "రోజు పద్యం" ఎప్పుడూ లోడ్ అయ్యేది కాదు.
+        const res = await fetch("/api/getpoems?poet_id=1");
         if (!res.ok) throw new Error(String(res.status));
-        const data: Record<string, string> = await res.json();
-        const list = Object.entries(data).map(([title, content]) => ({ title, content, slug: title }));
+        const data: unknown = await res.json();
+        const list = Array.isArray(data)
+          ? data
+              .filter((p): p is { title: string; content: string } => !!p && typeof p.title === "string" && typeof p.content === "string")
+              .map((p) => ({ title: p.title, content: p.content, slug: p.title }))
+          : Object.entries((data ?? {}) as Record<string, unknown>)
+              .filter(([k, v]) => k !== "error" && typeof v === "string")
+              .map(([title, content]) => ({ title, content: String(content), slug: title }));
         if (!alive) return;
         setPoems(list);
         // రోజుకొక పద్యం — సంవత్సరంలో ఎన్నో రోజో దాని ప్రకారం (అందరికీ ఒకటే)
@@ -236,7 +245,8 @@ export default function RatnalabalaHighlights({ poets }: { poets?: React.ReactNo
 
   return (
     <div>
-      {/* ═══════════ 1. Hero ═══════════ */}
+      {/* ═══════════ 1. Hero (క్లాసిక్ రూపంలో మాత్రమే) ═══════════ */}
+      {!hideHero && (
       <header className="rb-hero">
         <div className="rb-container rb-hero__grid">
           <div className="rb-hero__text">
@@ -282,6 +292,7 @@ export default function RatnalabalaHighlights({ poets }: { poets?: React.ReactNo
           </figure>
         </div>
       </header>
+      )}
 
       {/* ═══════════ 2. Five tiles ═══════════ */}
       <nav className="rb-container rb-tiles rb-section" aria-label="ఏం చేయాలనుకుంటున్నారు?">

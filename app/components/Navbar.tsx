@@ -25,6 +25,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ModuleFavoriteButton from "@/app/components/ModuleFavoriteButton";
+import StyleToggle from "@/app/components/ask/StyleToggle";
 import { MALA_GROUPS, type MalaGroup } from "@/lib/malas";
 
 type NavItem = { label: string; path: string };
@@ -200,6 +201,7 @@ function DesktopNav({ compact, pathname, withFavorite }: { compact: boolean; pat
       )}
 
       {withFavorite && <ModuleFavoriteButton />}
+      <StyleToggle compact={compact} />
       <ThemeToggleButton variant={compact ? "icon" : "bar"} />
     </>
   );
@@ -363,6 +365,7 @@ function NavbarView({ pathname, withFavorite }: { pathname: string | null; withF
 
           {/* ☰ with a word — three lines alone may not be clear to older readers */}
           <div className="rb-nav__compact-tools">
+            <StyleToggle compact />
             {withFavorite && <ModuleFavoriteButton />}
             <Button onClick={() => setDrawerOpen(true)} aria-expanded={drawerOpen} aria-haspopup="dialog" startIcon={<MenuIcon />} className="rb-nav__pill rb-nav__outline">
               మెనూ

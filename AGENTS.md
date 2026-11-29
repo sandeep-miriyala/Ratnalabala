@@ -32,15 +32,15 @@ the docs are the source of truth.
   connecting-promise pattern, not just a boolean `ready` flag.
 
 ## Client components / layout
-- `ClientWrapper` wraps every route (Footer, MusicPlayer, GoToTopButton,
-  PwaInstallPrompt, PageLoadTime). Keep anything added here lightweight —
-  it ships on every single page.
+- `app/RootClientLayout.tsx` wraps every route (Navbar, font controls,
+  Footer, GoToTopButton, PwaInstallPrompt, the సహాయం button group). Keep
+  anything added here lightweight — it ships on every single page.
 - `PwaInstallPrompt` is lazy-loaded via `dynamic(..., { ssr: false })`.
   Follow the same pattern for any new component that isn't needed for
   first paint.
-- Don't duplicate globally-rendered components (`PageLoadTime`, `Footer`,
+- Don't duplicate globally-rendered components (`Footer`, font controls,
   etc.) inside page-level or feature components — they already render
-  once via `ClientWrapper`.
+  once via `RootClientLayout`.
 
 ## Build/deploy
 - Build tool: Turbopack (`next build`). Treat any new
@@ -97,22 +97,48 @@ DasarathiKaruNapaYonidhi, TeaShatakam
 # Homepage (app/page.tsx) Rules
 
 ## What it does
-The site's root landing page. Renders sections in order:
-FeaturedContent → RatnalabalaHighlights → RatnalabalaBackground → MiraIntro.
+The site's root landing page, in two looks the reader picks in the navbar
+(💬 చాట్ | ▦ క్లాసిక్, `app/components/ask/StyleToggle.tsx`, remembered in
+this browser under `rb-site-style`; `?style=chat|classic` also works):
+- **చాట్ (default):** an empty question box first ("ఏమి తెలుసుకోవాలనుకుంటున్నారు?",
+  `RatnaChat`), then the tiles and sections of RatnalabalaHighlights without
+  its hero (`hideHero`), then RatnalabalaBackground → MiraIntro. The font
+  panel is hidden (still mounted) on this page only.
+- **క్లాసిక్:** RatnalabalaHighlights with its hero → RatnalabalaBackground → MiraIntro.
+`app/components/ask/HomeChoice.tsx` picks between the two.
 
 ## Rules
-1. Section order is intentional — FeaturedContent sits first so the
-   rotating pick is the first thing a visitor sees. Don't reorder without
-   explicit instruction; update the inline comment if you do.
-2. This file only composes sections — no logic here. No `useState`,
-   `useEffect`, or data fetching directly in `page.tsx`.
+1. This file only composes sections — no logic here. No `useState`,
+   `useEffect`, or data fetching directly in `page.tsx`. The chat/classic
+   choice lives in `HomeChoice`.
+2. Section order is intentional — the question box comes first in చాట్.
+   Don't reorder without explicit instruction.
 3. New sections get their own component file under `app/components/`.
-4. `"use client"` is required because child sections use client features.
-5. Keep the wrapping `<Box>` minimal — no layout logic or conditionals
-   on it directly.
-6. Comment new additions the same way as the existing FeaturedContent
-   comment — explain placement/ordering reasoning.
+4. Both looks must keep working: anything added to the home page shows in
+   క్లాసిక్ and (unless it is the hero) in చాట్.
 <!-- END:homepage-rules -->
+
+<!-- BEGIN:ask-chat-rules -->
+# అడగండి (chat) Rules
+(lib/ask/*, app/components/ask/*, app/ask-index.json/route.ts)
+
+1. **Answers come only from our own content**, shown as it is, with a link
+   to the page. No LLM, no made-up text. If nothing matches, say
+   "ఇది మన సైట్‌లో దొరకలేదు" and suggest nearby malas.
+2. **Search runs in the browser.** Questions and chats never leave it
+   (localStorage `rb-ask-chats-v1`, max 30 chats). No analytics on questions.
+3. `/ask-index.json` is built once ("use cache"): శతకాలు from
+   `POETRY_COLLECTIONS`, భావరత్నబాల (`content/chatbot`), సామెతలు, కథామాల,
+   Ugadi108. Paths stay under `content/` (and `Ugadi108`). The browser adds
+   the malas (`lib/malas.ts`) and the database poems (`/api/getpoems`
+   poet 1 and 2) when they load.
+4. `lib/ask/core.ts` has no imports so it can be tested in plain node.
+   New Telugu stop words / endings go in its lists, not in the UI.
+5. 🎤 uses the browser's speech recognition in `te-IN`; 🔊 only appears when
+   the browser has a Telugu voice. Both need clear Telugu error messages.
+6. UI text is Telugu; styles are `rb-ask-*` / `rb-style-toggle` classes in
+   globals.css §18, no inline styles.
+<!-- END:ask-chat-rules -->
 
 <!-- BEGIN:poems-page-rules -->
 # PoemsPage (app/poems/page.tsx) Rules
@@ -172,9 +198,9 @@ Telugu text displays.
 
 ## Simple rules for agents editing this file
 
-1. **Don't duplicate global components here.** `PageLoadTime`, `Footer`,
-   etc. already render once via `ClientWrapper`. Never re-import or
-   re-render them inside this component.
+1. **Don't duplicate global components here.** `Footer` etc. already
+   render once via `RootClientLayout`. Never re-import or re-render them
+   inside this component.
 
 2. **Keep the font list intact.** `TELUGU_FONTS` is a curated, ordered
    list of 50+ fonts with Telugu labels. Don't reorder, rename, or remove
@@ -203,69 +229,16 @@ Telugu text displays.
 <!-- END:font-controls-rules -->
 
 <!-- BEGIN:featured-content-rules -->
-# FeaturedContent Component Rules
-(app/components/FeaturedContent.tsx)
-
-## What it does
-Shows one random poem on the homepage, rotating automatically every
-5 minutes — no button, no user action required. Sits first on the
-homepage (see homepage-rules, rule 1).
-
-## Data source
-Reuses the existing `/api/shatakamu` endpoint and `POETRY_COLLECTIONS`
-from `@/types/poetry`. Never create a separate poem-fetching endpoint
-for this component.
-
-## Simple rules for agents editing this file
-
-1. **Rotation is fully automatic — never gate it behind a click or any
-   user interaction.** The `setInterval` inside `useEffect` is the only
-   trigger. Don't add a "next poem" button unless explicitly asked.
-
-2. **5-minute interval is fixed.** `ROTATION_INTERVAL_MS` controls this —
-   don't hardcode a different duration elsewhere or make it user-
-   configurable unless asked.
-
-3. **Never repeat the immediately-previous poem.** `lastKeyRef` tracks
-   the last shown poem's `collectionKey-title`. Keep this exclusion
-   check when modifying the random-pick logic — don't remove it for
-   "simplicity."
-
-4. **Always clean up the timer.** The `clearInterval` in the `useEffect`
-   cleanup function is required — removing it causes a memory leak and
-   multiple overlapping timers if the component remounts.
-
-5. **Fail gracefully, never show a broken/blank section.** If a fetch
-   fails mid-rotation, keep showing the last successfully loaded poem.
-   Only render `null` if the very first load fails (no poem to fall
-   back to yet). Don't throw unhandled errors from this component.
-
-6. **This is per-visitor, independent rotation — not synced across
-   users.** Each browser tab runs its own timer; two visitors can see
-   different poems at the same moment. If synced/shared rotation is
-   ever requested instead, that requires a server-driven time-bucket
-   calculation — a different implementation, not a small tweak to this
-   file. Flag this distinction if asked to "sync" rotation.
-
-7. **Don't duplicate global components.** `PageLoadTime`, `Footer`, etc.
-   already render via `ClientWrapper` — never import them here.
-
-8. **Telugu poem text and UI labels stay as-is** — don't translate or
-   reword.
-
-9. **Fade transition on poem change is intentional.** Keep the
-   fade-out → swap → fade-in pattern (currently ~250ms) rather than an
-   instant content swap, to avoid a jarring flash every 5 minutes.
-
-10. **Font sizing follows the site convention.** Uses the
-    `--telugu-font-size` CSS variable (same pattern as
-    `FontControlsTelugu`) — don't hardcode font sizes independent of
-    that variable.
+# FeaturedContent
+The homepage FeaturedContent component was removed (it was not rendered
+anywhere). The home page shows today's poem through RatnalabalaHighlights
+(`/api/getpoems?poet_id=1`). `/api/featured-content` stays because the
+rotation agent (`agent/tools/pick_rotating_content.ts`) writes to it.
 <!-- END:featured-content-rules -->
 
 <!-- BEGIN:poem-rotation-module-rules -->
 # Poem Rotation Module — Agent Rules
-(app/api/featured-content/route.ts + app/components/FeaturedContent.tsx)
+(app/api/featured-content/route.ts + agent/tools/pick_rotating_content.ts)
 
 ## ఇది ఏం చేస్తుంది
 ప్రతి 5 నిమిషాలకు ఒక రాండమ్ పద్యాన్ని హోంపేజీలో చూపిస్తుంది.
@@ -281,7 +254,7 @@ for this component.
 2. వెంటవెంటనే అదే పద్యం రిపీట్ కాకూడదు — చివరిగా చూపించిన పద్యం ID
    ఎక్స్‌క్లూడ్ చేయాలి.
 3. డిఫాల్ట్‌గా client-side (`setInterval`) తో మొదలుపెట్టాలి —
-   సైట్‌లో ఇప్పటికే ఉన్న pattern (Footer, PageLoadTime కూడా client-side).
+   సైట్‌లో ఇప్పటికే ఉన్న pattern (Footer కూడా client-side).
 4. `/api/featured-content` తప్పనిసరిగా try/catch వాడాలి, ఎర్రర్ వస్తే
    fallback పద్యం చూపించాలి.
 5. టైమర్ క్లీనప్ తప్పనిసరి — `useEffect` లో `setInterval` వాడితే

@@ -16,6 +16,8 @@ import GoToTopButton from "@/app/components/GoToTopButton";
 import type { TeluguFont } from "@/app/types/fonts";
 import { FAB_EDGE, FAB_GAP, FAB_HEIGHT, FAB_Z, fabSx } from "@/lib/floating";
 import NextLink from "next/link";
+import { usePathname } from "next/navigation";
+import { useSiteStyle } from "@/lib/ask/style";
 import { YuktAIWrapper } from "@yuktishaalaa/yuktai";
 import AskPageClient from "@/app/components/AskPageClient";
 import { initWebMCP, isWebMCPAvailable, searchBhavalamala, TOOL_NAME, type SearchResult } from "@/lib/webmcp";
@@ -80,6 +82,11 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
   // Font + size live here, so the choice stays the same on every page
   const [fontFamily, setFontFamily] = useState<TeluguFont>(DEFAULT_FONT);
   const [fontSize, setFontSize] = useState<number>(DEFAULT_SIZE);
+  // ముఖ పేజీ "చాట్" రూపంలో మొదట ప్రశ్న పెట్టె మాత్రమే: అక్షరాల సెట్టింగ్‌లు దాగుతాయి
+  // (mount అయ్యే ఉంటాయి, కాబట్టి దాచుకున్న ఫాంట్ / సైజ్ ఎప్పటిలాగే వర్తిస్తాయి)
+  const pathname = usePathname();
+  const { style } = useSiteStyle();
+  const chatHome = pathname === "/" && style === "chat";
 
   const [chatOpen, setChatOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -160,6 +167,7 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
         <Box
           component="section"
           aria-label="అక్షరాల సెట్టింగ్‌లు"
+          hidden={chatHome}
           sx={{
             maxWidth: 1200,
             mx: "auto",
