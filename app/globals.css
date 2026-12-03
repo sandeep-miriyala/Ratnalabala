@@ -2163,3 +2163,24 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-today-card__rule + .rb-today-card__kicker { margin-top: 0; }
 .rb-today-card .rb-today-card__more:not(:last-child) { margin-top: 0; }
 .rb-radio-wrap { display: block; }
+
+/* =====================================================
+   §24 ముఖ పేజీ — ఇది ఏ సైట్ (rb-ask-brand), మాలల పలకలు (rb-mala-tiles)
+   ===================================================== */
+.rb-section:empty { display: none; }
+.rb-ask-brand { margin: 0 auto !important; padding: 4px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--muted-text) !important; font-size: .95rem; width: fit-content; max-width: 100% !important; }
+.rb-ask-brand strong { color: var(--primary); }
+.rb-ask-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; color: var(--foreground); font-weight: 700; font-size: .95rem; }
+
+.rb-mala-tiles { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .rb-mala-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .rb-mala-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.rb-mala-tiles > li { display: flex; }
+.rb-mala-tile { flex: 1; display: flex; align-items: flex-start; gap: 12px; min-height: 72px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-elevated); color: var(--foreground); text-decoration: none; transition: border-color .15s ease, transform .15s ease; }
+.rb-mala-tile:hover { border-color: var(--primary); transform: translateY(-2px); }
+.rb-mala-tile:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.rb-mala-tile__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rb-mala-tile__name { font-weight: 800; font-size: 1.1rem; color: var(--primary); }
+.rb-mala-tile__intro { color: var(--muted-text); font-size: .95rem; line-height: 1.6; }
+@media (prefers-reduced-motion: reduce) { .rb-mala-tile { transition: none; } .rb-mala-tile:hover { transform: none; } }
+@media (max-width: 599.98px) { .rb-ask-hello h1 { font-size: 1.55rem; overflow-wrap: normal; word-break: keep-all; } }

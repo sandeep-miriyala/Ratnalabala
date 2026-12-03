@@ -293,9 +293,6 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
       </header>
       )}
 
-      {/* ═══════════ ఈ రోజు: పంచాంగం · పద్యం · కథ · సామెత · పదం (WhatsApp పోస్టర్) ═══════════ */}
-      <TodayCard poems={poems} poemsLoading={loading} />
-
       {/* ═══════════ 2. Five tiles ═══════════ */}
       <nav className="rb-container rb-tiles rb-section" aria-label="ఏం చేయాలనుకుంటున్నారు?">
         <ul className="rb-grid rb-grid--tiles">
@@ -313,22 +310,12 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
         </ul>
       </nav>
 
+      {/* ═══════════ ఈ రోజు: పంచాంగం · పద్యం · కథ · సామెత · పదం (WhatsApp పోస్టర్) ═══════════ */}
+      <TodayCard poems={poems} poemsLoading={loading} />
+
       <div className="rb-container">
         {/* ═══════════ 3. Today's poem + radio ═══════════ */}
         <section className="rb-section" aria-label="స్వరమాల రేడియో">
-          {loading && (
-            <div className="rb-loading" role="status">
-              <CircularProgress size={32} />
-              <span>పద్యాలు లోడ్ అవుతున్నాయి…</span>
-            </div>
-          )}
-
-          {error && (
-            <p role="alert" className="rb-error">
-              {error}
-            </p>
-          )}
-
           {!loading && !error && poems.length > 0 && (
             <div className="rb-radio-wrap">
 
@@ -370,7 +357,7 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
 
         {/* ═══════════ 5. Malas — tabs + Yuktai Grid ═══════════ */}
         <section className="rb-section" aria-labelledby="malas-title">
-          <SectionHead id="malas-title" kicker={`${MALA_COUNT} మాలలు — పేరుతో వెతకండి`}>
+          <SectionHead id="malas-title" kicker={`${MALA_COUNT} మాలలు — ఏది కావాలో నొక్కండి`}>
             మాలలు అన్వేషించండి
           </SectionHead>
 
@@ -392,16 +379,24 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
           </div>
 
           <div id="mala-panel" role="tabpanel" aria-labelledby={`mala-tab-${group}`}>
-            <YGrid<MalaRow>
-              key={group}
-              data={rowsFor(group)}
-              columns={MALA_COLUMNS}
-              rowKey="id"
-              search
-              toolName="ratnalabala_malas"
-              pagination={{ pageSize: 8, showSizeChanger: true, sizeOptions: [8, 25] }}
-              empty={<span>ఆ పేరుతో మాల దొరకలేదు — ఇంకో మాటతో వెతకండి</span>}
-            />
+            <ul className="rb-mala-tiles">
+              {rowsFor(group).map((r) => {
+                const meta = MALA_META.get(r.id)!;
+                return (
+                  <li key={r.id}>
+                    <Link href={r.open} className={`rb-mala-tile ${toneClass(meta.tone)}`}>
+                      <span className="rb-icon-box" aria-hidden>
+                        <meta.Icon />
+                      </span>
+                      <span className="rb-mala-tile__text">
+                        <span className="rb-mala-tile__name">{r.name}</span>
+                        <span className="rb-mala-tile__intro">{r.intro}</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </section>
 
