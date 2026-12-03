@@ -6,7 +6,7 @@ import TeluguNewsReader from "@/app/components/TeluguNewsReader";
 export default function NewsReaderPage() {
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
-      <Typography variant="h5" fontWeight={800} textAlign="center" sx={{ mb: 3 }}>
+      <Typography component="h1" className="rb-page-title">
         తెలుగు న్యూస్ TTS రీడర్
       </Typography>
 

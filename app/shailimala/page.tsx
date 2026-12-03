@@ -89,26 +89,26 @@ export default async function ShailimalaPage() {
   const fontCount = new Set(fontFiles.map((f) => f.replace(/\.(ttf|otf)$/i, "").toLowerCase())).size;
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-4 py-6 sm:px-8 sm:py-10">
-      <div className="max-w-3xl mx-auto">
+    <div className="rb-shaili">
+      <div className="rb-shaili__wrap">
         {/* ── Page header ── */}
-        <header className="mb-8 pb-6 border-b border-[var(--border-strong)]">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-2">శైలిమాల</h1>
-          <p className="text-lg sm:text-xl text-[var(--muted-text)] leading-relaxed mb-4">ఉచిత తెలుగు ఫాంట్లు, పుస్తకాలు, మా Android యాప్, రింగ్‌టోన్లు, వీడియోలు — ఒకే చోట</p>
+        <header className="rb-shaili-head">
+          <h1 className="rb-page-title">శైలిమాల</h1>
+          <p className="rb-page-lead">ఉచిత తెలుగు ఫాంట్లు, పుస్తకాలు, మా Android యాప్, రింగ్‌టోన్లు, వీడియోలు — ఒకే చోట</p>
 
           {/* counts */}
-          <ul className="flex flex-wrap gap-3 mb-5" aria-label="ఈ పేజీలో ఉన్నవి">
-            <li className="rounded-full px-4 py-2 text-base font-bold bg-[var(--surface)] border border-[var(--border-strong)]">
+          <ul className="rb-shaili-chips" aria-label="ఈ పేజీలో ఉన్నవి">
+            <li className="rb-shaili-chip">
               🔤 {fontCount} ఫాంట్లు
             </li>
-            <li className="rounded-full px-4 py-2 text-base font-bold bg-[var(--surface)] border border-[var(--border-strong)]">
+            <li className="rb-shaili-chip">
               📚 {bookFiles.length} పుస్తకాలు
             </li>
             {apk && (
               <li>
                 <a
                   href="#apk"
-                  className="block rounded-full px-4 py-2 text-base font-bold bg-[var(--surface)] border border-[var(--border-strong)] hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--focus-ring)]"
+                  className="rb-shaili-chip rb-shaili-chip--link"
                 >
                   📱 Android యాప్
                 </a>
@@ -118,7 +118,7 @@ export default async function ShailimalaPage() {
               <li>
                 <a
                   href="#music"
-                  className="block rounded-full px-4 py-2 text-base font-bold bg-[var(--surface)] border border-[var(--border-strong)] hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--focus-ring)]"
+                  className="rb-shaili-chip rb-shaili-chip--link"
                 >
                   🎵 {music.length} రింగ్‌టోన్లు
                 </a>
@@ -128,25 +128,25 @@ export default async function ShailimalaPage() {
               <li>
                 <a
                   href="#videos"
-                  className="block rounded-full px-4 py-2 text-base font-bold bg-[var(--surface)] border border-[var(--border-strong)] hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--focus-ring)]"
+                  className="rb-shaili-chip rb-shaili-chip--link"
                 >
                   🎬 {videos.length} వీడియోలు
                 </a>
               </li>
             )}
-            <li className="rounded-full px-4 py-2 text-base font-bold bg-[var(--surface)] border border-[var(--border-strong)]">💯 అన్నీ ఉచితం</li>
+            <li className="rb-shaili-chip">💯 అన్నీ ఉచితం</li>
           </ul>
 
-          <p className="text-base sm:text-lg leading-loose">
+          <p className="rb-shaili-text">
             డిజిటల్ విప్లవంతో తెలుగు యూనికోడ్ ఫాంట్లు ప్రింట్‌లోనూ, ఆన్‌లైన్‌లోనూ అందుబాటులోకి వచ్చాయి.{" "}
             <a
               href="https://freetelugufonts.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold underline underline-offset-4 text-[var(--accent-text)] hover:no-underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--focus-ring)]"
+              className="rb-shaili-link"
             >
               FreeTeluguFonts.com
-              <span className="sr-only"> (కొత్త ట్యాబ్‌లో తెరుచుకుంటుంది)</span>
+              <span className="rb-sr-only"> (కొత్త ట్యాబ్‌లో తెరుచుకుంటుంది)</span>
             </a>{" "}
             మన తెలుగు ప్రజలకు యూనికోడ్ ఫాంట్‌లను ఉచితంగా అందించడం లక్ష్యంగా పెట్టుకుంది.
           </p>
@@ -154,7 +154,7 @@ export default async function ShailimalaPage() {
           {/* thanks */}
           <aside
             aria-label="కృతజ్ఞతలు"
-            className="mt-5 rounded-xl px-5 py-4 text-base sm:text-lg leading-loose border-2 border-[var(--accent-light)] bg-[color-mix(in_srgb,var(--accent-light)_14%,var(--background))]"
+            className="rb-shaili-box rb-shaili-box--accent"
           >
             🙏 తెలుగు లిపికి ఆధునిక యూనికోడ్ ఓపెన్‌టైప్ సాంకేతికతను జోడించి ఉచితంగా అందించిన <strong>అప్పాజీ అంబరీష గారికి</strong>, ఇతర
             ఫాంట్ రూపకర్తలందరికీ &lsquo;రత్నాలబాల–జ్ఞానమాల&rsquo; తరపున హృదయపూర్వక ధన్యవాదాలు.
@@ -162,33 +162,33 @@ export default async function ShailimalaPage() {
         </header>
 
         {/* ── How to use (3 steps) ── */}
-        <section aria-labelledby="how-title" className="mb-8">
-          <h2 id="how-title" className="text-2xl font-bold mb-4">
+        <section aria-labelledby="how-title" className="rb-shaili-section">
+          <h2 id="how-title" className="rb-shaili-h2">
             ఎలా వాడాలి? — 3 దశలు
           </h2>
-          <ol className="grid gap-3 sm:grid-cols-3 list-none p-0 m-0">
+          <ol className="rb-shaili-steps">
             {STEPS.map((s) => (
-              <li key={s.n} className="rounded-xl p-4 bg-[var(--surface-elevated)] border border-[var(--border-strong)]">
-                <div className="flex items-center gap-3 mb-2">
+              <li key={s.n} className="rb-shaili-step">
+                <div className="rb-shaili-step__head">
                   <span
                     aria-hidden
-                    className="grid place-items-center w-10 h-10 rounded-full text-lg font-extrabold bg-[var(--secondary)] text-[var(--background)]"
+                    className="rb-shaili-step__n"
                   >
                     {s.n}
                   </span>
-                  <h3 className="text-xl font-bold m-0">{s.title}</h3>
+                  <h3 className="rb-shaili-step__t">{s.title}</h3>
                 </div>
-                <p className="text-base leading-relaxed m-0">{s.text}</p>
+                <p className="rb-shaili-step__p">{s.text}</p>
               </li>
             ))}
           </ol>
 
           {/* try without installing */}
-          <p className="mt-4 rounded-xl px-5 py-4 text-base sm:text-lg leading-relaxed bg-[var(--surface)] border border-[var(--border-strong)]">
+          <p className="rb-shaili-box">
             💡 <strong>ఇన్‌స్టాల్ చేయకుండానే వాడాలా?</strong> ఈ ఫాంట్లన్నీ మా సైట్‌లోనే పనిచేస్తాయి — పైన ఉన్న ఫాంట్ ఎంపికలో మార్చుకోండి, లేదా{" "}
             <Link
               href="/khatiMala"
-              className="font-bold underline underline-offset-4 text-[var(--accent-text)] hover:no-underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--focus-ring)]"
+              className="rb-shaili-link"
             >
               ఖతిమాల
             </Link>{" "}
@@ -201,7 +201,7 @@ export default async function ShailimalaPage() {
           <ShailimalaTabs initialFonts={fontFiles} initialBooks={bookFiles} music={music} videos={videos} apk={apk} />
         </section>
 
-        <p className="mt-8 text-sm sm:text-base text-[var(--muted-text)] leading-relaxed">
+        <p className="rb-shaili-note">
           ఈ ఫాంట్లు ఉచితం; ప్రతి ఫాంట్ దాని రూపకర్త ఇచ్చిన లైసెన్స్ ప్రకారం. వాణిజ్య అవసరాలకు వాడేముందు ఆ ఫాంట్ లైసెన్స్ ఒకసారి చూడండి. పాటలు Suno AI తో తయారైనవి — వ్యక్తిగత వాడకానికి (రింగ్‌టోన్, స్టేటస్) ఉచితం.
         </p>
       </div>

@@ -166,11 +166,11 @@ const StoryCard: React.FC<Props> = ({
         >
           {enableRead && (
             <Box>
-              <IconButton onClick={speak}>
+              <IconButton onClick={speak} aria-label="కథ వినండి">
                 <VolumeUpIcon color="primary" />
               </IconButton>
 
-              <IconButton onClick={stop}>
+              <IconButton onClick={stop} aria-label="ఆపండి">
                 <StopCircleIcon color="error" />
               </IconButton>
             </Box>

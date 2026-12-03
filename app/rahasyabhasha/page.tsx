@@ -130,11 +130,11 @@ export default function MlechhaBhashaPage() {
   const S = {
     page: {
       minHeight: "100vh",
-      backgroundColor: "#f4f6f9",
+      backgroundColor: "var(--surface)",
       padding: isMobile ? "1rem 0.75rem" : "2.5rem 1.5rem",
       fontFamily: "'Noto Sans Telugu', system-ui, sans-serif",
       boxSizing: "border-box" as const,
-      color: "#1e293b",
+      color: "var(--foreground)",
     },
     wrap: {
       maxWidth: 1100,
@@ -144,16 +144,16 @@ export default function MlechhaBhashaPage() {
       gap: 18,
     },
     card: {
-      backgroundColor: "#ffffff",
-      border: "1px solid #e2e8f0",
+      backgroundColor: "var(--surface-elevated)",
+      border: "1px solid var(--border)",
       borderRadius: 16,
       padding: isMobile ? "16px" : "24px",
       boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.03)",
     },
     label: {
-      fontSize: 13,
+      fontSize: 15,
       fontWeight: 600,
-      color: "#475569",
+      color: "var(--muted-text)",
       display: "flex",
       alignItems: "center",
       gap: 6,
@@ -161,29 +161,29 @@ export default function MlechhaBhashaPage() {
     },
     input: {
       width: "100%",
-      border: "1px solid #cbd5e1",
+      border: "1px solid var(--border-strong)",
       borderRadius: 12,
       padding: "14px",
       fontSize: 16,
       lineHeight: 1.6,
-      color: "#0f172a",
-      backgroundColor: "#ffffff",
+      color: "var(--foreground)",
+      backgroundColor: "var(--surface-elevated)",
       resize: "none" as const,
       outline: "none",
       boxSizing: "border-box" as const,
       fontFamily: "inherit",
     },
     btnAction: (type: "encode" | "decode" | "swap") => {
-      let bg = "#4f46e5";
-      if (type === "decode") bg = "#0284c7";
-      if (type === "swap") bg = "#64748b";
+      let bg = "var(--primary)";
+      if (type === "decode") bg = "var(--primary)";
+      if (type === "swap") bg = "var(--muted-text)";
       return {
         backgroundColor: bg,
-        color: "#ffffff",
+        color: "var(--surface-elevated)",
         border: "none",
         borderRadius: 12,
         padding: isMobile ? "14px" : "12px 20px",
-        fontSize: 14,
+        fontSize: 15,
         fontWeight: 600,
         cursor: "pointer",
         display: "flex",
@@ -196,12 +196,12 @@ export default function MlechhaBhashaPage() {
       };
     },
     btnSecondary: (active = false) => ({
-      backgroundColor: active ? "#ecfdf5" : "#ffffff",
-      color: active ? "#059669" : "#475569",
-      border: active ? "1px solid #10b981" : "1px solid #cbd5e1",
+      backgroundColor: active ? "var(--surface)" : "var(--surface-elevated)",
+      color: active ? "var(--primary)" : "var(--muted-text)",
+      border: active ? "1px solid var(--primary)" : "1px solid var(--border-strong)",
       borderRadius: 10,
       padding: "10px 16px",
-      fontSize: 14,
+      fontSize: 15,
       cursor: "pointer",
       display: "flex",
       alignItems: "center",
@@ -218,28 +218,28 @@ export default function MlechhaBhashaPage() {
 
         {/* హెడర్ */}
         <div style={{ textAlign: "center", padding: "5px 0" }}>
-          <h1 style={{ fontSize: isMobile ? 26 : 34, fontWeight: 800, color: "#0f172a", margin: "0 0 4px 0" }}>
+          <h1 className="rb-page-title">
             విదుర మాల
           </h1>
-          <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
+          <p className="rb-page-lead">
             సంపూర్ణ శబ్ద ఆధారిత రహస్య భాషా వ్యవస్థ ("క" శైలి)
           </p>
         </div>
 
         {/* సమాచారం (చారిత్రక నేపథ్యం మరియు నియమాలు) */}
         <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 16 }}>
-          <div style={{ ...S.card, backgroundColor: "#f8fafc" }}>
-            <h2 style={S.label}><MenuBookIcon fontSize="small" style={{ color: "#4f46e5" }} /> చారిత్రక నేపథ్యం</h2>
-            <p style={{ fontSize: 12.5, color: "#1e293b", lineHeight: 1.6, margin: "0 0 6px 0", fontStyle: "italic", fontWeight: 500 }}>
+          <div style={{ ...S.card, backgroundColor: "var(--surface)" }}>
+            <h2 style={S.label}><MenuBookIcon fontSize="small" style={{ color: "var(--primary)" }} /> చారిత్రక నేపథ్యం</h2>
+            <p style={{ fontSize: 15, color: "var(--foreground)", lineHeight: 1.6, margin: "0 0 6px 0", fontStyle: "italic", fontWeight: 500 }}>
               "ఖనన శిల్పకళా ప్రౌఢుఁడనఘ!... నడవి కార్చిచ్చు గాల్చుచో నందు నక్క బిలము సొచ్చిన ยలుక గాలక సుఖించు."
             </p>
-            <p style={{ fontSize: 11.5, color: "#64748b", lineHeight: 1.5, margin: 0 }}>
+            <p style={{ fontSize: 15, color: "var(--muted-text)", lineHeight: 1.5, margin: 0 }}>
               మహాభారతంలో లాక్షాగృహ దహన కుట్ర నుండి పాండవులను కాపాడటానికి విదురుడు ధర్మరాజుతో సంభాషించిన ప్రాచీన రహస్య సంకేత పద్య భాగం.
             </p>
           </div>
           <div style={S.card}>
-            <h2 style={S.label}><GavelIcon fontSize="small" style={{ color: "#4f46e5" }} /> "కా-శబ్ద" నియమం</h2>
-            <p style={{ fontSize: 12.5, color: "#64748b", lineHeight: 1.6, margin: 0 }}>
+            <h2 style={S.label}><GavelIcon fontSize="small" style={{ color: "var(--primary)" }} /> "కా-శబ్ద" నియమం</h2>
+            <p style={{ fontSize: 15, color: "var(--muted-text)", lineHeight: 1.6, margin: 0 }}>
               ప్రతి పూర్తి ఉచ్చారణ శబ్దానికి (Syllable) ముందు <b>'కా'</b> వచ్చి చేరుతుంది మరియు అక్షరాల మధ్య స్పేస్ వస్తుంది. <br />
               (ఉదాహరణకు: <b>రాముడు ➔ కరా కము కడు</b>).
             </p>
@@ -256,7 +256,7 @@ export default function MlechhaBhashaPage() {
           
           {/* [ఎడమ ఇన్‌పుట్ బాక్స్] */}
           <div style={S.card}>
-            <label style={{ ...S.label, color: "#0f172a" }}>
+            <label style={{ ...S.label, color: "var(--foreground)" }}>
               {isEncode ? "ఇన్‌పుట్ (సాధారణ తెలుగు)" : "ఇన్‌పుట్ (రహస్య సంకేతం)"}
             </label>
             <textarea
@@ -295,19 +295,19 @@ export default function MlechhaBhashaPage() {
 
           {/* [కుడి అవుట్‌పుట్ బాక్స్] */}
           <div style={S.card}>
-            <label style={{ ...S.label, color: "#0f172a" }}>
+            <label style={{ ...S.label, color: "var(--foreground)" }}>
               {isEncode ? "ఫలితం (విదుర భాష)" : "ఫలితం (సాధారణ తెలుగు)"}
             </label>
             {outputText ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 <div style={{
-                  border: "1px solid #e2e8f0",
+                  border: "1px solid var(--border)",
                   borderRadius: 12,
                   padding: "14px",
                   fontSize: 16,
                   lineHeight: 1.6,
-                  color: "#0f172a",
-                  backgroundColor: "#f8fafc",
+                  color: "var(--foreground)",
+                  backgroundColor: "var(--surface)",
                   whiteSpace: "pre-wrap",
                   minHeight: isMobile ? 100 : 182,
                   maxHeight: 280,
@@ -331,15 +331,15 @@ export default function MlechhaBhashaPage() {
               </div>
             ) : (
               <div style={{
-                border: "2px dashed #e2e8f0",
+                border: "2px dashed var(--border)",
                 borderRadius: 12,
                 minHeight: isMobile ? 120 : 236,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: "#fafafa"
+                backgroundColor: "var(--surface)"
               }}>
-                <p style={{ fontSize: 13, color: "#94a3b8", fontStyle: "italic", margin: 0, textAlign: "center" }}>
+                <p style={{ fontSize: 15, color: "var(--muted-text)", fontStyle: "italic", margin: 0, textAlign: "center" }}>
                   బటన్లను క్లిక్ చేయగానే ఫలితం ఇక్కడ ప్రత్యక్షమవుతుంది.
                 </p>
               </div>

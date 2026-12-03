@@ -30,17 +30,7 @@ export default function SametaluPage() {
   return (
     <Box sx={{ maxWidth: 900, mx: "auto", p: 3 }}>
       {/* 🌼 Title */}
-      <Typography
-        variant="h3"
-        fontWeight={800}
-        sx={{
-          letterSpacing: "-0.5px",
-          background: "linear-gradient(90deg, #0f172a, #2563eb)",
-          WebkitBackgroundClip: "text",
-          WebkitTextFillColor: "transparent",
-          textAlign: "center",
-        }}
-      >
+      <Typography component="h1" className="rb-page-title">
         సామెతల మాల
       </Typography>
 

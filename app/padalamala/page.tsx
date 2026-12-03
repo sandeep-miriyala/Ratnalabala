@@ -187,7 +187,7 @@ function WordChip({
 function AksharaBar({ selected, onChange }: { selected: string; onChange: (a: string) => void }) {
   return (
     <Box>
-      <Typography sx={{ fontSize: 12, fontWeight: 700, color: "text.secondary", mb: 1 }}>స్వరాలు</Typography>
+      <Typography sx={{ fontSize: 14, fontWeight: 700, color: "text.secondary", mb: 1 }}>స్వరాలు</Typography>
       <Stack direction="row" flexWrap="wrap" gap={0.8} useFlexGap mb={1.5}>
         {SWARALU.map(a => (
           <Chip key={a} label={a} size="small" onClick={() => onChange(selected === a ? "" : a)}
@@ -200,7 +200,7 @@ function AksharaBar({ selected, onChange }: { selected: string; onChange: (a: st
             }} />
         ))}
       </Stack>
-      <Typography sx={{ fontSize: 12, fontWeight: 700, color: "text.secondary", mb: 1 }}>వ్యంజనాలు</Typography>
+      <Typography sx={{ fontSize: 14, fontWeight: 700, color: "text.secondary", mb: 1 }}>వ్యంజనాలు</Typography>
       <Stack direction="row" flexWrap="wrap" gap={0.8} useFlexGap>
         {VYANJANALU.map(a => (
           <Chip key={a} label={a} size="small" onClick={() => onChange(selected === a ? "" : a)}
@@ -257,7 +257,7 @@ export default function PadalaMala() {
       <Box sx={{ textAlign: "center", mb: 3 }}>
         <Stack direction="row" justifyContent="center" alignItems="center" spacing={1.5} mb={1}>
           <AutoStoriesRoundedIcon sx={{ color: "#2d6a4f", fontSize: 30 }} />
-          <Typography sx={{ fontWeight: 800, fontSize: { xs: "1.6rem", sm: "2rem" }, color: "#1a3d2b", fontFamily: "'Noto Serif Telugu', serif" }}>
+          <Typography component="h1" className="rb-page-title">
             పదాల మాల
           </Typography>
         </Stack>
@@ -324,7 +324,7 @@ export default function PadalaMala() {
             </Typography>
             {aksharamu && (
               <Button size="small" onClick={() => setAksharamu("")}
-                sx={{ fontSize: 12, textTransform: "none", color: "text.secondary" }}>
+                sx={{ fontSize: 14, textTransform: "none", color: "text.secondary" }}>
                 Clear ✕
               </Button>
             )}
@@ -376,7 +376,7 @@ export default function PadalaMala() {
                     <Typography sx={{ fontWeight: 700, fontSize: "1rem", color, fontFamily: "'Noto Serif Telugu', serif" }}>
                       "{key}" తో పదాలు
                     </Typography>
-                    <Typography sx={{ fontSize: 12, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif" }}>
+                    <Typography sx={{ fontSize: 14, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif" }}>
                       {grouped[key].length} పదాలు
                     </Typography>
                   </Box>

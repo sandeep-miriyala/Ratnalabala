@@ -166,17 +166,7 @@ export default function PoemList() {
     }}
     >
 
-      <Typography
-      variant="h3"
-      fontWeight={800}
-      align="center"
-      sx={{
-        mb:2,
-        background:"linear-gradient(90deg,#0f172a,#2563eb)",
-        WebkitBackgroundClip:"text",
-        WebkitTextFillColor:"transparent"
-      }}
-      >
+      <Typography component="h1" className="rb-page-title">
       పరాభవమాల 
       </Typography>
 <Box
@@ -184,8 +174,9 @@ export default function PoemList() {
     mb: 4,
     p: 3,
     borderRadius: 3,
-    background: "#f8fafc",
-    boxShadow: "0 4px 20px rgba(0,0,0,0.05)"
+    background: "var(--surface)",
+    color: "var(--foreground)",
+    border: "1px solid var(--border)"
   }}
 >
 

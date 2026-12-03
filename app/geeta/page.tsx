@@ -39,18 +39,7 @@ export default function GeetaPage() {
   return (
     <Box sx={{ py: { xs: 3, md: 5 }, px: 2, maxWidth: 1100, mx: "auto" }}>
       {/* 🌺 Title */}
-      <Typography
-        variant="h3"
-        sx={{
-          letterSpacing: "-0.5px",
-          background: "linear-gradient(90deg, #0f172a, #2563eb)",
-          WebkitBackgroundClip: "text",
-          WebkitTextFillColor: "transparent",
-          fontWeight: 700,
-          fontSize: "calc(var(--telugu-font-size) * 1.8)",
-          textAlign: "center",
-        }}
-      >
+      <Typography component="h1" className="rb-page-title">
         గీతామాల
       </Typography>
 

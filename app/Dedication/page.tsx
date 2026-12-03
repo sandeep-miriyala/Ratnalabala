@@ -76,20 +76,7 @@ export default function DedicationPage() {
       {/* 📖 Content Card */}
       <Card sx={{ p: { xs: 1, sm: 2 }, mb: 4 }}>
         {/* 🔠 Heading */}
-        <Typography
-          variant="h4"
-          align="center"
-          gutterBottom
-          sx={{
-            fontFamily: isTelugu
-              ? "var(--telugu-font-family)"
-              : "system-ui",
-            fontSize: isTelugu
-              ? "calc(var(--telugu-font-size) * 1.4)"
-              : "2rem",
-            fontWeight: 600,
-          }}
-        >
+        <Typography component="h1" className="rb-page-title">
           {isTelugu ? teluguHeading : englishHeading}
         </Typography>
 

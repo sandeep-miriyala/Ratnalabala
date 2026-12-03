@@ -49,14 +49,14 @@ function SamasaCard({ rule, colorIdx }: { rule: typeof SAMASA_RULES[0]; colorIdx
               </Typography>
             </Stack>
             <Chip label={rule.pradhanyam} size="small" sx={{
-              fontSize: 11, height: 22, fontFamily: "'Noto Serif Telugu', serif",
+              fontSize: 13, height: 22, fontFamily: "'Noto Serif Telugu', serif",
               background: alpha(color, 0.1), color, border: `1px solid ${alpha(color, 0.3)}`,
             }} />
           </Box>
           <Button size="small" onClick={() => setOpen(v => !v)}
             endIcon={open ? <ExpandLessRoundedIcon /> : <ExpandMoreRoundedIcon />}
             sx={{
-              textTransform: "none", fontWeight: 700, fontSize: 12, color,
+              textTransform: "none", fontWeight: 700, fontSize: 14, color,
               border: `1px solid ${alpha(color, 0.3)}`, borderRadius: "8px",
               px: 1.5, py: 0.5, minWidth: 0, "&:hover": { background: alpha(color, 0.06) },
             }}>
@@ -79,27 +79,27 @@ function SamasaCard({ rule, colorIdx }: { rule: typeof SAMASA_RULES[0]; colorIdx
 
             {/* Vigraha vakya */}
             <Box sx={{ background: alpha(color, 0.05), borderLeft: `3px solid ${color}`, borderRadius: "0 8px 8px 0", px: 2, py: 1.2, mb: 2 }}>
-              <Typography sx={{ fontSize: 11, color, fontWeight: 700, mb: 0.3, fontFamily: "'Noto Serif Telugu', serif" }}>విగ్రహ వాక్యం</Typography>
+              <Typography sx={{ fontSize: 13, color, fontWeight: 700, mb: 0.3, fontFamily: "'Noto Serif Telugu', serif" }}>విగ్రహ వాక్యం</Typography>
               <Typography sx={{ fontSize: 13, color: "text.primary", fontFamily: "'Noto Serif Telugu', serif" }}>{rule.vigrahyaVakya}</Typography>
             </Box>
 
             {/* Subtypes */}
-            <Typography sx={{ fontSize: 12, fontWeight: 700, color: "text.secondary", mb: 1, letterSpacing: 0.5, textTransform: "uppercase" }}>రకాలు</Typography>
+            <Typography sx={{ fontSize: 14, fontWeight: 700, color: "text.secondary", mb: 1, letterSpacing: 0.5, textTransform: "uppercase" }}>రకాలు</Typography>
             <Stack spacing={0.6} mb={2}>
               {rule.subtypes.map((sub, i) => (
                 <Stack key={i} direction={{ xs: "column", sm: "row" }} alignItems={{ sm: "center" }} spacing={1}
                   sx={{ background: alpha(color, 0.04), borderRadius: "8px", px: 1.5, py: 0.8 }}>
-                  <Typography sx={{ fontSize: 12, fontWeight: 700, color, fontFamily: "'Noto Serif Telugu', serif", minWidth: 180 }}>
+                  <Typography sx={{ fontSize: 14, fontWeight: 700, color, fontFamily: "'Noto Serif Telugu', serif", minWidth: 180 }}>
                     {sub.name}
                   </Typography>
                   <Typography sx={{ fontSize: 13, color, fontFamily: "'Noto Serif Telugu', serif", fontWeight: 700 }}>{sub.example}</Typography>
-                  <Typography sx={{ fontSize: 12, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif" }}>= {sub.vigraha}</Typography>
+                  <Typography sx={{ fontSize: 14, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif" }}>= {sub.vigraha}</Typography>
                 </Stack>
               ))}
             </Stack>
 
             {/* Examples */}
-            <Typography sx={{ fontSize: 12, fontWeight: 700, color: "text.secondary", mb: 1, letterSpacing: 0.5, textTransform: "uppercase" }}>ఉదాహరణలు</Typography>
+            <Typography sx={{ fontSize: 14, fontWeight: 700, color: "text.secondary", mb: 1, letterSpacing: 0.5, textTransform: "uppercase" }}>ఉదాహరణలు</Typography>
             <Stack spacing={0.8}>
               {rule.examples.map((ex, i) => (
                 <Stack key={i} direction="row" alignItems="center" spacing={1.5}
@@ -138,7 +138,7 @@ export default function SamasaMalaPage() {
       <Box sx={{ textAlign: "center", mb: 3 }}>
         <Stack direction="row" justifyContent="center" alignItems="center" spacing={1} mb={1}>
           <AutoStoriesRoundedIcon sx={{ color: "#2d6a4f", fontSize: 28 }} />
-          <Typography sx={{ fontWeight: 800, fontSize: { xs: "1.6rem", sm: "2rem" }, color: "#1a3d2b", fontFamily: "'Noto Serif Telugu', serif" }}>
+          <Typography component="h1" className="rb-page-title">
             సమాస మాల
           </Typography>
         </Stack>

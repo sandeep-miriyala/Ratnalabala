@@ -367,16 +367,7 @@ const loadPoems = useCallback(async () => {
     <Box sx={{ px: { xs: 2, sm: 4 }, pb: { xs: 4, sm: 6 }, pt: { xs: 2, sm: 4 }, maxWidth: 1000, mx: "auto" }}>
       {/* TITLE */}
       <Box sx={{ textAlign: "center", mb: { xs: 2, sm: 2.5 } }}>
-        <Typography
-          variant="h3"
-          fontWeight={800}
-          sx={{
-            fontSize: { xs: "2.1rem", sm: "3rem" },
-            background: "linear-gradient(90deg,#0f172a,#2563eb)",
-            WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",
-          }}
-        >
+        <Typography component="h1" className="rb-page-title">
           రత్నాలబాల
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>

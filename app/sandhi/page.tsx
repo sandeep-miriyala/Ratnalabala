@@ -131,14 +131,14 @@ function SandhiCard({ rule }: { rule: typeof SANDHI_RULES[0] }) {
               </Typography>
             </Stack>
             <Chip label={rule.category} size="small" sx={{
-              fontSize: 11, height: 22, fontFamily: "'Noto Serif Telugu', serif",
+              fontSize: 13, height: 22, fontFamily: "'Noto Serif Telugu', serif",
               background: alpha(color, 0.1), color, border: `1px solid ${alpha(color, 0.3)}`,
             }} />
           </Box>
           <Button size="small" onClick={() => setOpen(v => !v)}
             endIcon={open ? <ExpandLessRoundedIcon /> : <ExpandMoreRoundedIcon />}
             sx={{
-              textTransform: "none", fontWeight: 700, fontSize: 12, color,
+              textTransform: "none", fontWeight: 700, fontSize: 14, color,
               border: `1px solid ${alpha(color, 0.3)}`, borderRadius: "8px",
               px: 1.5, py: 0.5, minWidth: 0, "&:hover": { background: alpha(color, 0.06) },
             }}>
@@ -174,13 +174,13 @@ function SandhiCard({ rule }: { rule: typeof SANDHI_RULES[0] }) {
                     border: `1px solid ${alpha(color, item.label === "ఫలితం" ? 0.4 : 0.3)}`,
                     borderRadius: "8px", px: 1.5, py: 0.5,
                   }}>
-                    <Typography sx={{ fontSize: 12, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif" }}>{item.label}</Typography>
+                    <Typography sx={{ fontSize: 14, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif" }}>{item.label}</Typography>
                     <Typography sx={{ fontSize: item.label === "ఫలితం" ? 14 : 13, fontWeight: item.label === "ఫలితం" ? 800 : 700, color, fontFamily: "'Noto Serif Telugu', serif" }}>{item.value}</Typography>
                   </Box>
                 )
               )}
             </Stack>
-            <Typography sx={{ fontSize: 12, fontWeight: 700, color: "text.secondary", mb: 1, letterSpacing: 0.5, textTransform: "uppercase" }}>
+            <Typography sx={{ fontSize: 14, fontWeight: 700, color: "text.secondary", mb: 1, letterSpacing: 0.5, textTransform: "uppercase" }}>
               ఉదాహరణలు
             </Typography>
             <Stack spacing={0.8}>
@@ -215,7 +215,7 @@ function DetectorResult({ res, input }: { res: DetectResult; input: string }) {
               {res.sandhiName}
             </Typography>
             <Chip label={res.category} size="small" sx={{
-              mt: 0.5, fontFamily: "'Noto Serif Telugu', serif", fontSize: 12, height: 24,
+              mt: 0.5, fontFamily: "'Noto Serif Telugu', serif", fontSize: 14, height: 24,
               background: alpha(color, 0.1), color, border: `1px solid ${alpha(color, 0.3)}`,
             }} />
           </Box>
@@ -226,7 +226,7 @@ function DetectorResult({ res, input }: { res: DetectResult; input: string }) {
 
         {/* Input word */}
         <Box sx={{ background: alpha(color, 0.07), borderRadius: "8px", px: 2, py: 1.2, mb: 2 }}>
-          <Typography sx={{ fontSize: 12, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif", mb: 0.3 }}>మీరు ఇచ్చిన పదం</Typography>
+          <Typography sx={{ fontSize: 14, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif", mb: 0.3 }}>మీరు ఇచ్చిన పదం</Typography>
           <Typography sx={{ fontSize: 22, fontWeight: 800, color, fontFamily: "'Noto Serif Telugu', serif" }}>{input}</Typography>
         </Box>
 
@@ -247,7 +247,7 @@ function DetectorResult({ res, input }: { res: DetectResult; input: string }) {
                 border: `${item.label === "ఫలితం" ? 2 : 1}px solid ${alpha(color, item.label === "ఫలితం" ? 0.4 : 0.25)}`,
                 borderRadius: "8px", px: 1.5, py: 0.8, textAlign: "center",
               }}>
-                <Typography sx={{ fontSize: 11, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif" }}>{item.label}</Typography>
+                <Typography sx={{ fontSize: 13, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif" }}>{item.label}</Typography>
                 <Typography sx={{ fontSize: item.label === "ఫలితం" ? 18 : 16, fontWeight: 800, color, fontFamily: "'Noto Serif Telugu', serif" }}>{item.value}</Typography>
               </Box>
             )
@@ -256,12 +256,12 @@ function DetectorResult({ res, input }: { res: DetectResult; input: string }) {
 
         {/* Rule */}
         <Box sx={{ background: alpha(color, 0.05), borderLeft: `3px solid ${color}`, borderRadius: "0 8px 8px 0", px: 2, py: 1.5, mb: 2.5 }}>
-          <Typography sx={{ fontSize: 11, color, fontWeight: 700, mb: 0.5, fontFamily: "'Noto Serif Telugu', serif", letterSpacing: 0.5 }}>నియమం</Typography>
+          <Typography sx={{ fontSize: 13, color, fontWeight: 700, mb: 0.5, fontFamily: "'Noto Serif Telugu', serif", letterSpacing: 0.5 }}>నియమం</Typography>
           <Typography sx={{ fontSize: 14, color: "text.primary", lineHeight: 1.9, fontFamily: "'Noto Serif Telugu', serif" }}>{res.rule}</Typography>
         </Box>
 
         {/* Examples */}
-        <Typography sx={{ fontSize: 12, fontWeight: 700, color: "text.secondary", mb: 1, letterSpacing: 0.5, textTransform: "uppercase" }}>ఉదాహరణలు</Typography>
+        <Typography sx={{ fontSize: 14, fontWeight: 700, color: "text.secondary", mb: 1, letterSpacing: 0.5, textTransform: "uppercase" }}>ఉదాహరణలు</Typography>
         <Stack spacing={0.8}>
           {res.examples.map((ex, i) => (
             <Stack key={i} direction="row" alignItems="center" spacing={1}
@@ -317,7 +317,7 @@ export default function SandhiMalaPage() {
       <Box sx={{ textAlign: "center", mb: 3 }}>
         <Stack direction="row" justifyContent="center" alignItems="center" spacing={1} mb={1}>
           <AutoStoriesRoundedIcon sx={{ color: "#2d6a4f", fontSize: 28 }} />
-          <Typography sx={{ fontWeight: 800, fontSize: { xs: "1.6rem", sm: "2rem" }, color: "#1a3d2b", fontFamily: "'Noto Serif Telugu', serif" }}>
+          <Typography component="h1" className="rb-page-title">
             సంధి మాల
           </Typography>
         </Stack>
@@ -416,7 +416,7 @@ export default function SandhiMalaPage() {
               </Stack>
 
               <Box sx={{ mt: 2 }}>
-                <Typography sx={{ fontSize: 11, color: "text.secondary", mb: 1, fontFamily: "'Noto Serif Telugu', serif" }}>
+                <Typography sx={{ fontSize: 13, color: "text.secondary", mb: 1, fontFamily: "'Noto Serif Telugu', serif" }}>
                   ఉదాహరణలు click చేయండి:
                 </Typography>
                 <Stack direction="row" flexWrap="wrap" gap={0.8} useFlexGap>

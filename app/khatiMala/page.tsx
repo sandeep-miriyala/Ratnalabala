@@ -435,7 +435,7 @@ export default function KhatiMala() {
       <CardContent sx={{ px: { xs: 1.5, sm: 2.5 } }}>
         {/* ---------- top bar ---------- */}
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25} alignItems={{ sm: "center" }} sx={{ mb: 2 }}>
-          <Typography component="h2" sx={{ fontWeight: 800, fontSize: "1.5rem", flexShrink: 0 }}>
+          <Typography component="h1" className="rb-page-title rb-page-title--inline">
             ఖతి మాల
           </Typography>
           <Box sx={{ flex: 1, minWidth: 160 }}>

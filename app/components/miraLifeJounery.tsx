@@ -218,18 +218,7 @@ export default function MiryalaLifeJourney() {
 
   return (
     <Container maxWidth="md" sx={{ py: 4, px: { xs: 2, sm: 3 } }}>
-      <Typography
-          variant="h3"
-          fontWeight={800}
-          sx={{
-            letterSpacing: "-0.5px",
-            background: "linear-gradient(90deg, #0f172a, #2563eb)",
-            WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",       fontWeight: 700,
-          fontSize: "calc(var(--telugu-font-size) * 1.8)",
-             textAlign: "center",  // ✅ Centers the text
-          }}
-        >
+      <Typography component="h1" className="rb-page-title">
         మిరా ప్రస్థానం
       </Typography>
 

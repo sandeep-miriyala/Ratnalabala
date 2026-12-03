@@ -27,18 +27,7 @@ export default function ChitramalaPage() {
 
   return (
     <>
-      <Typography
-        variant="h3"
-        fontWeight={800}
-        sx={{
-          letterSpacing: "-0.5px",
-          background: "linear-gradient(90deg, #0f172a, #2563eb)",
-          WebkitBackgroundClip: "text",
-          WebkitTextFillColor: "transparent",
-          fontSize: "calc(var(--telugu-font-size) * 1.8)",
-          textAlign: "center", // ✅ Centers the text
-        }}
-      >
+      <Typography component="h1" className="rb-page-title">
         చిత్రమాల పద్య యంత్రం
       </Typography>
 

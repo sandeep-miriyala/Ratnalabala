@@ -137,7 +137,7 @@ function GunintaCell({
           {form}
         </Typography>
         {active && (
-          <VolumeUpRoundedIcon sx={{ fontSize: 10, color: "#fff", mt: 0.2 }} />
+          <VolumeUpRoundedIcon sx={{ fontSize: 13, color: "#fff", mt: 0.2 }} />
         )}
       </Box>
     </Tooltip>
@@ -232,7 +232,7 @@ export default function GunintaMala() {
       <Box sx={{ textAlign: "center", mb: 3 }}>
         <Stack direction="row" justifyContent="center" alignItems="center" spacing={1.5} mb={1}>
           <AutoStoriesRoundedIcon sx={{ color, fontSize: 30 }} />
-          <Typography sx={{ fontWeight: 800, fontSize: { xs: "1.6rem", sm: "2rem" }, color: "#1a3d2b", fontFamily: "'Noto Serif Telugu', serif" }}>
+          <Typography component="h1" className="rb-page-title">
             గుణింత మాల
           </Typography>
         </Stack>
@@ -250,7 +250,7 @@ export default function GunintaMala() {
       {/* Guninta marks reference */}
       <Card elevation={0} sx={{ border: `1px solid ${alpha(color, 0.15)}`, borderRadius: "14px", mb: 3 }}>
         <CardContent sx={{ p: "14px 16px !important" }}>
-          <Typography sx={{ fontSize: 12, fontWeight: 700, color: "text.secondary", mb: 1.5, letterSpacing: 0.5, textTransform: "uppercase" }}>
+          <Typography sx={{ fontSize: 14, fontWeight: 700, color: "text.secondary", mb: 1.5, letterSpacing: 0.5, textTransform: "uppercase" }}>
             అచ్చుల గుర్తులు (Guninta Marks)
           </Typography>
           <Stack direction="row" flexWrap="wrap" gap={0.8} useFlexGap>
@@ -264,7 +264,7 @@ export default function GunintaMala() {
                 <Typography sx={{ fontSize: "1.1rem", fontWeight: 700, color, fontFamily: "'Noto Serif Telugu', serif" }}>
                   {s}
                 </Typography>
-                <Typography sx={{ fontSize: 10, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif", textAlign: "center", mt: 0.2 }}>
+                <Typography sx={{ fontSize: 13, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif", textAlign: "center", mt: 0.2 }}>
                   {GUNINTA_MARKS[i] || "ᖋ"}
                 </Typography>
               </Box>
@@ -282,7 +282,7 @@ export default function GunintaMala() {
             </Typography>
             {selectedVyanjana && (
               <Button size="small" onClick={() => setSelectedVyanjana(null)}
-                sx={{ fontSize: 12, textTransform: "none", color: "text.secondary" }}>
+                sx={{ fontSize: 14, textTransform: "none", color: "text.secondary" }}>
                 అన్నీ చూడండి ✕
               </Button>
             )}
@@ -306,7 +306,7 @@ export default function GunintaMala() {
 
       {/* Tip */}
       <Box sx={{ mb: 2.5, p: 1.5, borderRadius: "10px", background: alpha("#1a5276", 0.05), border: `1px dashed ${alpha("#1a5276", 0.2)}` }}>
-        <Typography sx={{ fontSize: 12, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif", textAlign: "center" }}>
+        <Typography sx={{ fontSize: 14, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif", textAlign: "center" }}>
           💡 గుణింత రూపం click చేస్తే వినిపిస్తుంది · row లో 🔊 నొక్కితే ఆ వ్యంజనం అన్ని గుణింతాలు వినిపిస్తాయి
         </Typography>
       </Box>

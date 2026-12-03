@@ -744,9 +744,10 @@ export default function TeluguNewsReader() {
               sx={{
                 mt: 1,
                 p: 2,
-                bgcolor: "#FFF8E1",
+                bgcolor: "var(--surface)",
+                color: "var(--foreground)",
                 borderRadius: 2,
-                border: "1px solid #FFE082",
+                border: "1px solid var(--accent)",
               }}
             >
               <Stack spacing={1.5}>
@@ -757,8 +758,8 @@ export default function TeluguNewsReader() {
                         width: 28,
                         height: 28,
                         borderRadius: "50%",
-                        bgcolor: "primary.main",
-                        color: "#fff",
+                        bgcolor: "var(--primary)",
+                        color: "var(--background)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
