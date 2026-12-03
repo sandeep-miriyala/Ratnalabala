@@ -116,6 +116,13 @@ export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }
         }}
       />
 
+      {/* ఫాంట్ రూపకర్తలకు కృతజ్ఞతలు: ప్రతి పేజీ చివర, ఒక్క చిన్న లైన్ (globals.css §21) */}
+      <p className="rb-footer__thanks">
+        <span aria-hidden="true">🙏 </span>తెలుగు ఫాంట్లు:{" "}
+        <a href="https://fonts.siliconandhra.org" target="_blank" rel="noopener noreferrer">సిలికానాంధ్ర</a>, FreeTeluguFonts.com, telugufonts.in.
+        {" "}ఫాంట్ రూపకర్తలు శ్రీ అప్పాజీ అంబరీష దర్భ గారికి, శ్రీ పురుషోత్ కుమార్ గుత్తుల గారికి ధన్యవాదాలు.
+      </p>
+
       {/* Spacer in the page flow: page end stays clear of the bar and the buttons */}
       <Box
         aria-hidden

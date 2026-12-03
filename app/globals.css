@@ -29,6 +29,8 @@
    §16 అన్ని పరికరాలు — landscape, tablets, పెద్ద తెరలు, safe areas
    §17 Print
    §19 మన తిథులు (/tithulu) — rb-tithi-*
+   §20 పంచాంగం (/panchangam) — rb-pan-*
+   §21 Footer కృతజ్ఞతలు — rb-footer__thanks
    ===================================================== */
 
 
@@ -1898,3 +1900,141 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
   .rb-tithi-card { padding: 14px; }
   .rb-tithi-form > .rb-tithi-btn { width: 100%; }
 }
+
+
+/* =====================================================
+   §20 పంచాంగం (/panchangam) — rb-pan-*
+   నెల క్యాలెండర్ + ఎంచుకున్న రోజు + పండుగలు + గైడ్.
+   రంగులు: నీలం (ఏకాదశి, ఎంచుకున్న రోజు) · పసుపు (పండుగ, పౌర్ణమి) · ఎరుపు (రాహుకాలం)
+   ===================================================== */
+.rb-pan { padding-block: 28px 56px; }
+.rb-pan__head { text-align: center; margin-bottom: 20px; }
+.rb-pan__title { margin: 0 0 8px; color: var(--primary); font-size: clamp(1.8rem, 4.5vw, 2.4rem); line-height: 1.3; }
+.rb-pan__lead { margin: 0 auto; max-width: 680px; color: var(--muted-text); line-height: 1.8; }
+.rb-pan__wait { text-align: center; color: var(--muted-text); padding: 40px 0; }
+.rb-pan-small { margin: 12px 0 0; color: var(--muted-text); font-size: .95rem; line-height: 1.7; }
+.rb-pan-help { margin: 0 0 14px; color: var(--muted-text); line-height: 1.7; }
+.rb-pan-note { margin: 0 0 12px; color: var(--muted-text); }
+.rb-pan-note.is-warn { color: var(--error); }
+.rb-pan-link { color: var(--primary); font-weight: 800; }
+
+/* పైన పట్టీ */
+.rb-pan-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+.rb-pan-month { display: flex; align-items: center; gap: 8px; }
+.rb-pan-month__name { margin: 0; min-width: 12rem; text-align: center; color: var(--foreground); font-size: 1.35rem; line-height: 1.3; }
+.rb-pan-month__sub { display: block; font-size: .9rem; font-weight: 600; color: var(--muted-text); }
+.rb-pan-bar__right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rb-pan-iconbtn { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--surface-elevated); color: var(--primary); cursor: pointer; }
+.rb-pan-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 6px 18px; border-radius: 999px; border: 2px solid var(--primary); background: var(--surface-elevated); color: var(--primary); font: inherit; font-weight: 800; cursor: pointer; }
+.rb-pan-city { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 4px 0 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface-elevated); color: var(--primary); }
+.rb-pan-city select { min-height: 46px; border: 0; background: transparent; color: var(--foreground); font: inherit; font-weight: 700; padding: 0 8px; cursor: pointer; }
+.rb-pan-iconbtn:focus-visible, .rb-pan-btn:focus-visible, .rb-pan-day:focus-visible, .rb-pan-fest:focus-visible, .rb-pan-step summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.rb-pan-city:focus-within { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+
+/* క్యాలెండర్ + వివరాలు */
+.rb-pan-layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; margin-bottom: 20px; }
+@media (min-width: 1100px) { .rb-pan-layout { grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); } .rb-pan-detail { position: sticky; top: 88px; } }
+.rb-pan-cal { padding: 12px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface-elevated); }
+.rb-pan-week, .rb-pan-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.rb-pan-week li { padding: 6px 0; text-align: center; font-weight: 800; color: var(--muted-text); }
+.rb-pan-week li.is-sun { color: var(--error); }
+.rb-pan-grid { margin-top: 4px; }
+.rb-pan-grid > li { display: flex; min-width: 0; }
+.rb-pan-day { flex: 1; min-width: 0; min-height: 96px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--background); color: var(--foreground); font: inherit; text-align: start; cursor: pointer; }
+.rb-pan-day:hover { border-color: var(--primary); }
+.rb-pan-day__top { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 4px; }
+.rb-pan-day__n { font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
+.rb-pan-day.is-sun .rb-pan-day__n { color: var(--error); }
+.rb-pan-day__tithi { font-size: .88rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.rb-pan-day__nak { font-size: .82rem; color: var(--muted-text); line-height: 1.35; overflow-wrap: anywhere; }
+.rb-pan-day__mark { margin-top: auto; max-width: 100%; padding: 1px 6px; border-radius: 6px; font-size: .78rem; font-weight: 800; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-pan-day.is-today { border: 2px solid var(--accent); }
+.rb-pan-day.is-on { border: 2px solid var(--primary); background: var(--surface); box-shadow: inset 0 0 0 1px var(--primary); }
+.rb-pan-empty { min-height: 1px; }
+
+/* గుర్తులు */
+.rb-pan-dot { display: inline-block; width: 10px; height: 10px; flex-shrink: 0; border-radius: 50%; background: var(--accent); }
+.rb-pan-dot.is-ekadashi, .rb-pan-dot.is-shivaratri { background: var(--primary); }
+.rb-pan-dot.is-sankranti { background: transparent; border: 2px solid var(--accent-text); }
+.rb-pan-moon { display: inline-block; width: 14px; height: 14px; flex-shrink: 0; border-radius: 50%; }
+.rb-pan-moon.is-full { background: var(--accent-light); border: 1px solid var(--accent-text); }
+.rb-pan-moon.is-new { background: var(--foreground); }
+.rb-pan-tag, .rb-pan-day__mark { background: var(--accent-light); color: var(--on-accent); }
+.rb-pan-tag.is-ekadashi, .rb-pan-tag.is-shivaratri, .rb-pan-day__mark.is-ekadashi, .rb-pan-day__mark.is-shivaratri { background: var(--primary); color: var(--background); }
+.rb-pan-tag.is-sankranti, .rb-pan-tag.is-amavasya, .rb-pan-day__mark.is-sankranti, .rb-pan-day__mark.is-amavasya { background: var(--surface); color: var(--foreground); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.rb-pan-tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .9rem; font-weight: 800; }
+.rb-pan-legend { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted-text); font-size: .92rem; }
+.rb-pan-legend li { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ఎంచుకున్న రోజు */
+.rb-pan-detail { padding: 18px 20px; border: 1px solid var(--border); border-top: 6px solid var(--primary); border-radius: 18px; background: var(--surface-elevated); }
+.rb-pan-detail__kicker { margin: 0; color: var(--accent-text); font-weight: 800; }
+.rb-pan-detail__date { margin: 2px 0 10px; color: var(--foreground); font-size: 1.5rem; line-height: 1.3; }
+.rb-pan-detail__date span { display: block; font-size: 1rem; color: var(--muted-text); }
+.rb-pan-detail__marks { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.rb-pan-sun { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); }
+.rb-pan-sun span { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-text); }
+.rb-pan-sun strong { color: var(--foreground); font-size: 1.1rem; }
+.rb-pan-sun svg { color: var(--accent-text); }
+.rb-pan-rows { margin: 0; display: grid; gap: 0; }
+.rb-pan-rows > div { display: grid; grid-template-columns: minmax(7.5rem, 34%) 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.rb-pan-rows dt { font-weight: 800; color: var(--muted-text); }
+.rb-pan-rows dd { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
+.rb-pan-rows.is-bad dt { color: var(--error); }
+.rb-pan-h3 { display: flex; align-items: center; gap: 6px; margin: 16px 0 2px; font-size: 1.05rem; }
+.rb-pan-h3.is-bad { color: var(--error); }
+.rb-pan-h3.is-good { color: var(--primary); }
+
+/* పండుగలు, గైడ్ */
+.rb-pan-card { margin-bottom: 20px; padding: 18px 20px 20px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface-elevated); }
+.rb-pan-h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--primary); font-size: 1.3rem; }
+.rb-pan-fests { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .rb-pan-fests { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rb-pan-fest { width: 100%; display: flex; gap: 12px; align-items: flex-start; min-height: 56px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--background); color: var(--foreground); font: inherit; text-align: start; cursor: pointer; }
+.rb-pan-fest[aria-pressed="true"] { border: 2px solid var(--primary); }
+.rb-pan-fest__date { flex-shrink: 0; width: 3.6rem; text-align: center; color: var(--muted-text); line-height: 1.2; }
+.rb-pan-fest__date strong { display: block; font-size: 1.4rem; color: var(--primary); }
+.rb-pan-fest__what { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rb-pan-fest__tithi { flex-basis: 100%; color: var(--muted-text); font-size: .92rem; }
+.rb-pan-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rb-pan-step { border: 1px solid var(--border); border-radius: 14px; background: var(--background); }
+.rb-pan-step summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 14px; cursor: pointer; font-weight: 800; color: var(--foreground); }
+.rb-pan-step__n { display: inline-grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: var(--primary); color: var(--background); font-size: .95rem; }
+.rb-pan-step[open] summary { border-bottom: 1px solid var(--border); }
+.rb-pan-step__how { margin: 10px 14px 6px; line-height: 1.8; }
+.rb-pan-step__live { display: flex; gap: 6px; align-items: flex-start; margin: 0 14px 12px; padding: 8px 12px; border-radius: 10px; background: var(--surface); color: var(--primary); font-weight: 700; line-height: 1.6; overflow-wrap: anywhere; }
+.rb-pan-step__live svg { flex-shrink: 0; margin-top: 4px; }
+
+/* ఫోన్: గడిలో తేదీ, తిథి మాత్రమే; పండుగ చుక్కగా */
+@media (max-width: 699.98px) {
+  .rb-pan-bar { justify-content: center; padding: 8px; }
+  .rb-pan-month { width: 100%; }
+  .rb-pan-month__name { flex: 1; min-width: 0; font-size: 1.15rem; }
+  .rb-pan-month__sub { font-size: .8rem; }
+  .rb-pan-cal { padding: 8px 6px; }
+  .rb-pan-week, .rb-pan-grid { gap: 3px; }
+  .rb-pan-week li { font-size: .85rem; }
+  .rb-pan-day { min-height: 64px; padding: 4px; overflow: hidden; align-items: center; text-align: center; border-radius: 10px; }
+  .rb-pan-day__top { flex-direction: column; gap: 2px; }
+  .rb-pan-day__n { font-size: 1.05rem; }
+  .rb-pan-day__tithi { font-size: .68rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .rb-pan-day__pk { display: none; }
+  .rb-pan-day__nak, .rb-pan-day__mark { display: none; }
+  .rb-pan-detail, .rb-pan-card { padding: 14px; }
+  .rb-pan-rows > div { grid-template-columns: 1fr; gap: 2px; }
+}
+@media (forced-colors: active) {
+  .rb-pan-dot, .rb-pan-moon { forced-color-adjust: none; }
+  .rb-pan-day.is-on { outline: 3px solid Highlight; }
+}
+@media print {
+  .rb-pan-bar__right, .rb-pan-iconbtn, .rb-pan-card:last-of-type { display: none; }
+}
+
+
+/* =====================================================
+   §21 Footer కృతజ్ఞతలు — ప్రతి పేజీ చివర ఒక్క లైన్ (Footer.tsx)
+   ===================================================== */
+.rb-footer__thanks { max-width: 960px; margin: 24px auto 0; padding: 12px 16px 0; border-top: 1px solid var(--border); text-align: center; color: var(--muted-text); font-size: .92rem; line-height: 1.8; }
+.rb-footer__thanks a { color: var(--primary); font-weight: 700; }
+@media print { .rb-footer__thanks { display: none; } }
