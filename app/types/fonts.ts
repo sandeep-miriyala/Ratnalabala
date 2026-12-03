@@ -53,6 +53,7 @@ export type TeluguFont =
   | "Annamayya-Italic"
   | "Annamayya-BoldItalic"
 
+  | "Noto Sans Telugu"
   | "Dhurjati"
   | "Dhurjati-Italic"
 

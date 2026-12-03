@@ -7,6 +7,7 @@ import { AutoAwesomeRounded as AutoAwesomeRoundedIcon } from "@/lib/yuktai-icons
 import { TravelExploreRounded as TravelExploreRoundedIcon } from "@/lib/yuktai-icons";
 import { AppsRounded as AppsRoundedIcon } from "@/lib/yuktai-icons";
 import { SwapHorizRounded as SwapHorizRoundedIcon } from "../lib/yuktai-icons";
+import { findFont } from "@/lib/teluguFonts";
 import Navbar from "@/app/components/Navbar";
 import ChatbotWindow from "@/app/components/ChatbotWindow";       // check path
 import PwaInstallPrompt from "@/app/components/PwaInstallPrompt"; // check path
@@ -75,8 +76,15 @@ type Status = "idle" | "loading" | "done" | "error";
 
 /* Must match DEFAULT_FONT / DEFAULT_SIZE in FontControlsTelugu.tsx
    (and the default --telugu-font-family in globals.css) */
-const DEFAULT_FONT: TeluguFont = "Dhurjati" as TeluguFont;
+const DEFAULT_FONT: TeluguFont = "Noto Sans Telugu" as TeluguFont;
 const DEFAULT_SIZE = 1.0;
+
+/* అక్షరాల సెట్టింగ్‌ల పట్టీ: మొదటిసారి 15 సెకన్లు తెరిచి ఉంటుంది, తర్వాత
+   "అ అక్షరాలు" అనే చిన్న బటన్‌గా ముడుచుకుంటుంది. ఒకసారి ముడుచుకున్నాక ఈ పరికరంలో
+   మళ్ళీ ముడుచుకునే ఉంటుంది (పాఠకుడు బటన్ నొక్కితే తెరుచుకుంటుంది). */
+const FONT_BAR_MS = 15_000;
+const FONT_BAR_KEY = "rb-fontbar-closed";
+let fontBarClosedThisVisit = false;
 
 export default function RootClientLayout({ children }: { children: React.ReactNode }) {
   // Font + size live here, so the choice stays the same on every page
@@ -87,6 +95,25 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
   const pathname = usePathname();
   const { style } = useSiteStyle();
   const chatHome = pathname === "/" && style === "chat";
+
+  const [fontBarOpen, setFontBarOpen] = useState(true);
+  const fontBarRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    let closedBefore = fontBarClosedThisVisit;
+    try { closedBefore ||= localStorage.getItem(FONT_BAR_KEY) === "1"; } catch { /* storage blocked */ }
+    if (closedBefore) { setFontBarOpen(false); return; }
+    const close = () => {
+      // పాఠకుడు ఇప్పుడే సెట్టింగ్‌లు వాడుతుంటే మూయకూడదు — మరో 15 సెకన్లు
+      const el = fontBarRef.current;
+      if (el && (el.matches(":hover") || el.contains(document.activeElement))) { timer = window.setTimeout(close, FONT_BAR_MS); return; }
+      fontBarClosedThisVisit = true;
+      try { localStorage.setItem(FONT_BAR_KEY, "1"); } catch { /* ignore */ }
+      setFontBarOpen(false);
+    };
+    let timer = window.setTimeout(close, FONT_BAR_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const fontPct = Math.round((Number.isFinite(fontSize) ? fontSize : DEFAULT_SIZE) * 100);
 
   const [chatOpen, setChatOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -164,25 +191,33 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
         {/* Font + size controls: first thing under the menu on every page.
             Inside <main>, so the skip link lands here and readers can fix
             the text size before they start reading. */}
-        <Box
-          component="section"
-          aria-label="అక్షరాల సెట్టింగ్‌లు"
-          hidden={chatHome}
-          sx={{
-            maxWidth: 1200,
-            mx: "auto",
-            px: { xs: 1.5, sm: 2, md: 3 },
-            pt: { xs: 1.5, md: 2 },
-            pb: { xs: 1, md: 1.5 },
-          }}
-        >
-          <FontControlsTelugu
-            fontFamily={fontFamily}
-            setFontFamily={setFontFamily}
-            fontSize={fontSize}
-            setFontSize={setFontSize}
-          />
-        </Box>
+        <section aria-label="అక్షరాల సెట్టింగ్‌లు" hidden={chatHome} className="rb-fontbar" ref={fontBarRef}>
+          {!fontBarOpen && (
+            <button type="button" className="rb-fontbar__toggle" onClick={() => setFontBarOpen(true)} aria-expanded={false}>
+              <span className="rb-fontbar__a" aria-hidden="true">అ</span>
+              అక్షరాలు: {findFont(fontFamily)?.label ?? (fontFamily === "Noto Sans Telugu" ? "నోటో సాన్స్ తెలుగు" : fontFamily.replace(/-/g, " "))} · {fontPct}%
+              <span className="rb-fontbar__change">మార్చండి</span>
+            </button>
+          )}
+          {/* ముడుచుకున్నా mount అయ్యే ఉంటుంది: ఎంచుకున్న ఫాంట్ / సైజ్ ప్రతి పేజీకీ వర్తిస్తాయి */}
+          <div hidden={!fontBarOpen} className="rb-fontbar__panel">
+            <FontControlsTelugu
+              fontFamily={fontFamily}
+              setFontFamily={setFontFamily}
+              fontSize={fontSize}
+              setFontSize={setFontSize}
+            />
+            {fontBarOpen && (
+              <button type="button" className="rb-fontbar__close" onClick={() => {
+                fontBarClosedThisVisit = true;
+                try { localStorage.setItem(FONT_BAR_KEY, "1"); } catch { /* ignore */ }
+                setFontBarOpen(false);
+              }}>
+                మూసివేయి
+              </button>
+            )}
+          </div>
+        </section>
 
         {children}
       </main>

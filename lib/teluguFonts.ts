@@ -38,7 +38,7 @@ export type TeluguFontInfo = {
 };
 
 /** Must match DEFAULT_FONT in api/main.py */
-export const DEFAULT_FONT = "Dhurjati";
+export const DEFAULT_FONT = "Noto Sans Telugu";
 
 /** Telugu-capable system fonts, so text never shows as boxes */
 const FALLBACK = 'var(--font-telugu-fallback, "Noto Sans Telugu", "Nirmala UI", "Gautami"), system-ui, sans-serif';

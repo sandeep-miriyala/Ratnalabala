@@ -8,13 +8,13 @@
    • మాలల జాబితా: lib/malas.ts (Navbar కూడా అదే) — 3 గుంపులు, 24 మాలలు
    ═══════════════════════════════════════════════════════════════ */
 
+import TodayCard from "@/app/components/TodayCard";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button, CircularProgress, Collapse, Tab, Tabs } from "@yuktishaalaa/yuktai/ui";
 import type { GridColumn } from "@yuktishaalaa/yuktai";
 import type { SvgIconComponent } from "@yuktishaalaa/yuktai/ui";
 import { ArrowForwardRounded as ArrowForwardRoundedIcon } from "@/lib/yuktai-icons";
-import { AutorenewRounded as AutorenewRoundedIcon } from "@/lib/yuktai-icons";
 import { ExpandMoreRounded as ExpandMoreRoundedIcon } from "@/lib/yuktai-icons";
 import { ExpandLessRounded as ExpandLessRoundedIcon } from "@/lib/yuktai-icons";
 import { DownloadRounded as DownloadRoundedIcon } from "@/lib/yuktai-icons";
@@ -240,7 +240,6 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
     };
   }, []);
 
-  const today = poems[pick];
   const selTone = group === 0 ? "ink" : MALA_GROUPS[group - 1].tone;
 
   return (
@@ -294,6 +293,9 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
       </header>
       )}
 
+      {/* ═══════════ ఈ రోజు: పంచాంగం · పద్యం · కథ · సామెత · పదం (WhatsApp పోస్టర్) ═══════════ */}
+      <TodayCard poems={poems} poemsLoading={loading} />
+
       {/* ═══════════ 2. Five tiles ═══════════ */}
       <nav className="rb-container rb-tiles rb-section" aria-label="ఏం చేయాలనుకుంటున్నారు?">
         <ul className="rb-grid rb-grid--tiles">
@@ -313,7 +315,7 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
 
       <div className="rb-container">
         {/* ═══════════ 3. Today's poem + radio ═══════════ */}
-        <section className="rb-section" aria-label="ఈ రోజు పద్యం, స్వరమాల రేడియో">
+        <section className="rb-section" aria-label="స్వరమాల రేడియో">
           {loading && (
             <div className="rb-loading" role="status">
               <CircularProgress size={32} />
@@ -328,25 +330,7 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
           )}
 
           {!loading && !error && poems.length > 0 && (
-            <div className="rb-duo">
-              <article className="rb-card rb-card--flex rb-card--top-maroon" aria-labelledby="today-title">
-                <p className="rb-card__kicker">🌅 ఈ రోజు పద్యం</p>
-                <h2 id="today-title" className="rb-card__title">
-                  {today?.title}
-                </h2>
-                <p className="rb-poem rb-spacer" aria-live="polite">
-                  {today?.content}
-                </p>
-                <p className="muted">— మిరియాల వెంకటరత్నం, రత్నాలబాల</p>
-                <div className="rb-row rb-row--stack-xs">
-                  <Button onClick={() => setPick((p) => (p + 1) % poems.length)} startIcon={<AutorenewRoundedIcon />} className="rb-btn rb-btn--outline">
-                    మరో పద్యం
-                  </Button>
-                  <Button component={Link} href="/poems" endIcon={<ArrowForwardRoundedIcon />} className="rb-btn rb-btn--primary">
-                    అన్ని {poems.length} పద్యాలు
-                  </Button>
-                </div>
-              </article>
+            <div className="rb-radio-wrap">
 
               <section id="radio" className="rb-card rb-card--top-gold rb-radio" aria-labelledby="radio-title">
                 <p className="rb-card__kicker">🎧 స్వరమాల రేడియో</p>

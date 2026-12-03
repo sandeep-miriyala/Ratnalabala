@@ -66,7 +66,7 @@ const BASE_REM = 1.125;
 
 // true  → the agent picks a font + size for the page type and the device.
 // false → everyone sees DEFAULT_FONT / DEFAULT_SIZE until they choose.
-const USE_FONT_AGENT = true;
+const USE_FONT_AGENT = false; // డిఫాల్ట్ ఎప్పుడూ నోటో సాన్స్ తెలుగు; పాఠకుడు కావాలంటే మార్చుకుంటారు
 
 const STEP = 0.1;
 
@@ -273,7 +273,7 @@ export default function FontControlsTelugu({
       const font = usable ? decision.fontFamily : DEFAULT_FONT;
       setFontFamily(font);
       setFontSize(clampRef.current(decision.fontSizeMultiplier));
-      setAgentReason(usable ? decision.reason : `${decision.reason} (ఆ ఫాంట్ లోడ్ కాలేదు — ధూర్జటి వాడుతున్నాను)`);
+      setAgentReason(usable ? decision.reason : `${decision.reason} (ఆ ఫాంట్ లోడ్ కాలేదు — నోటో సాన్స్ తెలుగు వాడుతున్నాను)`);
     })();
 
     return () => controller.abort();

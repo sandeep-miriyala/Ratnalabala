@@ -127,6 +127,7 @@ def log(message: str):
 # ═══════════════════════════════════════════════════════════════
 
 FONT_CATALOG = [
+    {"label": "నోటో సాన్స్ తెలుగు", "value": "Noto Sans Telugu"},  # డిఫాల్ట్: స్పష్టమైన, సాదా ఫాంట్
     {"label": "గురజాడ", "value": "Gurajada"},
     {"label": "ఎన్‌టిఆర్", "value": "NTR"},
     {"label": "రమణీయ", "value": "Ramaneeya"},
@@ -197,6 +198,7 @@ FONT_VALUES = {f["value"] for f in FONT_CATALOG}
 # కొత్త ఫాంట్: ఫైల్‌ను public/Fonts/ లో పెట్టి, FONT_CATALOG లో ఒక లైన్,
 # ఇక్కడ ఒక లైన్ జోడించండి. అంతే.
 FONT_FILES: dict[str, tuple[tuple[str, ...], int, bool]] = {
+    "Noto Sans Telugu": (("NotoSansTelugu-Regular.woff2",), 400, False),  # OFL — NotoSansTelugu-OFL.txt
     "Gurajada": (("Gurajada-Regular.ttf",), 400, False),
     "NTR": (("NTR-Regular.ttf",), 400, False),
     "Ramaneeya": (("RamaneeyaWin.ttf",), 400, False),
@@ -297,10 +299,10 @@ def font_payload(f: dict) -> dict:
     return payload
 
 # Must match DEFAULT_FONT in FontControlsTelugu.tsx
-DEFAULT_FONT = "Dhurjati"
+DEFAULT_FONT = "Noto Sans Telugu"
 
 
-# అన్ని పరికరాలకూ (ఫోన్, ట్యాబ్లెట్, కంప్యూటర్) ఒకే పూర్తి జాబితా — 59 fonts
+# అన్ని పరికరాలకూ (ఫోన్, ట్యాబ్లెట్, కంప్యూటర్) ఒకే పూర్తి జాబితా — 60 fonts
 FONT_COUNT = len(FONT_CATALOG)
 
 # Fonts అరుదుగా మారతాయి: Vercel CDN దగ్గర దాచి ఉంచితే ప్రతి పరికరానికి వెంటనే వస్తాయి.
