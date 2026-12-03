@@ -268,3 +268,13 @@ rotation agent (`agent/tools/pick_rotating_content.ts`) writes to it.
 - ఏ పద్యం ఎప్పుడు చూపారో database లో save చేయవద్దు (అడగనంత వరకు).
 - ఇప్పటికే ఉన్న `/api/shatakamu` logic ను duplicate చేయవద్దు.
 <!-- END:poem-rotation-module-rules -->
+<!-- BEGIN:tithulu-rules -->
+# మన తిథులు (/tithulu) నియమాలు
+1. పుట్టినరోజు, పెళ్ళిరోజు, పెద్దల స్మరణ, ఇతర శుభదినాలు — తెలుగు తిథి ప్రకారం ఏటా తేదీలు.
+   Page: `app/tithulu/page.tsx` → `app/components/TithuluMala.tsx`. Menu: `lib/malas.ts` (సాహిత్యం గుంపు).
+2. లెక్కలు `lib/tithulu/panchang.ts` (వాజసనేయీ సంధ్యావందనం పంచాంగం నుంచి తీసుకున్న engine),
+   `lib/tithulu/tithulu.ts` (ఉదయ / అపరాహ్ణ నియమాలు, అధిక మాసం వదిలి నిజ మాసం). రెండు repos లో ఒకేలా ఉంచండి.
+3. అన్నీ పరికరంలోనే: localStorage `rb-tithulu-v1` (జాబితా), `rb-tithulu-loc` (ఊరు). Server / analytics కి ఏమీ పంపకూడదు.
+4. Prerender లో `new Date()` వాడకూడదు (cacheComponents) — ఈ సంవత్సరం useEffect లోనే.
+5. Styles `rb-tithi-*` — globals.css §19, inline styles లేవు. నొక్కే ప్రతిదీ ≥ 44px.
+<!-- END:tithulu-rules -->

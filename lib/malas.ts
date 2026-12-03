@@ -33,6 +33,7 @@ import { TranslateTwoTone as TranslateTwoToneIcon } from "@/lib/yuktai-icons";
 import { VpnKeyTwoTone as VpnKeyTwoToneIcon } from "./yuktai-icons";
 import { StyleTwoTone as StyleTwoToneIcon } from "./yuktai-icons";
 import { NewspaperTwoTone as NewspaperTwoToneIcon } from "@/lib/yuktai-icons";
+import { EventTwoTone as EventTwoToneIcon } from "@/lib/yuktai-icons";
 
 export type Tone = "maroon" | "gold" | "ink";
 export type Mala = { label: string; path: string; intro: string; Icon: SvgIconComponent; navLabel?: string };
@@ -67,6 +68,7 @@ export const MALA_GROUPS: MalaGroup[] = [
       { label: "పరాభవమాల", path: "/parabhava", intro: "ఉగాది శతకం: పరాభవ నామ సంవత్సర స్వాగతం", Icon: WbSunnyTwoToneIcon },
       { label: "గీతామాల", path: "/geeta", intro: "భగవద్గీత శ్లోకాలు — చదవండి, వినండి", Icon: TempleHinduTwoToneIcon },
       { label: "PDF ప్రశ్నోత్తరి", path: "/prashnottari", intro: "మీ తెలుగు PDF పై ప్రశ్నలు — జవాబు పేజీ సంఖ్యతో", Icon: QuizTwoToneIcon },
+      { label: "మన తిథులు", path: "/tithulu", intro: "పుట్టినరోజు, పెళ్ళిరోజు — తెలుగు తిథి ప్రకారం ఏటా ఏ తేదీకో", Icon: EventTwoToneIcon },
       { label: "నా చదువు", path: "/my-reading", intro: "మీరు చదివినవి, ఇష్టమైనవి ఒకే చోట", Icon: BookmarkTwoToneIcon },
       { label: "జ్ఞానమాల", navLabel: "జ్ఞానమాల — అన్ని మాలలు ఒకే చోట", path: "/gnanamala", intro: "అన్ని మాలలు ఒకే చోట", Icon: AppsTwoToneIcon },
     ],

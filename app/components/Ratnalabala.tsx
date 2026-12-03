@@ -5,7 +5,7 @@
 
    • Inline styles లేవు — రూపం అంతా globals.css లోని rb-* classes (§11, §12)
    • Icons: YuktAI icons మాత్రమే (lib/yuktai-icons)
-   • మాలల జాబితా: lib/malas.ts (Navbar కూడా అదే) — 3 గుంపులు, 23 మాలలు
+   • మాలల జాబితా: lib/malas.ts (Navbar కూడా అదే) — 3 గుంపులు, 24 మాలలు
    ═══════════════════════════════════════════════════════════════ */
 
 import { useEffect, useState } from "react";
