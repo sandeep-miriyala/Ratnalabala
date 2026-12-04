@@ -45,7 +45,7 @@ export default function PanchangamMala() {
   const [view, setView] = useState<{ y: number; m: number } | null>(null);
   const [picked, setPicked] = useState<Date | null>(null);
   const [loc, setLoc] = useState<Loc>(null);
-  const [geo, setGeo] = useState<"idle" | "wait" | "no">("idle");
+  const [geo, setGeo] = useState<"idle" | "wait" | "denied" | "no">("idle");
 
   useEffect(() => {
     const now = new Date();
@@ -91,8 +91,9 @@ export default function PanchangamMala() {
     setGeo("wait");
     navigator.geolocation.getCurrentPosition(
       (p) => { changeLoc({ lat: p.coords.latitude, lng: p.coords.longitude, city: "మీ ప్రదేశం" }); setGeo("idle"); },
-      () => setGeo("no"),
-      { timeout: 8000 },
+      // 1 = అనుమతి ఇవ్వలేదు (బ్రౌజర్ / ఫోన్ సెట్టింగ్); మిగతావి = దొరకలేదు, సమయం మించింది
+      (e) => setGeo(e.code === 1 ? "denied" : "no"),
+      { timeout: 15000, maximumAge: 10 * 60_000 },
     );
   };
 
@@ -152,7 +153,12 @@ export default function PanchangamMala() {
         </div>
       </div>
       {geo === "wait" && <p className="rb-pan-note" role="status">మీ ప్రదేశం కనుక్కుంటోంది…</p>}
-      {geo === "no" && <p className="rb-pan-note is-warn" role="alert">ప్రదేశం దొరకలేదు. జాబితాలోంచి దగ్గరి ఊరు ఎంచుకోండి.</p>}
+      {geo === "denied" && (
+        <p className="rb-pan-note is-warn" role="alert">
+          ప్రదేశం అనుమతి ఇవ్వలేదు. బ్రౌజర్ చిరునామా పట్టీలో 🔒 నొక్కి &quot;ప్రదేశం (Location)&quot; → అనుమతించు ఎంచుకుని మళ్ళీ ప్రయత్నించండి, లేదా జాబితాలోంచి దగ్గరి ఊరు ఎంచుకోండి.
+        </p>
+      )}
+      {geo === "no" && <p className="rb-pan-note is-warn" role="alert">ప్రదేశం దొరకలేదు (ఫోన్‌లో Location / GPS ఆన్ చేసి మళ్ళీ ప్రయత్నించండి). లేదా జాబితాలోంచి దగ్గరి ఊరు ఎంచుకోండి.</p>}
 
       <div className="rb-pan-layout">
         {/* ── నెల క్యాలెండర్ ── */}

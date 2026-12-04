@@ -26,11 +26,13 @@ const SECURITY_HEADERS = [
      styles or fonts, so nothing on the site breaks. */
   { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" }, // older browsers
-  /* Camera + mic only for this site (speech features); everything
-     else the site never uses is switched off. */
+  /* Camera + mic (speech features) and location (పంచాంగం "నా ప్రదేశం":
+     సూర్యోదయం మీ ఊరి ప్రకారం) only for this site; everything else the
+     site never uses is switched off. పాత geolocation=() ఉంటే బ్రౌజర్ అడగకుండానే
+     నిరాకరిస్తుంది — "ప్రదేశం దొరకలేదు" bug అదే. */
   {
     key: "Permissions-Policy",
-    value: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()",
+    value: "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), browsing-topics=()",
   },
 ];
 
