@@ -2,7 +2,7 @@
 
 // ─────────────────────────────────────────────────────────────────────────────
 // "ఈ రోజు తెలుగు నేర్చుకుందాం": ప్రతి మాల నుంచి రోజుకొకటి, వరుసగా (random కాదు).
-//   అక్షరమాల · గుణింతం · పదం · సామెత · సంధి · సమాసం · గీత శ్లోకం · కథ · పద్యం · పంచాంగం
+//   అక్షరం → పదం (+ఇలాంటి పదాలు) → గుణింతం → పంచాంగం → గీత → సంధి → సమాసం → సామెత → కథ → పద్యం
 // ఒకే రోజు సంఖ్య (lib/today.ts dayNumber) → అందరికీ అదే; జాబితా అయిపోయాకే మళ్ళీ మొదటిది.
 // Data: data/bhashaMala (అక్షరాలు, గుణింతం, పదాలు, సంధి, సమాసం), public/ssmetalamala (సామెతలు),
 // data/kids_stories_te.json (కథలు), /api/gita (గీత — Python API), పద్యాలు props నుంచి.
@@ -10,11 +10,15 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { pickForDay, LESSON_START_DAY } from "@/lib/today";
 import { SAMETALU_FILE_MAP } from "@/app/types/sametalu";
+import { LETTER_WORDS } from "@/lib/letterWords";
 
 export type Learning = {
-  letter: { letter: string; kind: "అచ్చు" | "హల్లు"; word?: string };
+  letter: { letter: string; kind: "అచ్చు" | "హల్లు"; note?: string };
   guninta: { base: string; forms: string[] };
+  /** ఈ రోజు పదం — ఈ రోజు అక్షరంతో మొదలయ్యే సులభమైన పదం (అ → అమ్మ) */
   word: string;
+  /** ఇలాంటి పదాలు — అదే అక్షరంతో, కనీసం 5 (అక్క, అన్న, అరటి …) */
+  related: string[];
   sandhi: { name: string; before: string; after: string; category: string; rule: string };
   samasa: { name: string; samasa: string; vigraha: string; definition?: string };
   /** పదంలోని అక్షరాలు (హ · ల) */
@@ -70,17 +74,21 @@ export async function loadLearning(day: number): Promise<Learning> {
     ...(r.examples ?? []).map((e) => ({ name: r.name, samasa: e.samasa, vigraha: e.vigraha, definition: r.definition })),
   ]);
 
-  const word = pickForDay(words, day)!; // రెండక్షరాల సులభ పదాలతో మొదలు
-  // అక్షరానికి ఉదాహరణ: ఆ అక్షరంతో మొదలయ్యే పదం (ఈ రోజు పదం కాకుండా వేరేది)
-  const ltWord = words.find((w) => w.startsWith(lt.letter) && w !== word) ?? words.find((w) => w.startsWith(lt.letter));
+  // పదం: ఈ రోజు అక్షరానికే — మొదటిది "ఈ రోజు పదం", మిగతావి "ఇలాంటి పదాలు" (lib/letterWords.ts)
+  const lw = LETTER_WORDS[lt.letter];
+  const fromData = words.filter((w) => w.startsWith(lt.letter));
+  const list = lw?.words.length ? lw.words : fromData.length ? fromData : [pickForDay(words, day)!];
+  const word = list[0];
+  const related = list.slice(1);
 
   const stories = ((storiesMod.default as { stories?: Story[] }).stories ?? []) as Story[];
   const st = pickForDay(stories, day);
 
   const out: Learning = {
-    letter: { ...lt, word: ltWord },
+    letter: { ...lt, note: lw?.note },
     guninta: { base, forms },
     word,
+    related,
     wordParts: graphemes(word),
     sandhi: pickForDay(sandhis, day)!,
     samasa: pickForDay(samasas, day)!,

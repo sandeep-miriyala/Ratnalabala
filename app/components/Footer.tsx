@@ -116,13 +116,6 @@ export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }
         }}
       />
 
-      {/* ఫాంట్ రూపకర్తలకు కృతజ్ఞతలు: ప్రతి పేజీ చివర, ఒక్క చిన్న లైన్ (globals.css §21) */}
-      <p className="rb-footer__thanks">
-        <span aria-hidden="true">🙏 </span>తెలుగు ఫాంట్లు:{" "}
-        <a href="https://fonts.siliconandhra.org" target="_blank" rel="noopener noreferrer">సిలికానాంధ్ర</a>, FreeTeluguFonts.com, telugufonts.in.
-        {" "}ఫాంట్ రూపకర్తలు శ్రీ అప్పాజీ అంబరీష దర్భ గారికి, శ్రీ పురుషోత్ కుమార్ గుత్తుల గారికి ధన్యవాదాలు.
-      </p>
-
       {/* Spacer in the page flow: page end stays clear of the bar and the buttons */}
       <Box
         aria-hidden
@@ -174,6 +167,18 @@ export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }
             <Box component="span">{views.toLocaleString("en-IN")} సందర్శనలు</Box>
           </>
         )}
+
+        {/* తెలుగు ఫాంట్ రూపకర్తలందరికీ కృతజ్ఞతలు — చిన్నగా, ఇదే పట్టీలో; ఫోన్‌లో 🙏 మాత్రమే. నొక్కితే శైలిమాల (ఫాంట్లన్నీ). పేర్లు: title, ముఖ పేజీ "ప్రాజెక్ట్ గురించి" */}
+        {dot}
+        <Box
+          component="a"
+          href="/shailimala"
+          title="తెలుగు ఫాంట్ రూపకర్తలందరికీ ధన్యవాదాలు — సిలికానాంధ్ర, FreeTeluguFonts.com, telugufonts.in, శ్రీ అప్పాజీ అంబరీష దర్భ గారు, శ్రీ పురుషోత్ కుమార్ గుత్తుల గారు మరియు ఇతర రూపకర్తలు. ఫాంట్లన్నీ శైలిమాలలో."
+          sx={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: "3px", "&:focus-visible": { outline: "2px solid var(--accent)", outlineOffset: 2 } }}
+        >
+          🙏<Box component="span" sx={{ [PHONE]: { display: "none" } }}> తెలుగు ఫాంట్ రూపకర్తలందరికీ ధన్యవాదాలు</Box>
+          <Box component="span" className="rb-sr-only" sx={{ display: "none", [PHONE]: { display: "inline" } }}> తెలుగు ఫాంట్ రూపకర్తలందరికీ ధన్యవాదాలు</Box>
+        </Box>
 
         {deployed && (
           <>

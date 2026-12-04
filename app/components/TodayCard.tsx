@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // ముఖ పేజీ "ఈ రోజు తెలుగు నేర్చుకుందాం" — ఒక చిన్న పాఠం, వరుస జాబితాగా:
 //   తేదీ · పాఠం సమయం · ఈ రోజు నేర్చుకున్న సమయం · పూర్తి అయినవి (✓)
-//   పంచాంగం (ఒక లైన్) → 1 అక్షరం 2 గుణింతం 3 పదం 4 సంధి 5 సమాసం 6 సామెత 7 గీత 8 కథ 9 పద్యం
+//   1 అక్షరం 2 పదం (+ఇలాంటి పదాలు) 3 గుణింతం 4 పంచాంగం 5 గీత 6 సంధి 7 సమాసం 8 సామెత 9 కథ 10 పద్యం
 //   ప్రతి వరుస నొక్కితే వివరం తెరుచుకుంటుంది; "నేర్చుకున్నాను" ✓ ఈ పరికరంలో గుర్తుంటుంది.
 // Data: TanStack Query (lib/todayLearning.ts — రోజుకు ఒక్కసారే తెస్తుంది).
 // పోస్టర్ (WhatsApp): lib/today.ts — ఫాంట్ రోజుకొకటి (10 ప్రసిద్ధ ఫాంట్లు).
@@ -85,54 +85,72 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
     setDoneToday(next);
   };
 
+  // వరుస (పోస్టర్‌లోనూ ఇదే): అక్షరం → పదం → గుణింతం → పంచాంగం → గీత → సంధి → సమాసం → సామెత → కథ → పద్యం
   const rows: Row[] = L
     ? [
         {
           id: "letter", n: 1, label: "అక్షరం", href: "/aksharamala", mala: "అక్షరమాల",
-          short: <><b className="rb-lesson__big">{L.letter.letter}</b> {L.letter.kind}{L.letter.word ? <> · ఉదా: <b>{L.letter.word}</b></> : null}</>,
+          short: <><b className="rb-lesson__big">{L.letter.letter}</b> {L.letter.kind}</>,
+          more: L.letter.note ? <p>{L.letter.note}</p> : undefined,
         },
         {
-          id: "guninta", n: 2, label: "గుణింతం", href: "/guninta", mala: "గుణింతాల మాల",
+          id: "word", n: 2, label: "పదం", href: "/padalamala", mala: "పదాల మాల",
+          short: <><b className="rb-lesson__big">{L.word}</b>{L.wordParts.length > 1 ? <> · {L.wordParts.join(" + ")}</> : null}{L.related.length ? <> · ఇంకా: {L.related.slice(0, 2).join(", ")} …</> : null}</>,
+          more: L.related.length ? (
+            <>
+              <p>&ldquo;{L.letter.letter}&rdquo; {L.letter.note && /మధ్యలో|లేవు/.test(L.letter.note) ? "ఉన్న" : "తో"} ఇంకొన్ని పదాలు:</p>
+              <ul className="rb-lesson-words" lang="te">{L.related.map((w) => <li key={w}>{w}</li>)}</ul>
+            </>
+          ) : undefined,
+        },
+        {
+          id: "guninta", n: 3, label: "గుణింతం", href: "/guninta", mala: "గుణింతాల మాల",
           short: <><b className="rb-lesson__big">{L.guninta.base}</b> గుణింతం: {L.guninta.forms.slice(0, 4).join(" ")} …</>,
           more: <ol className="rb-lesson-gun" aria-label={`${L.guninta.base} గుణింతం`}>{L.guninta.forms.map((f) => <li key={f}>{f}</li>)}</ol>,
         },
         {
-          id: "word", n: 3, label: "పదం", href: "/padalamala", mala: "పదాల మాల",
-          short: <><b className="rb-lesson__big">{L.word}</b>{L.wordParts.length > 1 ? <> · {L.wordParts.join(" + ")}</> : null}</>,
+          id: "panchang", n: 4, label: "పంచాంగం", href: "/panchangam", mala: "పూర్తి పంచాంగం",
+          short: <><b>{p.pakshaFull} {p.tithi}</b> · {p.nak} నక్షత్రం{festival ? <> · <b className="rb-lesson__fest">{festival}</b></> : null}</>,
+          more: (
+            <p>
+              {p.tithiEnd} · శ్రీ {p.samvatsara} · {p.masa} మాసం · సూర్యోదయం {p.sunrise} · సూర్యాస్తమయం {p.sunset} ·{" "}
+              <span className="rb-lesson__bad">రాహుకాలం {p.rahuKaal}</span> · {city}
+            </p>
+          ),
         },
-        {
-          id: "sandhi", n: 4, label: "సంధి", href: "/sandhi", mala: "సంధి మాల",
-          short: <>{L.sandhi.before} = <b>{L.sandhi.after}</b> ({L.sandhi.name})</>,
-          more: <p>{L.sandhi.category}: {L.sandhi.rule}</p>,
-        },
-        {
-          id: "samasa", n: 5, label: "సమాసం", href: "/samasa", mala: "సమాస మాల",
-          short: <><b>{L.samasa.samasa}</b> — {L.samasa.vigraha}</>,
-          more: <p><b>{L.samasa.name}</b>{L.samasa.definition ? `: ${L.samasa.definition}` : ""}</p>,
-        },
-        ...(L.sameta ? [{ id: "sameta", n: 6, label: "సామెత", href: "/sametalu", mala: "సామెతల మాల", short: <b>{L.sameta}</b> }] : []),
         ...(L.gita
           ? [{
-              id: "gita", n: 7, label: "గీత", href: "/geeta", mala: "గీతామాల",
+              id: "gita", n: 5, label: "గీత", href: "/geeta", mala: "గీతామాల",
               short: <>{L.gita.ref}</>,
               more: <><p className="rb-lesson__verse">{L.gita.sloka}</p>{L.gita.meaning && <p>భావం: {L.gita.meaning}</p>}</>,
             }]
           : []),
+        {
+          id: "sandhi", n: 6, label: "సంధి", href: "/sandhi", mala: "సంధి మాల",
+          short: <>{L.sandhi.before} = <b>{L.sandhi.after}</b> ({L.sandhi.name})</>,
+          more: <p>{L.sandhi.category}: {L.sandhi.rule}</p>,
+        },
+        {
+          id: "samasa", n: 7, label: "సమాసం", href: "/samasa", mala: "సమాస మాల",
+          short: <><b>{L.samasa.samasa}</b> — {L.samasa.vigraha}</>,
+          more: <p><b>{L.samasa.name}</b>{L.samasa.definition ? `: ${L.samasa.definition}` : ""}</p>,
+        },
+        ...(L.sameta ? [{ id: "sameta", n: 8, label: "సామెత", href: "/sametalu", mala: "సామెతల మాల", short: <b>{L.sameta}</b> }] : []),
         ...(L.story
           ? [{
-              id: "story", n: 8, label: "కథ", href: "/kathamala", mala: "కథామాల",
+              id: "story", n: 9, label: "కథ", href: "/kathamala", mala: "కథామాల",
               short: <><b>{L.story.title}</b>{L.story.moral ? <> · నీతి: {L.story.moral}</> : null}</>,
               more: <p>{L.story.text}</p>,
             }]
           : []),
         poem
           ? {
-              id: "poem", n: 9, label: "పద్యం", href: "/poems", mala: "పద్యాలమాల",
+              id: "poem", n: 10, label: "పద్యం", href: "/poems", mala: "పద్యాలమాల",
               short: <b>{poem.title}</b>,
               more: <><p className="rb-lesson__verse">{poem.content}</p><p>— మిరియాల వెంకటరత్నం</p></>,
             }
-          : { id: "poem", n: 9, label: "పద్యం", href: "/poems", mala: "పద్యాలమాల", short: <>{poemsLoading ? "లోడ్ అవుతోంది…" : "పద్యాలమాలలో చదవండి"}</> },
-      ]
+          : { id: "poem", n: 10, label: "పద్యం", href: "/poems", mala: "పద్యాలమాల", short: <>{poemsLoading ? "లోడ్ అవుతోంది…" : "పద్యాలమాలలో చదవండి"}</> },
+      ].map((r, i) => ({ ...r, n: i + 1 }))
     : [];
   const doneCount = rows.filter((r) => done.includes(r.id)).length;
 
@@ -192,19 +210,12 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
           )}
         </header>
 
-        {/* ── పంచాంగం: ఒక్క లైన్ ── */}
-        <p className="rb-lesson__pan">
-          🌅 <b>{p.pakshaFull} {p.tithi}</b> ({p.tithiEnd}) · {p.nak} నక్షత్రం · సూర్యోదయం {p.sunrise} ·{" "}
-          <span className="is-bad">రాహుకాలం {p.rahuKaal}</span>
-          {festival && <> · <b className="rb-lesson__fest">{festival}</b></>} · {city}{" "}
-          <Link href="/panchangam" className="rb-lesson__link">పూర్తి పంచాంగం →</Link>
-        </p>
 
         {/* ── పాఠం: వరుసగా ── */}
         {learning.isPending ? (
           // TanStack Query లోడ్ అవుతున్నప్పుడు: పాఠం వరుసల ఆకారంలో మెరిసే ఖాళీ పట్టీలు
           <ol className="rb-lesson__list" aria-busy="true" aria-label="ఈ రోజు పాఠం సిద్ధమవుతోంది">
-            {["అక్షరం", "గుణింతం", "పదం", "సంధి", "సమాసం", "సామెత", "గీత", "కథ", "పద్యం"].map((l, i) => (
+            {["అక్షరం", "పదం", "గుణింతం", "పంచాంగం", "గీత", "సంధి", "సమాసం", "సామెత", "కథ", "పద్యం"].map((l, i) => (
               <li key={l} className="rb-lesson-skel">
                 <span className="rb-lesson-row__n" aria-hidden="true">{i + 1}</span>
                 <span className="rb-lesson-row__label">{l}</span>

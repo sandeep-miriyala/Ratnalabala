@@ -30,7 +30,7 @@
    §17 Print
    §19 మన తిథులు (/tithulu) — rb-tithi-*
    §20 పంచాంగం (/panchangam) — rb-pan-*
-   §21 Footer కృతజ్ఞతలు — rb-footer__thanks
+   §21 (పాతది) Footer కృతజ్ఞతలు — ఇప్పుడు Footer పట్టీలోనే
    §22 ప్రతి మాల శీర్షిక ఒకేలా — rb-page-title, rb-page-lead
    §23 ముఖ పేజీ "ఈ రోజు" — rb-today-*
    ===================================================== */
@@ -2282,3 +2282,7 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-about__links a { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 16px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-elevated); color: var(--foreground); font-weight: 700; text-decoration: none; }
 .rb-about__links a:hover { border-color: var(--primary); color: var(--primary); }
 .rb-about__links a:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+/* పాఠం: ఇలాంటి పదాలు, పంచాంగం వరుసలో రాహుకాలం */
+.rb-lesson-words { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.rb-lesson-words li { padding: 6px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 1.15rem; font-weight: 800; color: var(--primary); }
+.rb-lesson__bad { color: var(--error); font-weight: 700; }
