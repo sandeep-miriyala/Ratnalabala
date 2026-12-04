@@ -140,6 +140,7 @@ export default function TodayCard({ poems, poemsLoading = false }: { poems: Poem
 
             <Card kicker="📝 ఈ రోజు పదం" href="/padalamala" more="పదాల మాల">
               <p className="rb-today-card__word" lang="te">{L.word}</p>
+              {L.wordParts.length > 1 && <p className="rb-today-card__line">అక్షరాలు: {L.wordParts.join(" + ")}</p>}
             </Card>
 
             <Card kicker={`🔡 గుణింతం · ${L.guninta.base}`} href="/guninta" more="గుణింతాల మాల" wide>
@@ -150,12 +151,13 @@ export default function TodayCard({ poems, poemsLoading = false }: { poems: Poem
 
             <Card kicker={`🔗 సంధి · ${L.sandhi.name}`} href="/sandhi" more="సంధి మాల">
               <p className="rb-today-card__eq" lang="te">{L.sandhi.before} = <strong>{L.sandhi.after}</strong></p>
-              <p className="rb-today-card__line">{L.sandhi.category}</p>
+              <p className="rb-today-card__line">{L.sandhi.category}: {L.sandhi.rule}</p>
             </Card>
 
             <Card kicker={`🧩 సమాసం · ${L.samasa.name}`} href="/samasa" more="సమాస మాల">
               <p className="rb-today-card__eq" lang="te"><strong>{L.samasa.samasa}</strong></p>
               <p className="rb-today-card__line">విగ్రహం: {L.samasa.vigraha}</p>
+              {L.samasa.definition && <p className="rb-today-card__line">{L.samasa.definition}</p>}
             </Card>
 
             {L.sameta && (
@@ -167,7 +169,7 @@ export default function TodayCard({ poems, poemsLoading = false }: { poems: Poem
             {L.gita && (
               <Card kicker={`🕉️ ${L.gita.ref}`} href="/geeta" more="గీతామాల" wide>
                 <p className="rb-today-card__poem">{L.gita.sloka}</p>
-                {L.gita.meaning && <p className="rb-today-card__text">{L.gita.meaning}</p>}
+                {L.gita.meaning && <p className="rb-today-card__text">భావం: {L.gita.meaning}</p>}
               </Card>
             )}
 

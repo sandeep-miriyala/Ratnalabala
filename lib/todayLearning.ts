@@ -15,8 +15,10 @@ export type Learning = {
   letter: { letter: string; kind: "అచ్చు" | "హల్లు"; word?: string };
   guninta: { base: string; forms: string[] };
   word: string;
-  sandhi: { name: string; before: string; after: string; category: string };
-  samasa: { name: string; samasa: string; vigraha: string };
+  sandhi: { name: string; before: string; after: string; category: string; rule: string };
+  samasa: { name: string; samasa: string; vigraha: string; definition?: string };
+  /** పదంలోని అక్షరాలు (హ · ల) */
+  wordParts: string[];
   story?: { title: string; text: string; moral?: string };
   sameta?: string;
   gita?: { ref: string; sloka: string; meaning?: string };
@@ -33,6 +35,13 @@ function gitaRef(day: number): { chapter: number; verse: number } {
     n -= GITA_VERSES[c];
   }
   return { chapter: 1, verse: 1 };
+}
+
+/** తెలుగు అక్షరాలుగా విడదీయడం (హల → హ, ల) */
+function graphemes(s: string): string[] {
+  const Seg = (Intl as unknown as { Segmenter?: new (l: string, o: { granularity: string }) => { segment(x: string): Iterable<{ segment: string }> } }).Segmenter;
+  if (!Seg) return [...s];
+  return [...new Seg("te", { granularity: "grapheme" }).segment(s)].map((x) => x.segment).filter((x) => x.trim());
 }
 
 const stripRef = (s: string) => s.replace(/^\s*BG\s*\d+[.:]\d+\s*[-:.]?\s*/i, "").trim();
@@ -55,12 +64,14 @@ export async function loadLearning(day: number): Promise<Learning> {
   const forms = bm.GUNINTA_MARKS.map((m) => base + m);
 
   // సంధి, సమాసం: అన్ని ఉదాహరణలు ఒకే వరుసలో
-  const sandhis = bm.SANDHI_RULES.flatMap((r) => r.examples.map((e) => ({ name: r.name, category: r.category, before: e.before, after: e.after })));
-  type SamasaRule = { name: string; subtypes?: { name: string; example: string; vigraha: string }[]; examples?: { samasa: string; vigraha: string }[] };
+  const sandhis = bm.SANDHI_RULES.flatMap((r) => r.examples.map((e) => ({ name: r.name, category: r.category, rule: r.rule, before: e.before, after: e.after })));
+  type SamasaRule = { name: string; definition?: string; subtypes?: { name: string; example: string; vigraha: string }[]; examples?: { samasa: string; vigraha: string }[] };
   const samasas = (bm.SAMASA_RULES as SamasaRule[]).flatMap((r) => [
-    ...(r.subtypes ?? []).map((s) => ({ name: s.name, samasa: s.example, vigraha: s.vigraha })),
-    ...(r.examples ?? []).map((e) => ({ name: r.name, samasa: e.samasa, vigraha: e.vigraha })),
+    ...(r.subtypes ?? []).map((s) => ({ name: s.name, samasa: s.example, vigraha: s.vigraha, definition: r.definition })),
+    ...(r.examples ?? []).map((e) => ({ name: r.name, samasa: e.samasa, vigraha: e.vigraha, definition: r.definition })),
   ]);
+
+  const word = pickForDay(words, day, 3)!;
 
   const stories = ((storiesMod.default as { stories?: Story[] }).stories ?? []) as Story[];
   const st = pickForDay(stories, day);
@@ -68,7 +79,8 @@ export async function loadLearning(day: number): Promise<Learning> {
   const out: Learning = {
     letter: { ...lt, word: ltWord },
     guninta: { base, forms },
-    word: pickForDay(words, day, 3)!,
+    word,
+    wordParts: graphemes(word),
     sandhi: pickForDay(sandhis, day)!,
     samasa: pickForDay(samasas, day)!,
     story: st ? { title: st.title, text: st.story_text.join(" "), moral: st.moral } : undefined,

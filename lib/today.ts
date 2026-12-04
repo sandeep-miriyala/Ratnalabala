@@ -31,9 +31,10 @@ export type TodayPoster = {
   site: string;
 };
 
-// 1080×1920: WhatsApp లో, Status లో పూర్తిగా కనిపించే నిలువు పోస్టర్
+// వెడల్పు 1080; ఎత్తు కంటెంట్‌ను బట్టి (కనీసం 1920 = WhatsApp Status) — ఏ భాగమూ వదలకుండా
 const W = 1080;
 const H = 1920;
+const H_MAX = 4200;
 const PAD = 56;
 const FONT = '"RB Poster Telugu", "Noto Sans Telugu", "Nirmala UI", "Gautami", sans-serif';
 
@@ -74,9 +75,10 @@ const C = { paper: "#ffffff", ink: "#1c2433", muted: "#4a5466", blue: "#1f4e8c",
 
 export async function drawTodayPoster(p: TodayPoster): Promise<Blob | null> {
   await loadPosterFont();
+  // పొడవైన కాన్వాస్ మీద గీసి, చివరికి కంటెంట్ ఎత్తుకు కత్తిరిస్తాం
   const cv = document.createElement("canvas");
   cv.width = W;
-  cv.height = H;
+  cv.height = H_MAX;
   const ctx = cv.getContext("2d");
   if (!ctx) return null;
   ctx.textBaseline = "top";
@@ -88,29 +90,29 @@ export async function drawTodayPoster(p: TodayPoster): Promise<Blob | null> {
     ctx.fillStyle = color;
     ctx.fillText(s, x, y);
   };
-  const lines = (s: string, x: number, y: number, w: number, font: string, color: string, max: number, lh: number) => {
+  const wrapN = (s: string, w: number, font: string, max: number) => {
     ctx.font = font;
     const ls = wrap(ctx, s, w);
     const shown = ls.slice(0, max);
     if (ls.length > max) shown[max - 1] = `${shown[max - 1]} …`;
-    ctx.fillStyle = color;
-    shown.forEach((l, i) => ctx.fillText(l, x, y + i * lh));
-    return shown.length * lh;
+    return shown;
   };
-  const box = (x: number, y: number, w: number, h: number, fill: string, bar?: string) => {
+  const box = (x: number, y: number, w: number, h: number, fill: string, stroke?: string) => {
     ctx.fillStyle = fill;
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, 18);
     ctx.fill();
-    if (bar) {
-      ctx.fillStyle = bar;
-      ctx.fillRect(x, y + 14, 6, h - 28);
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
   };
 
-  // ── కాగితం + పై పట్టీ ──
   ctx.fillStyle = C.paper;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, W, H_MAX);
+
+  // ── పై పట్టీ ──
   ctx.fillStyle = C.navy;
   ctx.fillRect(0, 0, W, 170);
   ctx.fillStyle = C.gold;
@@ -118,76 +120,107 @@ export async function drawTodayPoster(p: TodayPoster): Promise<Blob | null> {
   text("ఈ రోజు తెలుగు నేర్చుకుందాం", PAD, 28, F(700, 52), "#ffffff");
   text(`రత్నాలబాల · ${p.dateLine}`, PAD, 104, F(400, 32), "#ffe9a8");
 
-  let y = 200;
+  let y = 204;
+  const GAP = 18;
 
   // ── పంచాంగం ──
-  ctx.font = F(400, 28);
-  const pLines = p.panchangLines.flatMap((l) => wrap(ctx, l, maxW - 48)).slice(0, 4);
-  const pH = 64 + pLines.length * 40 + (p.festival ? 48 : 0) + 12;
-  box(PAD, y, maxW, pH, C.goldSoft, C.gold);
+  const pLines = p.panchangLines.flatMap((l) => wrapN(l, maxW - 56, F(400, 28), 3));
+  const pH = 62 + pLines.length * 40 + (p.festival ? 50 : 0) + 14;
+  box(PAD, y, maxW, pH, C.goldSoft);
+  ctx.fillStyle = C.gold;
+  ctx.fillRect(PAD, y + 14, 6, pH - 28);
   text("🌅 పంచాంగం", PAD + 28, y + 16, F(700, 30), C.blue);
   pLines.forEach((l, i) => text(l, PAD + 28, y + 60 + i * 40, F(400, 28), C.ink));
-  if (p.festival) text(`✨ ${p.festival}`, PAD + 28, y + 60 + pLines.length * 40 + 6, F(700, 30), C.navy);
-  y += pH + 20;
+  if (p.festival) text(`✨ ${p.festival}`, PAD + 28, y + 60 + pLines.length * 40 + 8, F(700, 30), C.navy);
+  y += pH + GAP;
 
-  // ── అక్షరం | పదం (రెండు పెట్టెలు) ──
-  const half = (maxW - 20) / 2;
-  const rowH = 190;
+  // ── అక్షరం | పదం ──
+  const half = (maxW - GAP) / 2;
+  const rowH = 200;
   box(PAD, y, half, rowH, C.tint);
   text("🔤 అక్షరమాల", PAD + 24, y + 16, F(700, 28), C.blue);
-  text(L.letter.letter, PAD + 24, y + 58, F(700, 84), C.navy);
-  ctx.font = F(700, 84);
-  const lw = ctx.measureText(L.letter.letter).width;
-  text(L.letter.kind, PAD + 48 + lw, y + 70, F(700, 28), C.muted);
-  if (L.letter.word) text(`ఉదా: ${L.letter.word}`, PAD + 48 + lw, y + 112, F(400, 28), C.ink);
-  box(PAD + half + 20, y, half, rowH, C.tint);
-  text("📝 ఈ రోజు పదం", PAD + half + 44, y + 16, F(700, 28), C.blue);
-  text(L.word, PAD + half + 44, y + 64, F(700, 72), C.navy);
-  y += rowH + 20;
+  text(L.letter.letter, PAD + 24, y + 62, F(700, 88), C.navy);
+  ctx.font = F(700, 88);
+  const lx = PAD + 48 + ctx.measureText(L.letter.letter).width;
+  text(L.letter.kind, lx, y + 70, F(700, 28), C.muted);
+  if (L.letter.word) wrapN(`ఉదా: ${L.letter.word}`, PAD + half - lx - 16, F(400, 30), 2).forEach((l, i) => text(l, lx, y + 112 + i * 40, F(400, 30), C.ink));
+  const wx = PAD + half + GAP;
+  box(wx, y, half, rowH, C.tint);
+  text("📝 ఈ రోజు పదం", wx + 24, y + 16, F(700, 28), C.blue);
+  text(L.word, wx + 24, y + 60, F(700, 68), C.navy);
+  if (L.wordParts.length > 1) text(`అక్షరాలు: ${L.wordParts.join(" + ")}`, wx + 24, y + 150, F(400, 28), C.muted);
+  y += rowH + GAP;
 
-  // ── గుణింతం (16 రూపాలు, 2 వరుసలు) ──
-  const gH = 210;
+  // ── గుణింతం: 16 రూపాలు, 2 వరుసలు ──
+  const gH = 214;
   box(PAD, y, maxW, gH, C.tint);
   text(`🔡 గుణింతం · ${L.guninta.base}`, PAD + 24, y + 16, F(700, 28), C.blue);
   const cell = (maxW - 48) / 8;
   L.guninta.forms.forEach((f, i) => {
-    ctx.font = F(700, 44);
+    ctx.font = F(700, 46);
     const fw = ctx.measureText(f).width;
-    text(f, PAD + 24 + (i % 8) * cell + (cell - fw) / 2, y + 66 + Math.floor(i / 8) * 66, F(700, 44), C.ink);
+    text(f, PAD + 24 + (i % 8) * cell + (cell - fw) / 2, y + 66 + Math.floor(i / 8) * 68, F(700, 46), C.ink);
   });
-  y += gH + 20;
+  y += gH + GAP;
 
-  // ── మిగతావి: ఒక్కొక్కటి ఒక పట్టీ ──
-  const strip = (label: string, body: string, maxLines: number, size = 30, bodyColor = C.ink) => {
-    if (y > H - 200) return;
-    ctx.font = F(400, size);
-    const n = Math.min(maxLines, wrap(ctx, body, maxW - 48).length);
-    const h = 60 + n * (size + 12) + 10;
-    if (y + h > H - 120) return;
-    box(PAD, y, maxW, h, "#ffffff", C.blue);
-    ctx.strokeStyle = C.line;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(PAD, y, maxW, h, 18);
-    ctx.stroke();
+  // ── పట్టీ: శీర్షిక + ప్రధాన వాక్యం + వివరణ ──
+  type Part = { s: string; size: number; weight?: 400 | 700; color?: string; max: number };
+  const strip = (label: string, parts: Part[]) => {
+    const rows = parts.map((pt) => ({ ...pt, lines: wrapN(pt.s, maxW - 56, F(pt.weight ?? 400, pt.size), pt.max) })).filter((r) => r.lines.length);
+    const h = 60 + rows.reduce((n, r) => n + r.lines.length * (r.size + 12) + 6, 0) + 12;
+    box(PAD, y, maxW, h, "#ffffff", C.line);
+    ctx.fillStyle = C.blue;
+    ctx.fillRect(PAD, y + 14, 6, h - 28);
     text(label, PAD + 28, y + 14, F(700, 28), C.blue);
-    lines(body, PAD + 28, y + 56, maxW - 48, F(400, size), bodyColor, maxLines, size + 12);
-    y += h + 16;
+    let yy = y + 58;
+    for (const r of rows) {
+      r.lines.forEach((l) => {
+        text(l, PAD + 28, yy, F(r.weight ?? 400, r.size), r.color ?? C.ink);
+        yy += r.size + 12;
+      });
+      yy += 6;
+    }
+    y += h + GAP;
   };
 
-  strip(`🔗 సంధి · ${L.sandhi.name}`, `${L.sandhi.before} = ${L.sandhi.after}`, 1, 34);
-  strip(`🧩 సమాసం · ${L.samasa.name}`, `${L.samasa.samasa} — ${L.samasa.vigraha}`, 2, 32);
-  if (L.sameta) strip("💬 సామెత", L.sameta, 2, 32);
-  if (L.gita) strip(`🕉️ ${L.gita.ref}`, L.gita.sloka, 4, 30);
-  if (L.story) strip(`📚 కథ · ${L.story.title}`, L.story.moral ? `నీతి: ${L.story.moral}` : L.story.text, 2, 30);
-  if (p.poem) strip(`📖 పద్యం · ${p.poem.title}`, p.poem.text, 4, 28);
+  strip(`🔗 సంధి · ${L.sandhi.name} (${L.sandhi.category})`, [
+    { s: `${L.sandhi.before} = ${L.sandhi.after}`, size: 36, weight: 700, color: C.navy, max: 1 },
+    { s: L.sandhi.rule, size: 26, color: C.muted, max: 2 },
+  ]);
+  strip(`🧩 సమాసం · ${L.samasa.name}`, [
+    { s: `${L.samasa.samasa} — ${L.samasa.vigraha}`, size: 34, weight: 700, color: C.navy, max: 2 },
+    ...(L.samasa.definition ? [{ s: L.samasa.definition, size: 26, color: C.muted, max: 2 }] : []),
+  ]);
+  if (L.sameta) strip("💬 సామెత", [{ s: L.sameta, size: 32, weight: 700, max: 3 }]);
+  if (L.gita)
+    strip(`🕉️ ${L.gita.ref}`, [
+      { s: L.gita.sloka, size: 30, weight: 700, max: 4 },
+      ...(L.gita.meaning ? [{ s: `భావం: ${L.gita.meaning}`, size: 27, color: C.muted, max: 4 }] : []),
+    ]);
+  if (L.story)
+    strip(`📚 కథ · ${L.story.title}`, [
+      { s: L.story.text, size: 27, max: 4 },
+      ...(L.story.moral ? [{ s: `నీతి: ${L.story.moral}`, size: 28, weight: 700 as const, color: C.navy, max: 2 }] : []),
+    ]);
+  if (p.poem)
+    strip(`📖 పద్యం · ${p.poem.title}`, [
+      { s: p.poem.text, size: 30, max: 8 },
+      { s: "— మిరియాల వెంకటరత్నం", size: 26, color: C.muted, max: 1 },
+    ]);
 
   // ── అడుగు పట్టీ ──
+  const total = Math.min(H_MAX, Math.max(H, y + 110));
+  ctx.fillStyle = C.paper;
+  ctx.fillRect(0, y, W, total - y);
   ctx.fillStyle = C.navy;
-  ctx.fillRect(0, H - 100, W, 100);
-  text(`చదవండి · వినండి · నేర్చుకోండి — ${p.site}`, PAD, H - 72, F(700, 32), "#ffffff");
+  ctx.fillRect(0, total - 100, W, 100);
+  text(`చదవండి · వినండి · నేర్చుకోండి — ${p.site}`, PAD, total - 72, F(700, 32), "#ffffff");
 
-  return new Promise((res) => cv.toBlob((b) => res(b), "image/png"));
+  const out = document.createElement("canvas");
+  out.width = W;
+  out.height = total;
+  out.getContext("2d")?.drawImage(cv, 0, 0);
+  return new Promise((res) => out.toBlob((b) => res(b), "image/png"));
 }
 
 /** ఫోన్‌లో: share sheet (WhatsApp ఎంచుకోవచ్చు). లేకపోతే: PNG డౌన్‌లోడ్ + WhatsApp లో సందేశం */
