@@ -426,81 +426,38 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
           </div>
 
           <Collapse in={aboutOpen} timeout={200} unmountOnExit>
-            <div id="about-panel" className="rb-panel">
-              <h3 className="rb-panel__title">ఇప్పటివరకు ఉన్నవి</h3>
-              <ul className="rb-stat-grid">
-                {STATS.map(([n, label]) => (
-                  <li key={label} className="rb-stat-tile">
-                    <div className="rb-stat-tile__num">{n}</div>
-                    <div className="rb-stat-tile__label">{label}</div>
-                  </li>
-                ))}
-              </ul>
-
-              <h3 className="rb-panel__title">మా మాట</h3>
-              {PROMISES.map(({ title, text, Icon }) => (
-                <p key={title} className="rb-feature">
-                  <Icon aria-hidden />
-                  <span>
-                    <strong>{title}:</strong> {text}
-                  </span>
-                </p>
-              ))}
-
-              <h3 className="rb-panel__title">సాంకేతికత</h3>
-              <div className="rb-highlight-box">
-                <GridViewTwoToneIcon aria-hidden />
+            {/* సరళంగా: ఏమిటి · ఎవరిది · ఏమున్నాయి · మా మాట · కృతజ్ఞతలు */}
+            <div id="about-panel" className="rb-panel rb-about-simple">
+              <dl className="rb-about-list">
                 <div>
-                  <p className="rb-highlight-box__title">
-                    Yuktai Grid <span>— మా సొంత, ఓపెన్ సోర్స్</span>
-                  </p>
-                  <p className="rb-highlight-box__text">
-                    యుక్తిశాల AI తయారుచేసిన తెలుగు పట్టిక — వెతకడం, క్రమం, పేజీలు, ఫోన్‌లో కార్డులు, AI సహాయకుడు. ఈ పేజీలోని మాలల పట్టిక, శైలిమాల ఫాంట్ల జాబితా ఇదే.{" "}
-                    <a href="https://www.npmjs.com/package/@yuktishaalaa/yuktai" target="_blank" rel="noopener noreferrer" className="rb-link">
-                      npm
-                    </a>{" "}
-                    ·{" "}
-                    <a href="https://github.com/sandeepmiriyala03/yuktai" target="_blank" rel="noopener noreferrer" className="rb-link">
-                      GitHub
-                    </a>
-                  </p>
+                  <dt>ఇది ఏమిటి?</dt>
+                  <dd>తెలుగు పద్యాలు, కథలు, సామెతలు, వ్యాకరణం, పంచాంగం — చదవడానికి, వినడానికి, నేర్చుకోవడానికి ఒకే చోట. పూర్తిగా ఉచితం, ప్రకటనలు లేవు, లాగిన్ అక్కర్లేదు.</dd>
                 </div>
-              </div>
-
-              <YGrid<TechRow>
-                data={TECH_ROWS}
-                columns={TECH_COLUMNS}
-                rowKey="id"
-                search
-                toolName="ratnalabala_tech"
-                pagination={{ pageSize: 8, showSizeChanger: true, sizeOptions: [8, 20] }}
-              />
-
-              <h3 className="rb-panel__title">స్వరాలు</h3>
-              <p className="rb-lede">
-                <strong>మగ / స్త్రీ స్వరం</strong> — Microsoft AI వాయిస్‌లు (Mohan, Shruti):{" "}
-                <a href="https://speech.microsoft.com/portal/voicegallery" target="_blank" rel="noopener noreferrer" className="rb-link">
-                  speech.microsoft.com
-                </a>
-                . <strong>Google TTS</strong> — Google Translate లో వినే అదే స్వరం:{" "}
-                <a href="https://translate.google.com" target="_blank" rel="noopener noreferrer" className="rb-link">
-                  translate.google.com
-                </a>
-                .
-              </p>
-
-              <h3 className="rb-panel__title">కృతజ్ఞతలు</h3>
-              <ul className="rb-thanks">
-                <li>
-                  <strong>రత్నాలబాల పద్యాలు</strong> — మిరియాల వెంకటరత్నం గారు
-                </li>
-                <li>
-                  <strong>మిరా పద్యాలు</strong> — డాక్టర్ శ్రీ మిరియాల రామకృష్ణ గారు
-                </li>
-                <li>
-                  <strong>వేదిక</strong> — యుక్తిశాల AI
-                </li>
-              </ul>
+                <div>
+                  <dt>ఎవరి కోసం?</dt>
+                  <dd>పిల్లలు, పెద్దలు, తెలుగు నేర్చుకునేవారు — పెద్ద అక్షరాలతో, ఫోన్‌లోనూ సులభంగా.</dd>
+                </div>
+                <div>
+                  <dt>ఏమేం ఉన్నాయి?</dt>
+                  <dd>{STATS.slice(0, 5).map(([n, label]) => `${n} ${label}`).join(" · ")}.</dd>
+                </div>
+                <div>
+                  <dt>మా మాట</dt>
+                  <dd>{PROMISES.map(({ title }) => title).join(" · ")}.</dd>
+                </div>
+                <div>
+                  <dt>కృతజ్ఞతలు</dt>
+                  <dd>రత్నాలబాల పద్యాలు — మిరియాల వెంకటరత్నం గారు · మిరా పద్యాలు — డాక్టర్ శ్రీ మిరియాల రామకృష్ణ గారు · వేదిక — యుక్తిశాల AI.</dd>
+                </div>
+                <div>
+                  <dt>సాంకేతికత</dt>
+                  <dd>
+                    మా సొంత ఓపెన్ సోర్స్{" "}
+                    <a href="https://www.npmjs.com/package/@yuktishaalaa/yuktai" target="_blank" rel="noopener noreferrer" className="rb-link">YuktAI</a>{" "}
+                    framework · స్వరాలు: Microsoft AI (Mohan, Shruti), Google TTS.
+                  </dd>
+                </div>
+              </dl>
             </div>
           </Collapse>
         </section>

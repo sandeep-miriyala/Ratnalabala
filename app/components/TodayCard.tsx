@@ -1,66 +1,143 @@
 "use client";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ముఖ పేజీ "ఈ రోజు తెలుగు నేర్చుకుందాం": ప్రతి మాల నుంచి రోజుకొకటి, వరుసగా —
-//   పంచాంగం · అక్షరమాల · గుణింతం · పదం · సంధి · సమాసం · సామెత · గీత · కథ · పద్యం
-// ఏం ఎంచుకోవాలో: lib/todayLearning.ts · పోస్టర్ (1080×1920, WhatsApp): lib/today.ts
-// పద్యాలు Ratnalabala.tsx నుంచి (props). Styles: globals.css §23 (rb-today-*). Icons: YuktAI.
+// ముఖ పేజీ "ఈ రోజు తెలుగు నేర్చుకుందాం" — ఒక చిన్న పాఠం, వరుస జాబితాగా:
+//   తేదీ · పాఠం సమయం · ఈ రోజు నేర్చుకున్న సమయం · పూర్తి అయినవి (✓)
+//   పంచాంగం (ఒక లైన్) → 1 అక్షరం 2 గుణింతం 3 పదం 4 సంధి 5 సమాసం 6 సామెత 7 గీత 8 కథ 9 పద్యం
+//   ప్రతి వరుస నొక్కితే వివరం తెరుచుకుంటుంది; "నేర్చుకున్నాను" ✓ ఈ పరికరంలో గుర్తుంటుంది.
+// Data: TanStack Query (lib/todayLearning.ts — రోజుకు ఒక్కసారే తెస్తుంది).
+// పోస్టర్ (WhatsApp): lib/today.ts — ఫాంట్ ప్రతి 2 రోజులకు మారుతుంది.
+// Styles: globals.css §25 (rb-lesson-*). Icons: YuktAI.
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ShareIcon, DownloadIcon, SunriseIcon, AlertIcon } from "@yuktishaalaa/yuktai/icons";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { ShareIcon, DownloadIcon, CheckIcon, ChevronRightIcon } from "@yuktishaalaa/yuktai/icons";
 import { MONTH_TE } from "@/lib/panchangam/engine";
 import { monthDays, type CalDay } from "@/lib/panchangam/festivals";
 import { savedLocation } from "@/lib/tithulu/tithulu";
-import { dayNumber, pickForDay, drawTodayPoster, sharePoster, downloadBlob, type TodayPoster } from "@/lib/today";
+import { dayNumber, pickForDay, drawTodayPoster, sharePoster, downloadBlob, posterFontFor, type TodayPoster } from "@/lib/today";
 import { loadLearning, type Learning } from "@/lib/todayLearning";
+import { learnSecondsToday, teluguDuration, doneToday, setDoneToday } from "@/lib/learnTime";
 
 type Poem = { title: string; content: string };
 const SITE = "ratnalabala.vercel.app";
+const LESSON_MINUTES = 5;
 
-function Card({ kicker, href, more, wide, children }: { kicker: string; href: string; more: string; wide?: boolean; children: ReactNode }) {
+// ఈ భాగానికి మాత్రమే TanStack Query (ముఖ పేజీలో వేరే చోట అవసరం లేదు)
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
+
+export default function TodayCard(props: { poems: Poem[]; poemsLoading?: boolean }) {
   return (
-    <article className={`rb-today-card${wide ? " is-wide" : ""}`}>
-      <p className="rb-today-card__kicker">{kicker}</p>
-      {children}
-      <Link href={href} className="rb-today-card__more">{more} →</Link>
-    </article>
+    <QueryClientProvider client={queryClient}>
+      <Lesson {...props} />
+    </QueryClientProvider>
   );
 }
 
-export default function TodayCard({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?: boolean }) {
+type Row = { id: string; n: number; label: string; short: ReactNode; more?: ReactNode; href: string; mala: string };
+
+function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?: boolean }) {
+  // తేదీ పరికరంలోనే (prerender లో కాదు)
   const [now, setNow] = useState<Date | null>(null);
   const [today, setToday] = useState<CalDay | null>(null);
   const [city, setCity] = useState("హైదరాబాద్");
-  const [learn, setLearn] = useState<Learning | null>(null);
+  const [done, setDone] = useState<string[]>([]);
   const [busy, setBusy] = useState<"share" | "save" | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
-  // తేదీ పరికరంలోనే (prerender లో కాదు)
   useEffect(() => {
     const d = new Date();
     setNow(d);
     const loc = savedLocation();
     if (loc?.city) setCity(loc.city);
     setToday(monthDays(d.getFullYear(), d.getMonth(), loc?.lat, loc?.lng)[d.getDate() - 1] ?? null);
-    let alive = true;
-    loadLearning(dayNumber(d))
-      .then((l) => alive && setLearn(l))
-      .catch((e) => console.error("[today] learning data did not load", e));
-    return () => {
-      alive = false;
-    };
+    setDone(doneToday());
   }, []);
 
   const day = now ? dayNumber(now) : 0;
+  const learning = useQuery({
+    queryKey: ["today-learning", day],
+    queryFn: () => loadLearning(day),
+    enabled: !!now,
+    staleTime: Infinity,
+  });
+  // ఈ రోజు నేర్చుకున్న సమయం: ప్రతి 30 సెకన్లకు తాజా
+  const seconds = useQuery({
+    queryKey: ["learn-seconds", day],
+    queryFn: () => learnSecondsToday(),
+    enabled: !!now,
+    refetchInterval: 30_000,
+  });
   const poem = useMemo(() => (now ? pickForDay(poems, day) : undefined), [poems, day, now]);
 
   if (!now || !today) return null;
   const p = today.p;
-  const dateLine = `${now.getDate()} ${MONTH_TE[now.getMonth()]} ${now.getFullYear()}, ${p.vara}`;
+  const weekday = p.vara;
+  const dateLine = `${now.getDate()} ${MONTH_TE[now.getMonth()]} ${now.getFullYear()}, ${weekday}`;
   const festival = today.marks.map((m) => m.name).join(" · ") || undefined;
+  const font = posterFontFor(day);
+  const L = learning.data;
+
+  const toggle = (id: string) => {
+    const next = done.includes(id) ? done.filter((x) => x !== id) : [...done, id];
+    setDone(next);
+    setDoneToday(next);
+  };
+
+  const rows: Row[] = L
+    ? [
+        {
+          id: "letter", n: 1, label: "అక్షరం", href: "/aksharamala", mala: "అక్షరమాల",
+          short: <><b className="rb-lesson__big">{L.letter.letter}</b> {L.letter.kind}{L.letter.word ? <> · ఉదా: <b>{L.letter.word}</b></> : null}</>,
+        },
+        {
+          id: "guninta", n: 2, label: "గుణింతం", href: "/guninta", mala: "గుణింతాల మాల",
+          short: <><b className="rb-lesson__big">{L.guninta.base}</b> గుణింతం: {L.guninta.forms.slice(0, 4).join(" ")} …</>,
+          more: <ol className="rb-lesson-gun" aria-label={`${L.guninta.base} గుణింతం`}>{L.guninta.forms.map((f) => <li key={f}>{f}</li>)}</ol>,
+        },
+        {
+          id: "word", n: 3, label: "పదం", href: "/padalamala", mala: "పదాల మాల",
+          short: <><b className="rb-lesson__big">{L.word}</b>{L.wordParts.length > 1 ? <> · {L.wordParts.join(" + ")}</> : null}</>,
+        },
+        {
+          id: "sandhi", n: 4, label: "సంధి", href: "/sandhi", mala: "సంధి మాల",
+          short: <>{L.sandhi.before} = <b>{L.sandhi.after}</b> ({L.sandhi.name})</>,
+          more: <p>{L.sandhi.category}: {L.sandhi.rule}</p>,
+        },
+        {
+          id: "samasa", n: 5, label: "సమాసం", href: "/samasa", mala: "సమాస మాల",
+          short: <><b>{L.samasa.samasa}</b> — {L.samasa.vigraha}</>,
+          more: <p><b>{L.samasa.name}</b>{L.samasa.definition ? `: ${L.samasa.definition}` : ""}</p>,
+        },
+        ...(L.sameta ? [{ id: "sameta", n: 6, label: "సామెత", href: "/sametalu", mala: "సామెతల మాల", short: <b>{L.sameta}</b> }] : []),
+        ...(L.gita
+          ? [{
+              id: "gita", n: 7, label: "గీత", href: "/geeta", mala: "గీతామాల",
+              short: <>{L.gita.ref}</>,
+              more: <><p className="rb-lesson__verse">{L.gita.sloka}</p>{L.gita.meaning && <p>భావం: {L.gita.meaning}</p>}</>,
+            }]
+          : []),
+        ...(L.story
+          ? [{
+              id: "story", n: 8, label: "కథ", href: "/kathamala", mala: "కథామాల",
+              short: <><b>{L.story.title}</b>{L.story.moral ? <> · నీతి: {L.story.moral}</> : null}</>,
+              more: <p>{L.story.text}</p>,
+            }]
+          : []),
+        poem
+          ? {
+              id: "poem", n: 9, label: "పద్యం", href: "/poems", mala: "పద్యాలమాల",
+              short: <b>{poem.title}</b>,
+              more: <><p className="rb-lesson__verse">{poem.content}</p><p>— మిరియాల వెంకటరత్నం</p></>,
+            }
+          : { id: "poem", n: 9, label: "పద్యం", href: "/poems", mala: "పద్యాలమాల", short: <>{poemsLoading ? "లోడ్ అవుతోంది…" : "పద్యాలమాలలో చదవండి"}</> },
+      ]
+    : [];
+  const doneCount = rows.filter((r) => done.includes(r.id)).length;
 
   const poster = (l: Learning): TodayPoster => ({
+    font,
     dateLine,
     panchangLines: [
       `శ్రీ ${p.samvatsara} నామ సంవత్సరం · ${p.masa} మాసం · ${p.paksha}`,
@@ -72,15 +149,15 @@ export default function TodayCard({ poems, poemsLoading = false }: { poems: Poem
     poem: poem ? { title: poem.title, text: poem.content } : undefined,
     site: SITE,
   });
-  const shareText = `ఈ రోజు తెలుగు నేర్చుకుందాం · ${dateLine}\nఅక్షరం, గుణింతం, పదం, సంధి, సమాసం, సామెత, గీత, కథ, పంచాంగం — రత్నాలబాల\nhttps://${SITE}`;
+  const shareText = `ఈ రోజు తెలుగు నేర్చుకుందాం · ${dateLine}\nఅక్షరం, గుణింతం, పదం, సంధి, సమాసం, సామెత, గీత, కథ, పద్యం, పంచాంగం — రత్నాలబాల\nhttps://${SITE}`;
   const fileName = `telugu-today-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}.png`;
 
   const run = async (kind: "share" | "save") => {
-    if (!learn) return;
+    if (!L) return;
     setBusy(kind);
     setMsg(null);
     try {
-      const blob = await drawTodayPoster(poster(learn));
+      const blob = await drawTodayPoster(poster(L));
       if (!blob) throw new Error("canvas");
       if (kind === "save") {
         downloadBlob(blob, fileName);
@@ -96,104 +173,78 @@ export default function TodayCard({ poems, poemsLoading = false }: { poems: Poem
     }
   };
 
-  const L = learn;
   return (
-    <section className="rb-container rb-today rb-section" aria-labelledby="today-h">
-      <header className="rb-today__head">
-        <div>
-          <p className="rb-today__kicker">ప్రతి మాల నుంచి రోజుకొకటి, వరుసగా · {dateLine}</p>
-          <h2 id="today-h" className="rb-today__title">ఈ రోజు తెలుగు నేర్చుకుందాం</h2>
-        </div>
-        <div className="rb-today__actions">
+    <section className="rb-container rb-lesson rb-section" aria-labelledby="today-h">
+      <div className="rb-lesson__card">
+        {/* ── తేదీ, సమయం, పురోగతి ── */}
+        <header className="rb-lesson__head">
+          <h2 id="today-h" className="rb-lesson__title">ఈ రోజు తెలుగు నేర్చుకుందాం</h2>
+          <ul className="rb-lesson__meta">
+            <li>📅 {dateLine}</li>
+            <li>⏱ పాఠం సుమారు {LESSON_MINUTES} నిమిషాలు</li>
+            <li>📖 ఈ రోజు మీరు నేర్చుకున్నది: <b>{teluguDuration(seconds.data ?? 0)}</b></li>
+          </ul>
+          {rows.length > 0 && (
+            <div className="rb-lesson__progress">
+              <span>{rows.length} లో <b>{doneCount}</b> పూర్తి</span>
+              <progress max={rows.length} value={doneCount} aria-label="ఈ రోజు పాఠం పురోగతి" />
+            </div>
+          )}
+        </header>
+
+        {/* ── పంచాంగం: ఒక్క లైన్ ── */}
+        <p className="rb-lesson__pan">
+          🌅 <b>{p.pakshaFull} {p.tithi}</b> ({p.tithiEnd}) · {p.nak} నక్షత్రం · సూర్యోదయం {p.sunrise} ·{" "}
+          <span className="is-bad">రాహుకాలం {p.rahuKaal}</span>
+          {festival && <> · <b className="rb-lesson__fest">{festival}</b></>} · {city}{" "}
+          <Link href="/panchangam" className="rb-lesson__link">పూర్తి పంచాంగం →</Link>
+        </p>
+
+        {/* ── పాఠం: వరుసగా ── */}
+        {learning.isPending ? (
+          <p className="rb-lesson__wait" role="status">ఈ రోజు పాఠం సిద్ధమవుతోంది…</p>
+        ) : learning.isError ? (
+          <p className="rb-lesson__wait" role="alert">పాఠం రాలేదు. పేజీని మళ్ళీ తెరవండి.</p>
+        ) : (
+          <ol className="rb-lesson__list">
+            {rows.map((r) => {
+              const isDone = done.includes(r.id);
+              return (
+                <li key={r.id} className={`rb-lesson-row${isDone ? " is-done" : ""}`}>
+                  <details>
+                    <summary>
+                      <span className="rb-lesson-row__n" aria-hidden="true">{isDone ? <CheckIcon size={16} /> : r.n}</span>
+                      <span className="rb-lesson-row__label">{r.label}</span>
+                      <span className="rb-lesson-row__short" lang="te">{r.short}</span>
+                      <ChevronRightIcon size={18} className="rb-lesson-row__chev" aria-hidden="true" />
+                    </summary>
+                    <div className="rb-lesson-row__more">
+                      {r.more}
+                      <div className="rb-lesson-row__actions">
+                        <button type="button" className="rb-lesson-done" aria-pressed={isDone} onClick={() => toggle(r.id)}>
+                          <CheckIcon size={16} aria-hidden="true" /> {isDone ? "నేర్చుకున్నాను" : "నేర్చుకున్నాను అని గుర్తించు"}
+                        </button>
+                        <Link href={r.href} className="rb-lesson__link">{r.mala} →</Link>
+                      </div>
+                    </div>
+                  </details>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+
+        {/* ── పంపండి ── */}
+        <footer className="rb-lesson__foot">
           <button type="button" className="rb-today-btn rb-today-btn--wa" onClick={() => run("share")} disabled={!!busy || !L}>
-            <ShareIcon size={20} aria-hidden="true" /> {busy === "share" ? "తయారవుతోంది…" : "WhatsApp లో పంపండి"}
+            <ShareIcon size={20} aria-hidden="true" /> {busy === "share" ? "తయారవుతోంది…" : "పోస్టర్ WhatsApp లో పంపండి"}
           </button>
           <button type="button" className="rb-today-btn" onClick={() => run("save")} disabled={!!busy || !L}>
-            <DownloadIcon size={20} aria-hidden="true" /> పోస్టర్
+            <DownloadIcon size={20} aria-hidden="true" /> డౌన్‌లోడ్
           </button>
-        </div>
-      </header>
-      {msg && <p className="rb-today__msg" role="status">{msg}</p>}
-
-      <div className="rb-today__grid">
-        <article className="rb-today-card rb-today-card--pan is-wide">
-          <p className="rb-today-card__kicker"><SunriseIcon size={18} aria-hidden="true" /> పంచాంగం · {city}</p>
-          <p className="rb-today-card__big">{p.pakshaFull} {p.tithi}</p>
-          <p className="rb-today-card__line">{p.tithiEnd} · నక్షత్రం {p.nak}</p>
-          <p className="rb-today-card__line">శ్రీ {p.samvatsara} · {p.masa} మాసం</p>
-          <p className="rb-today-card__line">సూర్యోదయం {p.sunrise} · అస్తమయం {p.sunset}</p>
-          <p className="rb-today-card__line is-bad"><AlertIcon size={16} aria-hidden="true" /> రాహుకాలం {p.rahuKaal}</p>
-          {festival && <p className="rb-today-card__fest">{festival}</p>}
-          <Link href="/panchangam" className="rb-today-card__more">పూర్తి పంచాంగం →</Link>
-        </article>
-
-        {!L ? (
-          <p className="rb-today__wait" role="status">ఈ రోజు పాఠం సిద్ధమవుతోంది…</p>
-        ) : (
-          <>
-            <Card kicker="🔤 అక్షరమాల" href="/aksharamala" more="అక్షరమాల">
-              <p className="rb-today-card__letter" lang="te">
-                {L.letter.letter} <span>{L.letter.kind}</span>
-              </p>
-              {L.letter.word && <p className="rb-today-card__line">ఉదా: <strong>{L.letter.word}</strong></p>}
-            </Card>
-
-            <Card kicker="📝 ఈ రోజు పదం" href="/padalamala" more="పదాల మాల">
-              <p className="rb-today-card__word" lang="te">{L.word}</p>
-              {L.wordParts.length > 1 && <p className="rb-today-card__line">అక్షరాలు: {L.wordParts.join(" + ")}</p>}
-            </Card>
-
-            <Card kicker={`🔡 గుణింతం · ${L.guninta.base}`} href="/guninta" more="గుణింతాల మాల" wide>
-              <ol className="rb-today-gun" lang="te" aria-label={`${L.guninta.base} గుణింతం`}>
-                {L.guninta.forms.map((f) => <li key={f}>{f}</li>)}
-              </ol>
-            </Card>
-
-            <Card kicker={`🔗 సంధి · ${L.sandhi.name}`} href="/sandhi" more="సంధి మాల">
-              <p className="rb-today-card__eq" lang="te">{L.sandhi.before} = <strong>{L.sandhi.after}</strong></p>
-              <p className="rb-today-card__line">{L.sandhi.category}: {L.sandhi.rule}</p>
-            </Card>
-
-            <Card kicker={`🧩 సమాసం · ${L.samasa.name}`} href="/samasa" more="సమాస మాల">
-              <p className="rb-today-card__eq" lang="te"><strong>{L.samasa.samasa}</strong></p>
-              <p className="rb-today-card__line">విగ్రహం: {L.samasa.vigraha}</p>
-              {L.samasa.definition && <p className="rb-today-card__line">{L.samasa.definition}</p>}
-            </Card>
-
-            {L.sameta && (
-              <Card kicker="💬 సామెత" href="/sametalu" more="సామెతల మాల">
-                <p className="rb-today-card__quote">{L.sameta}</p>
-              </Card>
-            )}
-
-            {L.gita && (
-              <Card kicker={`🕉️ ${L.gita.ref}`} href="/geeta" more="గీతామాల" wide>
-                <p className="rb-today-card__poem">{L.gita.sloka}</p>
-                {L.gita.meaning && <p className="rb-today-card__text">భావం: {L.gita.meaning}</p>}
-              </Card>
-            )}
-
-            {L.story && (
-              <Card kicker="📚 ఈ రోజు కథ" href="/kathamala" more="కథామాల">
-                <h3 className="rb-today-card__h">{L.story.title}</h3>
-                <p className="rb-today-card__text">{L.story.text}</p>
-                {L.story.moral && <p className="rb-today-card__moral">నీతి: {L.story.moral}</p>}
-              </Card>
-            )}
-
-            <Card kicker="📖 ఈ రోజు పద్యం" href="/poems" more="పద్యాలమాల">
-              {poem ? (
-                <>
-                  <h3 className="rb-today-card__h">{poem.title}</h3>
-                  <p className="rb-today-card__poem">{poem.content}</p>
-                  <p className="rb-today-card__by">— మిరియాల వెంకటరత్నం</p>
-                </>
-              ) : (
-                <p className="rb-today-card__line">{poemsLoading ? "పద్యం లోడ్ అవుతోంది…" : "ఈ రోజు పద్యం ఇప్పుడు అందలేదు. పద్యాలమాలలో చదవండి."}</p>
-              )}
-            </Card>
-          </>
-        )}
+          <span className="rb-lesson__font">పోస్టర్ ఫాంట్: {font.label} (ప్రతి 2 రోజులకు మారుతుంది)</span>
+        </footer>
+        {msg && <p className="rb-today__msg" role="status">{msg}</p>}
       </div>
     </section>
   );

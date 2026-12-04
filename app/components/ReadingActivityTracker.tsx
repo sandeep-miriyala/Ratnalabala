@@ -1,5 +1,6 @@
 "use client";
 
+import { addLearnSeconds } from "@/lib/learnTime";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { addReadingTime, recordEntryOpen, type ReadingEntryInput } from "@/lib/myReading";
@@ -59,6 +60,7 @@ export default function ReadingActivityTracker() {
     const timer = window.setInterval(() => {
       if (counted && document.visibilityState === "visible") {
         void addReadingTime(entry, 5).catch(() => {});
+        addLearnSeconds(5); // ముఖ పేజీ "ఈ రోజు నేర్చుకున్న సమయం"
       }
     }, 5000);
 

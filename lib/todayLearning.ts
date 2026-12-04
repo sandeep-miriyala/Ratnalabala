@@ -8,7 +8,7 @@
 // data/kids_stories_te.json (కథలు), /api/gita (గీత — Python API), పద్యాలు props నుంచి.
 // గీత / సామెత రాకపోతే ఆ భాగం దాటవేస్తాం — మిగతావి ఎప్పుడూ వస్తాయి (అన్నీ ఈ పరికరంలోనే).
 // ─────────────────────────────────────────────────────────────────────────────
-import { pickForDay } from "@/lib/today";
+import { pickForDay, LESSON_START_DAY } from "@/lib/today";
 import { SAMETALU_FILE_MAP } from "@/app/types/sametalu";
 
 export type Learning = {
@@ -29,7 +29,7 @@ type Story = { title: string; story_text: string[]; moral?: string };
 /** గీత: 18 అధ్యాయాల శ్లోకాల సంఖ్య (మొత్తం 700) — రోజుకొక శ్లోకం, 1.1 నుంచి 18.78 వరకు వరుసగా */
 const GITA_VERSES = [47, 72, 43, 42, 29, 47, 30, 28, 34, 42, 55, 20, 35, 27, 20, 24, 28, 78];
 function gitaRef(day: number): { chapter: number; verse: number } {
-  let n = ((day % 700) + 700) % 700;
+  let n = (((day - LESSON_START_DAY) % 700) + 700) % 700;
   for (let c = 0; c < GITA_VERSES.length; c++) {
     if (n < GITA_VERSES[c]) return { chapter: c + 1, verse: n + 1 };
     n -= GITA_VERSES[c];
@@ -51,16 +51,15 @@ export async function loadLearning(day: number): Promise<Learning> {
   const [bm, storiesMod] = await Promise.all([import("@/data/bhashaMala"), import("@/data/kids_stories_te.json")]);
   const words = [...bm.TWO_LETTER, ...bm.THREE_FOUR_LETTER];
 
-  // అక్షరం: 16 అచ్చులు + 34 హల్లులు, వరుసగా; ఆ అక్షరంతో మొదలయ్యే ఒక పదం
+  // అక్షరం: 16 అచ్చులు + 34 హల్లులు, వరుసగా — మొదటి రోజు "అ"; ఆ అక్షరంతో మొదలయ్యే ఒక పదం
   const letters = [
     ...bm.GUNINTA_SWARALU.map((l) => ({ letter: l, kind: "అచ్చు" as const })),
     ...bm.GUNINTA_VYANJANALU.map((l) => ({ letter: l, kind: "హల్లు" as const })),
   ];
   const lt = pickForDay(letters, day)!;
-  const ltWord = words.find((w) => w.startsWith(lt.letter) && w !== lt.letter);
 
-  // గుణింతం: హల్లు వరుసగా (అక్షరం కంటే వేరే వేగంతో, రెండూ ఒకేసారి ఒకే హల్లు రాకుండా)
-  const base = pickForDay(bm.GUNINTA_VYANJANALU, day, 7)!;
+  // గుణింతం: హల్లులు వరుసగా — మొదటి రోజు "క"
+  const base = pickForDay(bm.GUNINTA_VYANJANALU, day)!;
   const forms = bm.GUNINTA_MARKS.map((m) => base + m);
 
   // సంధి, సమాసం: అన్ని ఉదాహరణలు ఒకే వరుసలో
@@ -71,7 +70,9 @@ export async function loadLearning(day: number): Promise<Learning> {
     ...(r.examples ?? []).map((e) => ({ name: r.name, samasa: e.samasa, vigraha: e.vigraha, definition: r.definition })),
   ]);
 
-  const word = pickForDay(words, day, 3)!;
+  const word = pickForDay(words, day)!; // రెండక్షరాల సులభ పదాలతో మొదలు
+  // అక్షరానికి ఉదాహరణ: ఆ అక్షరంతో మొదలయ్యే పదం (ఈ రోజు పదం కాకుండా వేరేది)
+  const ltWord = words.find((w) => w.startsWith(lt.letter) && w !== word) ?? words.find((w) => w.startsWith(lt.letter));
 
   const stories = ((storiesMod.default as { stories?: Story[] }).stories ?? []) as Story[];
   const st = pickForDay(stories, day);
@@ -94,7 +95,7 @@ export async function loadLearning(day: number): Promise<Learning> {
         .then((r) => (r.ok ? r.json() : null))
         .then((j: { sametalu?: { text?: string }[] } | null) => {
           const list = (j?.sametalu ?? []).map((s) => (s.text ?? "").trim()).filter((t) => t.length > 6 && t.includes(" "));
-          return pickForDay(list, Math.floor(day / files.length));
+          return pickForDay(list, LESSON_START_DAY + Math.floor((day - LESSON_START_DAY) / files.length));
         })
         .catch(() => undefined)
     : Promise.resolve(undefined);

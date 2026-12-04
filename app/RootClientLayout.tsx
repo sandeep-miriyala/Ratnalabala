@@ -5,9 +5,8 @@ import { Box, Button, CircularProgress, ClickAwayListener, Fab, IconButton, Stac
 import { CloseRounded as CloseRoundedIcon } from "@/lib/yuktai-icons";
 import { AutoAwesomeRounded as AutoAwesomeRoundedIcon } from "@/lib/yuktai-icons";
 import { TravelExploreRounded as TravelExploreRoundedIcon } from "@/lib/yuktai-icons";
-import { AppsRounded as AppsRoundedIcon } from "@/lib/yuktai-icons";
+import { SettingsRounded as SettingsRoundedIcon, TextFieldsRounded as TextFieldsRoundedIcon } from "@/lib/yuktai-icons";
 import { SwapHorizRounded as SwapHorizRoundedIcon } from "../lib/yuktai-icons";
-import { findFont } from "@/lib/teluguFonts";
 import Navbar from "@/app/components/Navbar";
 import ChatbotWindow from "@/app/components/ChatbotWindow";       // check path
 import PwaInstallPrompt from "@/app/components/PwaInstallPrompt"; // check path
@@ -29,7 +28,8 @@ import yuktai from "@/yuktai.config";
 
    Before: AI on the left, పైకి / ఇన్‌స్టాల్ / శోధన stacked on the right —
    up to 4 buttons covering the text on a phone.
-   Now   : a single "సహాయం" button. Tap → the group opens above it:
+   Now   : one small ⚙ settings button (bottom right). Tap → the group opens above it:
+             అ అక్షరాలు: ఫాంట్, సైజ్ (పైన అక్షరాల పట్టీ తెరుచుకుంటుంది)
              🤖 భావాలమాల AI
              🔍 జ్ఞానశోధన
              📲 ఇన్‌స్టాల్      (only until the app is installed)
@@ -38,8 +38,8 @@ import yuktai from "@/yuktai.config";
    ⬆ పైకి stays OUTSIDE the group: it appears by itself after scrolling
    down, just above the సహాయం button.
 
-   yuktai tools (✨ ♿ 💬 🤖 🛠) sit in the OTHER bottom corner, and move
-   when the reader moves సహాయం, so the two never cover each other.
+   yuktai tools (✨ ♿ 💬 🤖 🛠): off on this site (yuktai.config.ts features) —
+   one corner button only, no icons on the left.
 
    The group stays mounted while hidden (inert + invisible), so the
    install prompt keeps its state and nothing re-downloads.
@@ -97,6 +97,7 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
   const chatHome = pathname === "/" && style === "chat";
 
   const [fontBarOpen, setFontBarOpen] = useState(true);
+  const [fontBarAsked, setFontBarAsked] = useState(false); // ⚙ నుంచి తెరిచారా (చాట్ ముఖ పేజీలోనూ చూపించాలి)
   const fontBarRef = useRef<HTMLElement>(null);
   useEffect(() => {
     let closedBefore = fontBarClosedThisVisit;
@@ -113,7 +114,6 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
     let timer = window.setTimeout(close, FONT_BAR_MS);
     return () => window.clearTimeout(timer);
   }, []);
-  const fontPct = Math.round((Number.isFinite(fontSize) ? fontSize : DEFAULT_SIZE) * 100);
 
   const [chatOpen, setChatOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -191,14 +191,8 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
         {/* Font + size controls: first thing under the menu on every page.
             Inside <main>, so the skip link lands here and readers can fix
             the text size before they start reading. */}
-        <section aria-label="అక్షరాల సెట్టింగ్‌లు" hidden={chatHome} className="rb-fontbar" ref={fontBarRef}>
-          {!fontBarOpen && (
-            <button type="button" className="rb-fontbar__toggle" onClick={() => setFontBarOpen(true)} aria-expanded={false}>
-              <span className="rb-fontbar__a" aria-hidden="true">అ</span>
-              అక్షరాలు: {findFont(fontFamily)?.label ?? (fontFamily === "Noto Sans Telugu" ? "నోటో సాన్స్ తెలుగు" : fontFamily.replace(/-/g, " "))} · {fontPct}%
-              <span className="rb-fontbar__change">మార్చండి</span>
-            </button>
-          )}
+        <section aria-label="అక్షరాల సెట్టింగ్‌లు" hidden={(chatHome && !fontBarAsked) || !fontBarOpen} className="rb-fontbar" id="font-settings" ref={fontBarRef}>
+          {/* ముడుచుకున్నాక ఇక్కడ ఏమీ కనిపించదు: మళ్ళీ తెరవడానికి కుడి కింది ⚙ సెట్టింగ్‌లు → "అక్షరాలు" */}
           {/* ముడుచుకున్నా mount అయ్యే ఉంటుంది: ఎంచుకున్న ఫాంట్ / సైజ్ ప్రతి పేజీకీ వర్తిస్తాయి */}
           <div hidden={!fontBarOpen} className="rb-fontbar__panel">
             <FontControlsTelugu
@@ -212,6 +206,7 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
                 fontBarClosedThisVisit = true;
                 try { localStorage.setItem(FONT_BAR_KEY, "1"); } catch { /* ignore */ }
                 setFontBarOpen(false);
+                setFontBarAsked(false);
               }}>
                 మూసివేయి
               </button>
@@ -270,6 +265,22 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
               variant="extended"
               onClick={() => {
                 closeMenu(false);
+                setFontBarAsked(true);
+                setFontBarOpen(true);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                requestAnimationFrame(() => fontBarRef.current?.querySelector<HTMLElement>("input, select, button")?.focus());
+              }}
+              aria-controls="font-settings"
+              sx={{ ...fabSx, bgcolor: "var(--surface-elevated)", color: INK, border: `2px solid ${LINE}`, "&:hover": { bgcolor: "var(--surface)" } }}
+            >
+              <TextFieldsRoundedIcon />
+              అక్షరాలు: ఫాంట్, సైజ్
+            </Fab>
+
+            <Fab
+              variant="extended"
+              onClick={() => {
+                closeMenu(false);
                 setChatOpen(true);
               }}
               aria-haspopup="dialog"
@@ -320,25 +331,30 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
               right above the సహాయం button, so it is always one tap away */}
           <GoToTopButton />
 
-          {/* The one button: opens / hides the group */}
+          {/* The one button: a small ⚙ — opens / hides the group (అక్షరాలు, AI, శోధన, ఇన్‌స్టాల్) */}
           <Fab
             ref={launcherRef}
-            variant="extended"
+            size="medium"
             onClick={() => (menuOpen ? closeMenu(false) : setMenuOpen(true))}
             aria-expanded={menuOpen}
             aria-controls="floating-group"
-            aria-label={menuOpen ? "సహాయ బటన్లు దాచండి" : "సహాయ బటన్లు చూపించండి: AI, శోధన, ఇన్‌స్టాల్"}
+            aria-label={menuOpen ? "సెట్టింగ్‌లు దాచండి" : "సెట్టింగ్‌లు: అక్షరాలు, AI, శోధన, ఇన్‌స్టాల్"}
+            title="సెట్టింగ్‌లు"
             sx={{
-              ...fabSx,
-              bgcolor: menuOpen ? INK : GREEN,
-              color: PAPER,
+              width: 48,
+              height: 48,
+              minHeight: 48,
+              boxShadow: "0 3px 10px rgba(0,0,0,0.2)",
+              bgcolor: menuOpen ? INK : "var(--surface-elevated)",
+              color: menuOpen ? PAPER : INK,
+              border: `1px solid ${LINE}`,
               visibility: searchOpen ? "hidden" : "visible",
-              "&:hover": { bgcolor: menuOpen ? INK : GREEN, filter: "brightness(1.08)" },
+              "& .MuiSvgIcon-root, & svg": { fontSize: 22, width: 22, height: 22 },
+              "&:hover": { bgcolor: menuOpen ? INK : "var(--surface)" },
               "&:focus-visible": { outline: `3px solid ${GOLD}`, outlineOffset: 3 },
             }}
           >
-            {menuOpen ? <CloseRoundedIcon /> : <AppsRoundedIcon />}
-            {menuOpen ? "దాచు" : "సహాయం"}
+            {menuOpen ? <CloseRoundedIcon /> : <SettingsRoundedIcon />}
           </Fab>
         </Stack>
       </ClickAwayListener>

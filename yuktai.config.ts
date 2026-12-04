@@ -23,10 +23,10 @@ const config = {
 
   /* ── Which YuktAI buttons show ─────────────────────────────────────────── */
   features: {
-    launcher: true, // ✨ one button that shows / hides all the tools below
-    accessibility: true, // ♿ contrast, colours, colour blindness, text size, dyslexia font, reduced motion
+    launcher: false, // ✨ off: ముఖ పేజీ ఎడమ మూలలో బటన్ వద్దు — ఒక్క ⚙ సెట్టింగ్‌ల బటన్ మాత్రమే (RootClientLayout)
+    accessibility: false, // ♿ (off with the launcher; dark mode + అక్షర సైజ్ సైట్‌లోనే ఉన్నాయి) contrast, colours, colour blindness, text size, dyslexia font, reduced motion
     agent: false, // 🤖 AI agent (Chrome built-in AI, runs in the browser)
-    pageTools: true, // 🛠 Copilot, QA report (WCAG checks), Forms, Design, Ask, Voice
+    pageTools: false, // 🛠 Copilot, QA report (WCAG checks), Forms, Design, Ask, Voice
     rag: false, // 💬 extra page-search chat button (Ask page below does the same job, better)
     vibeCoder: false, // ⚡ developer code generator: keep off on the public site
     ask: false, // "ఈ పేజీని అడగండి" panel (Ctrl + K)

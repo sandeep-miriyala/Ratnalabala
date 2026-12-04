@@ -2195,3 +2195,59 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-today-gun { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
 @media (max-width: 480px) { .rb-today-gun { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .rb-today-gun li { display: grid; place-items: center; min-height: 48px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-size: 1.4rem; font-weight: 800; color: var(--foreground); }
+
+/* =====================================================
+   §25 "ఈ రోజు తెలుగు నేర్చుకుందాం" — ఒక పాఠం, వరుస జాబితా (TodayCard.tsx, rb-lesson-*)
+   ===================================================== */
+.rb-lesson { padding-block: 8px; }
+.rb-lesson__card { max-width: 920px; margin: 0 auto; padding: 20px 22px; border: 1px solid var(--border); border-top: 6px solid var(--primary); border-radius: 20px; background: var(--surface-elevated); }
+.rb-lesson__title { margin: 0; color: var(--primary); font-size: clamp(1.4rem, 3.4vw, 1.9rem); line-height: 1.35; }
+.rb-lesson__meta { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted-text); font-size: .98rem; }
+.rb-lesson__meta b { color: var(--foreground); }
+.rb-lesson__progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--muted-text); }
+.rb-lesson__progress progress { flex: 1; max-width: 320px; height: 10px; accent-color: var(--primary); }
+.rb-lesson__pan { margin: 14px 0 6px; padding: 10px 14px; border-radius: 12px; background: var(--surface); line-height: 1.9; color: var(--foreground); }
+.rb-lesson__pan .is-bad { color: var(--error); }
+.rb-lesson__fest { padding: 1px 10px; border-radius: 999px; background: var(--accent-light); color: var(--on-accent); }
+.rb-lesson__link { color: var(--primary); font-weight: 800; white-space: nowrap; }
+.rb-lesson__wait { margin: 12px 0; color: var(--muted-text); text-align: center; }
+.rb-lesson__list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.rb-lesson-row details { border: 1px solid var(--border); border-radius: 14px; background: var(--background); }
+.rb-lesson-row details[open] { border-color: var(--primary); }
+.rb-lesson-row summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; cursor: pointer; list-style: none; }
+.rb-lesson-row summary::-webkit-details-marker { display: none; }
+.rb-lesson-row summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; border-radius: 14px; }
+.rb-lesson-row__n { display: inline-grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; background: var(--surface); border: 1px solid var(--border-strong); color: var(--primary); font-weight: 800; font-size: .95rem; }
+.rb-lesson-row.is-done .rb-lesson-row__n { background: var(--primary); border-color: var(--primary); color: var(--background); }
+.rb-lesson-row__label { flex-shrink: 0; width: 4.6rem; font-weight: 800; color: var(--accent-text); }
+.rb-lesson-row__short { flex: 1; min-width: 0; line-height: 1.6; color: var(--foreground); overflow-wrap: anywhere; }
+.rb-lesson__big { font-size: 1.35rem; color: var(--primary); }
+.rb-lesson-row__chev { flex-shrink: 0; color: var(--muted-text); transition: transform .15s ease; }
+.rb-lesson-row details[open] .rb-lesson-row__chev { transform: rotate(90deg); }
+.rb-lesson-row__more { padding: 4px 14px 12px 52px; color: var(--foreground); line-height: 1.8; }
+.rb-lesson-row__more p { margin: 6px 0; }
+.rb-lesson__verse { white-space: pre-line; font-weight: 700; }
+.rb-lesson-row__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
+.rb-lesson-done { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 14px; border-radius: 999px; border: 2px solid var(--primary); background: var(--surface-elevated); color: var(--primary); font: inherit; font-weight: 800; cursor: pointer; }
+.rb-lesson-done[aria-pressed="true"] { background: var(--primary); color: var(--background); }
+.rb-lesson-done:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.rb-lesson-gun { list-style: none; margin: 6px 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.rb-lesson-gun li { display: grid; place-items: center; min-height: 44px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-size: 1.3rem; font-weight: 800; }
+.rb-lesson__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border-strong); }
+.rb-lesson__font { color: var(--muted-text); font-size: .92rem; }
+@media (max-width: 599.98px) {
+  .rb-lesson__card { padding: 14px; }
+  .rb-lesson-row summary { flex-wrap: wrap; }
+  .rb-lesson-row__label { width: auto; }
+  .rb-lesson-row__short { flex-basis: 100%; padding-left: 40px; }
+  .rb-lesson-row__more { padding-left: 14px; }
+  .rb-lesson-gun { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .rb-lesson-row__chev { transition: none; } }
+/* ప్రాజెక్ట్ గురించి — సరళంగా (Ratnalabala.tsx) */
+.rb-about-list { margin: 0; display: grid; gap: 0; text-align: start; }
+.rb-about-list > div { display: grid; grid-template-columns: minmax(8rem, 22%) 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.rb-about-list > div:last-child { border-bottom: 0; }
+.rb-about-list dt { font-weight: 800; color: var(--primary); }
+.rb-about-list dd { margin: 0; line-height: 1.8; color: var(--foreground); }
+@media (max-width: 599.98px) { .rb-about-list > div { grid-template-columns: 1fr; gap: 2px; } }

@@ -10,19 +10,39 @@
 //   • రోజూ కొత్తది; జాబితా అంతా అయిపోయాకే మళ్ళీ మొదటిది — అన్ని మాలల data కవర్ అవుతుంది
 // పోస్టర్: 1080×1920 PNG (WhatsApp, Status), బ్రౌజర్‌లోనే (canvas). ఏదీ server కి వెళ్ళదు.
 // ─────────────────────────────────────────────────────────────────────────────
+import { POSTER_FONTS, type PosterFont } from "./posterFonts";
 
 /** స్థానిక తేదీ ప్రకారం రోజు సంఖ్య (అర్ధరాత్రి మారుతుంది) */
 export function dayNumber(d = new Date()): number {
   return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
 }
 
-/** జాబితాలో ఈ రోజుది (వరుసగా) */
+/** పాఠాల మొదటి రోజు: 4 డిసెంబర్ 2026 — ఆ రోజు అక్షరమాల "అ", మొదటి పదం, గీత 1.1 …
+ *  అక్కడి నుంచి రోజుకొకటి ముందుకు. */
+export const LESSON_START_DAY = dayNumber(new Date(2026, 11, 4));
+
+/** జాబితాలో ఈ రోజుది (వరుసగా, పాఠాల మొదటి రోజు నుంచి) */
 export function pickForDay<T>(list: readonly T[], day: number, offset = 0): T | undefined {
   if (!list.length) return undefined;
-  return list[(((day + offset) % list.length) + list.length) % list.length];
+  const n = day - LESSON_START_DAY + offset;
+  return list[((n % list.length) + list.length) % list.length];
+}
+
+/** పోస్టర్ ఫాంట్: ప్రతి 2 రోజులకు ఒకటి. క్రమం అక్షర క్రమం కాదు, కలగలుపు (కానీ అందరికీ ఒకటే). */
+export function posterFontFor(day: number): PosterFont {
+  // నోటో సాన్స్ తెలుగు సైట్ డిఫాల్ట్ — పోస్టర్‌కు వేరేవి, రోజులు మారితే వైవిధ్యం కనిపించాలి
+  const mixed = POSTER_FONTS.filter((f) => f.value !== "Noto Sans Telugu").sort((a, b) => hash(a.value) - hash(b.value));
+  return pickForDay(mixed, Math.floor((day - LESSON_START_DAY) / 2) + LESSON_START_DAY)!;
+}
+function hash(s: string) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
 }
 
 export type TodayPoster = {
+  /** ఈ పోస్టర్ ఫాంట్ (పై పట్టీలో పేరు కూడా) */
+  font: PosterFont;
   dateLine: string;        // 4 డిసెంబర్ 2026, శుక్రవారం
   panchangLines: string[]; // శ్రీ పరాభవ … / తిథి … / సూర్యోదయం …
   festival?: string;
@@ -36,21 +56,34 @@ const W = 1080;
 const H = 1920;
 const H_MAX = 4200;
 const PAD = 56;
-const FONT = '"RB Poster Telugu", "Noto Sans Telugu", "Nirmala UI", "Gautami", sans-serif';
+const FALLBACK = '"RB Poster Telugu", "Noto Sans Telugu", "Nirmala UI", "Gautami", sans-serif';
+let FONT = FALLBACK;
 
-let fontReady: Promise<void> | null = null;
-/** పోస్టర్ కోసం Noto Sans Telugu — సైట్ ఫాంట్ జాబితా రాకపోయినా */
-function loadPosterFont() {
-  fontReady ??= (async () => {
-    try {
-      const face = new FontFace("RB Poster Telugu", "url(/Fonts/NotoSansTelugu-Regular.woff2)");
-      await face.load();
-      document.fonts.add(face);
-    } catch {
-      /* పరికరంలోని తెలుగు ఫాంట్ వాడతాం */
-    }
-  })();
-  return fontReady;
+const fontLoads = new Map<string, Promise<boolean>>();
+function loadFace(family: string, file: string) {
+  if (!fontLoads.has(family)) {
+    fontLoads.set(
+      family,
+      (async () => {
+        try {
+          const face = new FontFace(family, `url(/Fonts/${file.split("/").map(encodeURIComponent).join("/")})`);
+          await face.load();
+          document.fonts.add(face);
+          return true;
+        } catch {
+          return false;
+        }
+      })(),
+    );
+  }
+  return fontLoads.get(family)!;
+}
+/** పోస్టర్ ఫాంట్ + Noto Sans Telugu (ఫాంట్‌లో లేని అక్షరాలకు) */
+async function loadPosterFont(f: PosterFont) {
+  await loadFace("RB Poster Telugu", "NotoSansTelugu-Regular.woff2");
+  const ok = await loadFace(`RB Poster ${f.value}`, f.file);
+  FONT = ok ? `"RB Poster ${f.value}", ${FALLBACK}` : FALLBACK;
+  return ok;
 }
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
@@ -74,7 +107,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string
 const C = { paper: "#ffffff", ink: "#1c2433", muted: "#4a5466", blue: "#1f4e8c", navy: "#173d6e", gold: "#e0a100", goldSoft: "#fdf3d7", tint: "#eef3fa", line: "#dde3ea" };
 
 export async function drawTodayPoster(p: TodayPoster): Promise<Blob | null> {
-  await loadPosterFont();
+  const fontOk = await loadPosterFont(p.font);
   // పొడవైన కాన్వాస్ మీద గీసి, చివరికి కంటెంట్ ఎత్తుకు కత్తిరిస్తాం
   const cv = document.createElement("canvas");
   cv.width = W;
@@ -118,7 +151,18 @@ export async function drawTodayPoster(p: TodayPoster): Promise<Blob | null> {
   ctx.fillStyle = C.gold;
   ctx.fillRect(0, 170, W, 8);
   text("ఈ రోజు తెలుగు నేర్చుకుందాం", PAD, 28, F(700, 52), "#ffffff");
-  text(`రత్నాలబాల · ${p.dateLine}`, PAD, 104, F(400, 32), "#ffe9a8");
+  text(`రత్నాలబాల · ${p.dateLine}`, PAD, 100, F(400, 30), "#ffe9a8");
+  // ఈ పోస్టర్ ఫాంట్ పేరు (పై పట్టీ కుడి మూల)
+  {
+    const label = `ఫాంట్: ${fontOk ? p.font.label : "నోటో సాన్స్ తెలుగు"}`;
+    ctx.font = F(700, 26);
+    const lw = ctx.measureText(label).width + 32;
+    ctx.fillStyle = C.gold;
+    ctx.beginPath();
+    ctx.roundRect(W - PAD - lw, 106, lw, 44, 22);
+    ctx.fill();
+    text(label, W - PAD - lw + 16, 112, F(700, 26), C.navy);
+  }
 
   let y = 204;
   const GAP = 18;
