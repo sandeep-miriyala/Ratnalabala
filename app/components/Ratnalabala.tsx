@@ -9,7 +9,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import TodayCard from "@/app/components/TodayCard";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button, CircularProgress, Collapse, Tab, Tabs } from "@yuktishaalaa/yuktai/ui";
 import type { GridColumn } from "@yuktishaalaa/yuktai";
@@ -197,6 +197,61 @@ function Toggle({ open, onClick, icon, children, controls }: { open: boolean; on
 
 /* ═══════════════════════════════════════════════════════════════ */
 
+/* ─── అంకెలు: కనిపించగానే 0 నుంచి లెక్కపెడతాయి (motion తగ్గించమన్నవారికి నేరుగా అంకె) ─── */
+const COUNT_STATS: { n: number; plus?: boolean; label: string }[] = [
+  { n: 1280, plus: true, label: "పద్యాలు" },
+  { n: 700, label: "గీత శ్లోకాలు" },
+  { n: 130, label: "కథలు" },
+  { n: MALA_COUNT, label: "మాలలు" },
+  { n: 60, label: "తెలుగు ఫాంట్లు" },
+];
+const teluguNum = (n: number) => n.toLocaleString("en-IN");
+
+function CountUpStats() {
+  const ref = useRef<HTMLUListElement>(null);
+  const [shown, setShown] = useState<number[]>(() => COUNT_STATS.map(() => 0));
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
+    if (still || !("IntersectionObserver" in window)) {
+      setShown(COUNT_STATS.map((s) => s.n));
+      return;
+    }
+    let raf = 0;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      const t0 = performance.now();
+      const step = (t: number) => {
+        const k = Math.min(1, (t - t0) / 1400);
+        const ease = 1 - Math.pow(1 - k, 3);
+        setShown(COUNT_STATS.map((s) => Math.round(s.n * ease)));
+        if (k < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }, { threshold: 0.4 });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+  return (
+    <section className="rb-container rb-countup" aria-label="రత్నాలబాలలో ఉన్నవి">
+      <ul ref={ref} className="rb-countup__list">
+        {COUNT_STATS.map((s, i) => (
+          <li key={s.label}>
+            <span className="rb-countup__n" aria-hidden="true">{teluguNum(shown[i])}{s.plus ? "+" : ""}</span>
+            <span className="rb-sr-only">{teluguNum(s.n)}{s.plus ? "+" : ""} </span>
+            <span className="rb-countup__label">{s.label}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** hideHero: ముఖ పేజీ "చాట్" రూపంలో పైన ప్రశ్న పెట్టె ఉంటుంది, అందుకే పెద్ద శీర్షిక (h1) రెండోసారి వద్దు */
 export default function RatnalabalaHighlights({ poets, hideHero = false }: { poets?: React.ReactNode; hideHero?: boolean }) {
   const [poems, setPoems] = useState<Poem[]>([]);
@@ -244,118 +299,37 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
 
   return (
     <div>
-      {/* ═══════════ 1. Hero (క్లాసిక్ రూపంలో మాత్రమే) ═══════════ */}
+      {/* ═══════════ 1. Hero (క్లాసిక్ రూపంలో మాత్రమే): ఏమిటి + రెండు బటన్లు ═══════════ */}
       {!hideHero && (
-      <header className="rb-hero">
-        <div className="rb-container rb-hero__grid">
-          <div className="rb-hero__text">
-            <span className="rb-hero__badge">🪔 ఉచిత తెలుగు సాహిత్య వేదిక</span>
-            <h1 className="rb-hero__title">
-              రత్నాలబాల
-              <span className="rb-hero__title-sub">జ్ఞానమాల</span>
-            </h1>
-            <span className="rb-rule" aria-hidden />
-            <p className="rb-hero__lead">
-              తెలుగు పద్యం, కథ, వ్యాకరణం — <strong>చదవండి · వినండి · నేర్చుకోండి</strong>. పెద్ద అక్షరాలతో, అందరికీ సులభంగా.
-            </p>
-
-            <div className="rb-row rb-row--stack-xs rb-hero__actions">
-              <Button component={Link} href="/poems" endIcon={<ArrowForwardRoundedIcon />} className="rb-btn rb-btn--ink rb-btn--lg">
-                📖 పద్యాలు చదవండి
-              </Button>
-              <Button component="a" href="#radio" className="rb-btn rb-btn--outline rb-btn--lg">
-                🎧 వినండి
-              </Button>
-            </div>
-
-            <ul className="rb-stats" aria-label="ఇక్కడ ఉన్నవి">
-              {HERO_STATS.map(([n, l]) => (
-                <li key={l} className="rb-stat">
-                  <div className="rb-stat__num">{n}</div>
-                  <div className="rb-stat__label">{l}</div>
-                </li>
-              ))}
-            </ul>
+      <header className="rb-hero rb-hero--simple">
+        <div className="rb-container rb-hero__center">
+          <span className="rb-hero__badge">🪔 ఉచిత తెలుగు సాహిత్య వేదిక</span>
+          <h1 className="rb-hero__title">
+            రత్నాలబాల<span className="rb-hero__title-sub">జ్ఞానమాల</span>
+          </h1>
+          <p className="rb-hero__lead">
+            తెలుగు పద్యం, కథ, వ్యాకరణం, పంచాంగం — <strong>చదవండి · వినండి · నేర్చుకోండి</strong>. పెద్ద అక్షరాలతో, అందరికీ సులభంగా.
+          </p>
+          <div className="rb-row rb-row--center rb-row--stack-xs rb-hero__actions">
+            <Button component="a" href="#today-h" className="rb-btn rb-btn--ink rb-btn--lg">
+              📅 ఈ రోజు పాఠం
+            </Button>
+            <Button component="a" href="#malas-title" className="rb-btn rb-btn--outline rb-btn--lg">
+              📚 అన్ని మాలలు
+            </Button>
           </div>
-
-          <figure className="rb-quote-frame">
-            <span className="rb-quote-frame__mark" aria-hidden>
-              ❝
-            </span>
-            <blockquote className="rb-quote-frame__text">{SOMANA}</blockquote>
-            <div className="rb-quote-frame__stars" aria-hidden>
-              ✦ ✦ ✦
-            </div>
-            <figcaption className="rb-quote-frame__by">— పాల్కురికి సోమన</figcaption>
-            <p className="rb-quote-frame__note">తెలుగు అక్షరమాల అంతా ఒకే పద్యంలో</p>
-          </figure>
         </div>
       </header>
       )}
 
-      {/* ═══════════ 2. Five tiles ═══════════ */}
-      <nav className="rb-container rb-tiles rb-section" aria-label="ఏం చేయాలనుకుంటున్నారు?">
-        <ul className="rb-grid rb-grid--tiles">
-          {DO_HERE.map(({ title, text, path, Icon, tone }) => (
-            <li key={title}>
-              <Link href={path} className={`rb-tile ${toneClass(tone)}`}>
-                <span className="rb-icon-circle" aria-hidden>
-                  <Icon />
-                </span>
-                <span className="rb-tile__title">{title}</span>
-                <span className="rb-tile__text">{text}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {/* ═══════════ అంకెలు: కనిపించగానే 0 నుంచి లెక్కపెడతాయి ═══════════ */}
+      <CountUpStats />
 
-      {/* ═══════════ ఈ రోజు: పంచాంగం · పద్యం · కథ · సామెత · పదం (WhatsApp పోస్టర్) ═══════════ */}
+      {/* ═══════════ 2. ఈ రోజు తెలుగు నేర్చుకుందాం (పాఠం + WhatsApp పోస్టర్) ═══════════ */}
       <TodayCard poems={poems} poemsLoading={loading} />
 
       <div className="rb-container">
-        {/* ═══════════ 3. Today's poem + radio ═══════════ */}
-        <section className="rb-section" aria-label="స్వరమాల రేడియో">
-          {!loading && !error && poems.length > 0 && (
-            <div className="rb-radio-wrap">
-
-              <section id="radio" className="rb-card rb-card--top-gold rb-radio" aria-labelledby="radio-title">
-                <p className="rb-card__kicker">🎧 స్వరమాల రేడియో</p>
-                <h2 id="radio-title" className="rb-card__title">
-                  కళ్ళు మూసుకుని వినండి
-                </h2>
-                <p className="rb-card__text">స్వరం ఎంచుకుంటే {poems.length} పద్యాలు వరుసగా వినిపిస్తాయి.</p>
-
-                <PoemRadio poems={poems} />
-
-                <div className="rb-row rb-row--center rb-mt">
-                  <Toggle open={toolsOpen} onClick={() => setToolsOpen((v) => !v)} icon={<DownloadRoundedIcon />} controls="radio-downloads">
-                    పోస్టర్లు, వీడియోలు, వాయిస్‌లు
-                  </Toggle>
-                </div>
-                <Collapse in={toolsOpen} timeout={200} unmountOnExit>
-                  <div id="radio-downloads" className="rb-stack rb-mt">
-                    <DownloadAllPosters poems={poems} authors={AUTHORS} poetryName={POETRY_NAME} />
-                    <DownloadAllVideos poems={poems} authors={AUTHORS} poetryName={POETRY_NAME} />
-                    <DownloadAllVoices poems={poems} />
-                  </div>
-                </Collapse>
-              </section>
-            </div>
-          )}
-        </section>
-
-        {/* ═══════════ 4. Poets ═══════════ */}
-        {poets && (
-          <section className="rb-section" aria-labelledby="poets-title">
-            <SectionHead id="poets-title" kicker="ఈ వేదిక వెనుక">
-              మా కవులు
-            </SectionHead>
-            {poets}
-          </section>
-        )}
-
-        {/* ═══════════ 5. Malas — tabs + Yuktai Grid ═══════════ */}
+        {/* ═══════════ 3. అన్ని మాలలు — గుంపులు + పలకలు ═══════════ */}
         <section className="rb-section" aria-labelledby="malas-title">
           <SectionHead id="malas-title" kicker={`${MALA_COUNT} మాలలు — ఏది కావాలో నొక్కండి`}>
             మాలలు అన్వేషించండి
@@ -400,21 +374,14 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
           </div>
         </section>
 
-        {/* ═══════════ 6. Shailimala band ═══════════ */}
-        <aside className="rb-band rb-kolam rb-section" aria-label="ఉచిత డౌన్‌లోడ్లు">
-          <PhoneAndroidTwoToneIcon className="rb-band__icon" aria-hidden />
-          <div className="rb-band__text">
-            <h2 className="rb-band__title">ఫోన్‌లో యాప్‌గా · రింగ్‌టోన్లు · 50+ ఫాంట్లు</h2>
-            <p className="rb-band__sub">మా Android యాప్, AI పాటల రింగ్‌టోన్లు, తెలుగు ఫాంట్లు, పుస్తకాలు — అన్నీ ఉచితం.</p>
-          </div>
-          <Button component={Link} href="/shailimala#apk" endIcon={<ArrowForwardRoundedIcon />} className="rb-btn rb-btn--on-band rb-btn--block-xs">
-            శైలిమాల తెరవండి
-          </Button>
-        </aside>
-
-        {/* ═══════════ 7. About (folded) ═══════════ */}
+        {/* ═══════════ 4. ప్రాజెక్ట్ గురించి (ముడిచి) ═══════════ */}
         <section className="rb-about rb-section" aria-label="ప్రాజెక్ట్ గురించి">
           <p className="rb-about__lead">తెలుగు పద్యాలు, కథలు పుస్తకాల్లో, జ్ఞాపకాల్లో మాత్రమే ఉండిపోకూడదు — తర్వాతి తరాలకు అందించడానికే ఈ ఉచిత, వాణిజ్యేతర వేదిక.</p>
+          <ul className="rb-about__links" aria-label="ఇంకా">
+            <li><Link href="/poems">🎧 పద్యాలు వినండి</Link></li>
+            <li><Link href="/mira">✍️ మా కవులు</Link></li>
+            <li><Link href="/shailimala#apk">📲 యాప్, ఫాంట్లు, రింగ్‌టోన్లు</Link></li>
+          </ul>
           <div className="rb-row rb-row--center rb-row--stack-xs">
             <Toggle open={aboutOpen} onClick={() => setAboutOpen((v) => !v)} controls="about-panel">
               {aboutOpen ? "తక్కువగా చూపించు" : "ప్రాజెక్ట్ గురించి పూర్తిగా"}

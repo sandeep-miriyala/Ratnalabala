@@ -1,5 +1,5 @@
 // పోస్టర్ ఫాంట్లు — api/main.py FONT_CATALOG / FONT_FILES నుంచి (ఇటాలిక్, పి వి నరసింహారావు ఫాంట్ తప్ప).
-// main.py లో ఫాంట్ జాబితా మారితే దీన్నీ మార్చండి. ప్రతి 2 రోజులకు ఒక ఫాంట్ (lib/today.ts posterFontFor).
+// main.py లో ఫాంట్ జాబితా మారితే దీన్నీ మార్చండి. పోస్టర్ వాడేవి: lib/today.ts POSTER_FONT_ORDER లోని 10 మాత్రమే.
 export type PosterFont = { label: string; value: string; file: string; weight: number };
 export const POSTER_FONTS: PosterFont[] = [
  {

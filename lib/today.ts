@@ -28,16 +28,16 @@ export function pickForDay<T>(list: readonly T[], day: number, offset = 0): T | 
   return list[((n % list.length) + list.length) % list.length];
 }
 
-/** పోస్టర్ ఫాంట్: ప్రతి 2 రోజులకు ఒకటి. క్రమం అక్షర క్రమం కాదు, కలగలుపు (కానీ అందరికీ ఒకటే). */
+/** పోస్టర్ ఫాంట్లు: ప్రసిద్ధ, చదవడానికి స్పష్టమైన 10 తెలుగు ఫాంట్లు మాత్రమే — రోజుకొకటి, ఈ వరుసలో.
+ *  మొదటి రోజు (4 డిసెంబర్ 2026) గిడుగు, తర్వాత రామభద్ర … 10 రోజుల తర్వాత మళ్ళీ గిడుగు. */
+export const POSTER_FONT_ORDER = [
+  "Gidugu", "Ramabhadra", "Mandali-Regular", "Suranna-Regular", "NTR",
+  "Ramaraja", "TenaliRamakrishna", "Gurajada", "Peddana", "Mallanna",
+];
+const POSTER_TOP10: PosterFont[] = POSTER_FONT_ORDER.map((v) => POSTER_FONTS.find((f) => f.value === v)).filter((f): f is PosterFont => !!f);
+
 export function posterFontFor(day: number): PosterFont {
-  // నోటో సాన్స్ తెలుగు సైట్ డిఫాల్ట్ — పోస్టర్‌కు వేరేవి, రోజులు మారితే వైవిధ్యం కనిపించాలి
-  const mixed = POSTER_FONTS.filter((f) => f.value !== "Noto Sans Telugu").sort((a, b) => hash(a.value) - hash(b.value));
-  return pickForDay(mixed, Math.floor((day - LESSON_START_DAY) / 2) + LESSON_START_DAY)!;
-}
-function hash(s: string) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
+  return pickForDay(POSTER_TOP10, day) ?? POSTER_FONTS[0];
 }
 
 export type TodayPoster = {

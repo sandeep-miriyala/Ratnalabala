@@ -2251,3 +2251,34 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-about-list dt { font-weight: 800; color: var(--primary); }
 .rb-about-list dd { margin: 0; line-height: 1.8; color: var(--foreground); }
 @media (max-width: 599.98px) { .rb-about-list > div { grid-template-columns: 1fr; gap: 2px; } }
+
+/* =====================================================
+   §26 ముఖ పేజీ — సరళ hero, అంకెల పట్టీ (count-up), పాఠం లోడింగ్ (skeleton), చివరి లింకులు
+   ===================================================== */
+.rb-hero--simple { padding-block: clamp(28px, 5vw, 56px) clamp(16px, 3vw, 28px); }
+.rb-hero__center { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.rb-hero--simple .rb-hero__title { margin: 4px 0 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 .4em; }
+.rb-hero--simple .rb-hero__title-sub { display: inline; }
+.rb-hero--simple .rb-hero__lead { max-width: 640px; margin: 0; }
+.rb-hero--simple .rb-hero__actions { margin-top: 6px; }
+
+.rb-countup { padding-block: 8px 20px; }
+.rb-countup__list { list-style: none; margin: 0 auto; padding: 14px 10px; max-width: 920px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface-elevated); }
+.rb-countup__list li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; text-align: center; }
+.rb-countup__list li + li { border-inline-start: 1px solid var(--border); }
+.rb-countup__n { font-size: clamp(1.5rem, 3.6vw, 2.3rem); font-weight: 800; line-height: 1.15; color: var(--primary); font-variant-numeric: tabular-nums; }
+.rb-countup__label { color: var(--muted-text); font-size: .95rem; font-weight: 700; }
+@media (max-width: 599.98px) {
+  .rb-countup__list { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 10px; }
+  .rb-countup__list li + li { border-inline-start: 0; }
+}
+
+.rb-lesson-skel { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--background); }
+.rb-skel { flex: 1; height: 14px; border-radius: 8px; background: linear-gradient(90deg, var(--surface) 25%, var(--border) 50%, var(--surface) 75%); background-size: 200% 100%; animation: rb-skel 1.2s ease-in-out infinite; }
+@keyframes rb-skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .rb-skel { animation: none; } }
+
+.rb-about__links { list-style: none; margin: 4px 0 14px; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.rb-about__links a { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 16px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-elevated); color: var(--foreground); font-weight: 700; text-decoration: none; }
+.rb-about__links a:hover { border-color: var(--primary); color: var(--primary); }
+.rb-about__links a:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }

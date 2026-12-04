@@ -6,7 +6,7 @@
 //   పంచాంగం (ఒక లైన్) → 1 అక్షరం 2 గుణింతం 3 పదం 4 సంధి 5 సమాసం 6 సామెత 7 గీత 8 కథ 9 పద్యం
 //   ప్రతి వరుస నొక్కితే వివరం తెరుచుకుంటుంది; "నేర్చుకున్నాను" ✓ ఈ పరికరంలో గుర్తుంటుంది.
 // Data: TanStack Query (lib/todayLearning.ts — రోజుకు ఒక్కసారే తెస్తుంది).
-// పోస్టర్ (WhatsApp): lib/today.ts — ఫాంట్ ప్రతి 2 రోజులకు మారుతుంది.
+// పోస్టర్ (WhatsApp): lib/today.ts — ఫాంట్ రోజుకొకటి (10 ప్రసిద్ధ ఫాంట్లు).
 // Styles: globals.css §25 (rb-lesson-*). Icons: YuktAI.
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -202,7 +202,16 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
 
         {/* ── పాఠం: వరుసగా ── */}
         {learning.isPending ? (
-          <p className="rb-lesson__wait" role="status">ఈ రోజు పాఠం సిద్ధమవుతోంది…</p>
+          // TanStack Query లోడ్ అవుతున్నప్పుడు: పాఠం వరుసల ఆకారంలో మెరిసే ఖాళీ పట్టీలు
+          <ol className="rb-lesson__list" aria-busy="true" aria-label="ఈ రోజు పాఠం సిద్ధమవుతోంది">
+            {["అక్షరం", "గుణింతం", "పదం", "సంధి", "సమాసం", "సామెత", "గీత", "కథ", "పద్యం"].map((l, i) => (
+              <li key={l} className="rb-lesson-skel">
+                <span className="rb-lesson-row__n" aria-hidden="true">{i + 1}</span>
+                <span className="rb-lesson-row__label">{l}</span>
+                <span className="rb-skel" aria-hidden="true" />
+              </li>
+            ))}
+          </ol>
         ) : learning.isError ? (
           <p className="rb-lesson__wait" role="alert">పాఠం రాలేదు. పేజీని మళ్ళీ తెరవండి.</p>
         ) : (
@@ -242,7 +251,7 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
           <button type="button" className="rb-today-btn" onClick={() => run("save")} disabled={!!busy || !L}>
             <DownloadIcon size={20} aria-hidden="true" /> డౌన్‌లోడ్
           </button>
-          <span className="rb-lesson__font">పోస్టర్ ఫాంట్: {font.label} (ప్రతి 2 రోజులకు మారుతుంది)</span>
+          <span className="rb-lesson__font">పోస్టర్ ఫాంట్: {font.label} (రోజుకొక ఫాంట్)</span>
         </footer>
         {msg && <p className="rb-today__msg" role="status">{msg}</p>}
       </div>
