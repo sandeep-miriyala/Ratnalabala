@@ -1,0 +1,65 @@
+# పదాల కార్టూన్లు తయారు చేయడం — Actions → "Word pictures" → Run workflow.
+# బొమ్మలు కొత్త branch లో Pull Request గా వస్తాయి: "Files changed" లో చూసి, బాగోలేనివి తీసేసి, Merge.
+# Merge చేశాకే site లో కనిపిస్తాయి (మీరు ఆమోదించినవి మాత్రమే పిల్లలకు).
+# Secrets (Settings → Secrets and variables → Actions): CF_ACCOUNT_ID, CF_API_TOKEN
+name: Word pictures
+
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "ఎన్ని బొమ్మలు (ఉచిత quota కోసం 20–30)"
+        default: "20"
+      words:
+        description: "ఈ పదాలు మాత్రమే (ఐచ్ఛికం, కామాతో: అమ్మ,ఆవు)"
+        default: ""
+      redo:
+        description: "పై పదాలకు బొమ్మ ఉన్నా మళ్ళీ తయారు చేయాలా"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  make:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      # మొత్తం project install అవసరం లేదు — బొమ్మలను webp గా మార్చే sharp మాత్రమే
+      - name: Install sharp
+        run: npm i --prefix "$RUNNER_TEMP/sharp" --no-audit --no-fund sharp
+
+      - name: Make pictures
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          COUNT: ${{ inputs.count }}
+          WORDS: ${{ inputs.words }}
+          REDO: ${{ inputs.redo }}
+          SHARP_FROM: ${{ runner.temp }}/sharp/
+        run: node scripts/make-word-pictures.mjs
+
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain public/words)" ]; then echo "కొత్త బొమ్మలు లేవు"; exit 0; fi
+          BR="word-pictures-${{ github.run_id }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BR"
+          git add public/words
+          git commit -m "పదాల కార్టూన్లు: $(git diff --cached --name-only | wc -l) కొత్త బొమ్మలు"
+          git push origin "$BR"
+          gh pr create --base main --head "$BR" \
+            --title "పదాల కార్టూన్లు ($(date +%d-%m-%Y))" \
+            --body "Files changed లో బొమ్మలు చూడండి. బాగోలేనివి ఆ file మీద ⋯ → Delete file. తర్వాత Merge." \
+          || echo "PR తెరవలేకపోయాం — Settings → Actions → General → 'Allow GitHub Actions to create and approve pull requests' ఆన్ చేయండి, లేదా branch $BR నుంచి మీరే PR తెరవండి."
