@@ -58,5 +58,51 @@ export const LETTER_WORDS: Record<string, LetterWords> = {
   "హ": { words: ["హంస", "హారం", "హాయి", "హృదయం", "హలం", "హరివిల్లు"] },
   "ళ": { words: ["తాళం", "వేళ", "కళ్ళు", "గోళం", "పాళీ", "పళ్ళెం"], inside: true, note: "ళ తో మొదలయ్యే తెలుగు పదాలు లేవు" },
   "క్ష": { words: ["క్షమ", "క్షేమం", "క్షణం", "క్షీరం", "క్షేత్రం", "క్షత్రియుడు"] },
-  "ఱ": { words: ["ఱెక్క", "ఱంపం", "ఱాయి", "ఱేడు", "చిఱునవ్వు", "ఱొమ్ము"], note: "ఱ (బండి ర) పాత రాతలో — ఈ రోజు ర తో రాస్తారు: రెక్క, రంపం, రాయి" },
+  "ఱ": { words: ["ఱెక్క", "ఱంపం", "ఱాయి", "ఱేడు", "చిఱునవ్వు", "ఱెప్ప"], note: "ఱ (బండి ర) పాత రాతలో — ఈ రోజు ర తో రాస్తారు: రెక్క, రంపం, రాయి" },
 };
+
+// ─── పాత తెలుగు వాచకం బొమ్మలు (public/akshara/N.jpg, N.webp) ──────────────
+// ప్రతి బొమ్మలో ఆ అక్షరం + ఒక పదం బొమ్మ (అ → అరటి చెట్టు). 45 ఉన్నాయి;
+// ఋ, ౠ, అః, క్ష, ఱ కు బొమ్మ లేదు (అప్పుడు పెద్ద అక్షరం మాత్రమే).
+export const AKSHARA_PICTURES: Record<string, { n: number; word: string }> = {
+  "అ": { n: 1, word: "అరటి" }, "ఆ": { n: 2, word: "ఆవు" }, "ఇ": { n: 3, word: "ఇల్లు" }, "ఈ": { n: 4, word: "ఈక" },
+  "ఉ": { n: 5, word: "ఉడుత" }, "ఊ": { n: 6, word: "ఊయల" }, "ఎ": { n: 7, word: "ఎలుక" }, "ఏ": { n: 8, word: "ఏనుగు" },
+  "ఐ": { n: 9, word: "ఐదు" }, "ఒ": { n: 10, word: "ఒంటె" }, "ఓ": { n: 11, word: "ఓడ" }, "ఔ": { n: 12, word: "ఔషధము" },
+  "అం": { n: 13, word: "అంకెలు" },
+  "క": { n: 14, word: "కప్ప" }, "ఖ": { n: 15, word: "ఖడ్గమృగము" }, "గ": { n: 16, word: "గడియారము" }, "ఘ": { n: 17, word: "ఘటము" },
+  "చ": { n: 18, word: "చక్రము" }, "ఛ": { n: 19, word: "ఛత్రము" }, "జ": { n: 20, word: "జడ" }, "ఝ": { n: 21, word: "ఝషము" },
+  "ట": { n: 22, word: "టపాకాయ" }, "ఠ": { n: 23, word: "కంఠము" }, "డ": { n: 24, word: "డప్పు" }, "ఢ": { n: 25, word: "ఢంకా" },
+  "ణ": { n: 26, word: "వీణ" }, "త": { n: 27, word: "తల" }, "థ": { n: 28, word: "రథము" }, "ద": { n: 29, word: "దంతము" },
+  "ధ": { n: 30, word: "ధనుస్సు" }, "న": { n: 31, word: "నత్త" }, "ప": { n: 32, word: "పడవ" }, "ఫ": { n: 33, word: "ఫలము" },
+  "బ": { n: 34, word: "బండి" }, "భ": { n: 35, word: "భవనము" }, "మ": { n: 36, word: "మద్దెల" }, "య": { n: 37, word: "యంత్రము" },
+  "ర": { n: 38, word: "రంగులు" }, "ల": { n: 39, word: "లత" }, "వ": { n: 40, word: "వల" }, "శ": { n: 41, word: "శంఖము" },
+  "ష": { n: 42, word: "మేషము" }, "స": { n: 43, word: "సబ్బు" }, "హ": { n: 44, word: "హంస" }, "ళ": { n: 45, word: "తాళము" },
+};
+
+/** పదం కార్టూన్ (ఉంటే): public/words/<పదం>.webp — docs/word-cartoons.md లో ప్రతి పదానికి prompt ఉంది */
+export const wordPicture = (word: string) => `/words/${encodeURIComponent(word)}.webp`;
+
+// ─── ఈ రోజు అంకె: 1 → ౧ ఒకటి … 100 → ౧౦౦ వంద (రోజుకొకటి, వరుసగా) ─────────
+const ONES = ["", "ఒకటి", "రెండు", "మూడు", "నాలుగు", "ఐదు", "ఆరు", "ఏడు", "ఎనిమిది", "తొమ్మిది"];
+const TEENS = ["పది", "పదకొండు", "పన్నెండు", "పదమూడు", "పద్నాలుగు", "పదిహేను", "పదహారు", "పదిహేడు", "పద్దెనిమిది", "పందొమ్మిది"];
+const TENS = ["", "", "ఇరవై", "ముప్పై", "నలభై", "యాభై", "అరవై", "డెబ్బై", "ఎనభై", "తొంభై"];
+/** తెలుగు అంకెలు (౦–౯) */
+export const teluguDigits = (n: number) => String(n).replace(/\d/g, (d) => String.fromCharCode(0x0c66 + Number(d)));
+/** 1–100 తెలుగు మాట */
+export function teluguNumberWord(n: number): string {
+  if (n === 100) return "వంద";
+  if (n < 10) return ONES[n] || "సున్నా";
+  if (n < 20) return TEENS[n - 10];
+  const t = Math.floor(n / 10);
+  const o = n % 10;
+  return o ? `${TENS[t]} ${ONES[o]}` : TENS[t];
+}
+
+/** పదానికి వాచకం బొమ్మ ఉంటే దాని సంఖ్య (అరటి → 1, వీణ → 26, చక్రం = చక్రము → 18).
+ *  కార్టూన్ (public/words) లేనప్పుడు ఈ బొమ్మ చూపిస్తాం. */
+const norm = (w: string) => w.trim().replace(/ము$/, "ం");
+const BY_WORD = new Map(Object.values(AKSHARA_PICTURES).map((p) => [norm(p.word), p.n]));
+export function vachakamPicture(word: string): { src: string; thumb: string } | undefined {
+  const n = BY_WORD.get(norm(word));
+  return n ? { src: `/akshara/${n}.jpg`, thumb: `/akshara/${n}.webp` } : undefined;
+}

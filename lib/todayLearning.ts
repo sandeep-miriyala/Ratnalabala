@@ -2,7 +2,7 @@
 
 // ─────────────────────────────────────────────────────────────────────────────
 // "ఈ రోజు తెలుగు నేర్చుకుందాం": ప్రతి మాల నుంచి రోజుకొకటి, వరుసగా (random కాదు).
-//   అక్షరం → పదం (+ఇలాంటి పదాలు) → గుణింతం → పంచాంగం → గీత → సంధి → సమాసం → సామెత → కథ → పద్యం
+//   అక్షరం → అంకె → గుణింతం → పదం (+ఇలాంటి పదాలు) → సామెత → కథ → పద్యం → గీత → సంధి → సమాసం → పంచాంగం
 // ఒకే రోజు సంఖ్య (lib/today.ts dayNumber) → అందరికీ అదే; జాబితా అయిపోయాకే మళ్ళీ మొదటిది.
 // Data: data/bhashaMala (అక్షరాలు, గుణింతం, పదాలు, సంధి, సమాసం), public/ssmetalamala (సామెతలు),
 // data/kids_stories_te.json (కథలు), /api/gita (గీత — Python API), పద్యాలు props నుంచి.
@@ -10,11 +10,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { pickForDay, LESSON_START_DAY } from "@/lib/today";
 import { SAMETALU_FILE_MAP } from "@/app/types/sametalu";
-import { LETTER_WORDS } from "@/lib/letterWords";
+import { LETTER_WORDS, AKSHARA_PICTURES, teluguDigits, teluguNumberWord } from "@/lib/letterWords";
 
 export type Learning = {
-  letter: { letter: string; kind: "అచ్చు" | "హల్లు"; note?: string };
+  /** picture: పాత వాచకం బొమ్మ (public/akshara) — ఉంటే */
+  letter: { letter: string; kind: "అచ్చు" | "హల్లు"; note?: string; picture?: { src: string; thumb: string; word: string } };
   guninta: { base: string; forms: string[] };
+  /** ఈ రోజు అంకె: 1 → ౧ ఒకటి (1–100 వరుసగా) */
+  number: { n: number; te: string; word: string };
   /** ఈ రోజు పదం — ఈ రోజు అక్షరంతో మొదలయ్యే సులభమైన పదం (అ → అమ్మ) */
   word: string;
   /** ఇలాంటి పదాలు — అదే అక్షరంతో, కనీసం 5 (అక్క, అన్న, అరటి …) */
@@ -85,8 +88,18 @@ export async function loadLearning(day: number): Promise<Learning> {
   const st = pickForDay(stories, day);
 
   const out: Learning = {
-    letter: { ...lt, note: lw?.note },
+    letter: {
+      ...lt,
+      note: lw?.note,
+      picture: AKSHARA_PICTURES[lt.letter]
+        ? { src: `/akshara/${AKSHARA_PICTURES[lt.letter].n}.jpg`, thumb: `/akshara/${AKSHARA_PICTURES[lt.letter].n}.webp`, word: AKSHARA_PICTURES[lt.letter].word }
+        : undefined,
+    },
     guninta: { base, forms },
+    number: (() => {
+      const n = ((((day - LESSON_START_DAY) % 100) + 100) % 100) + 1;
+      return { n, te: teluguDigits(n), word: teluguNumberWord(n) };
+    })(),
     word,
     related,
     wordParts: graphemes(word),

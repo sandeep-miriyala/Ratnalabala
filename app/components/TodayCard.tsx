@@ -18,6 +18,7 @@ import { monthDays, type CalDay } from "@/lib/panchangam/festivals";
 import { savedLocation } from "@/lib/tithulu/tithulu";
 import { dayNumber, pickForDay, drawTodayPoster, sharePoster, downloadBlob, posterFontFor, type TodayPoster } from "@/lib/today";
 import { loadLearning, type Learning } from "@/lib/todayLearning";
+import { wordPicture, vachakamPicture } from "@/lib/letterWords";
 import { learnSecondsToday, teluguDuration, doneToday, setDoneToday } from "@/lib/learnTime";
 
 type Poem = { title: string; content: string };
@@ -85,13 +86,31 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
     setDoneToday(next);
   };
 
-  // వరుస (పోస్టర్‌లోనూ ఇదే): అక్షరం → పదం → గుణింతం → పంచాంగం → గీత → సంధి → సమాసం → సామెత → కథ → పద్యం
+  // వరుస (పోస్టర్‌లోనూ ఇదే): అక్షరం → అంకె → గుణింతం → పదం → సామెత → కథ → పద్యం → గీత → సంధి → సమాసం → పంచాంగం
+  const ORDER = ["letter", "number", "guninta", "word", "sameta", "story", "poem", "gita", "sandhi", "samasa", "panchang"];
   const rows: Row[] = L
     ? [
         {
           id: "letter", n: 1, label: "అక్షరం", href: "/aksharamala", mala: "అక్షరమాల",
-          short: <><b className="rb-lesson__big">{L.letter.letter}</b> {L.letter.kind}</>,
-          more: L.letter.note ? <p>{L.letter.note}</p> : undefined,
+          short: (
+            <>
+              {L.letter.picture && <img src={L.letter.picture.thumb} alt="" className="rb-lesson__thumb" width={36} height={48} loading="lazy" />}
+              <b className="rb-lesson__big">{L.letter.letter}</b> {L.letter.kind}
+              {L.letter.picture && <> · బొమ్మ: {L.letter.picture.word}</>}
+            </>
+          ),
+          more: (
+            <>
+              {L.letter.picture && (
+                <img src={L.letter.picture.thumb} alt={`${L.letter.letter} — ${L.letter.picture.word} (పాత తెలుగు వాచకం బొమ్మ)`} className="rb-lesson__pic" width={263} height={360} loading="lazy" />
+              )}
+              {L.letter.note && <p>{L.letter.note}</p>}
+            </>
+          ),
+        },
+        {
+          id: "number", n: 2, label: "అంకె", href: "/aksharamala", mala: "అక్షరమాల",
+          short: <><b className="rb-lesson__big">{L.number.te}</b> · {L.number.n} · <b>{L.number.word}</b></>,
         },
         {
           id: "word", n: 2, label: "పదం", href: "/padalamala", mala: "పదాల మాల",
@@ -99,7 +118,23 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
           more: L.related.length ? (
             <>
               <p>&ldquo;{L.letter.letter}&rdquo; {L.letter.note && /మధ్యలో|లేవు/.test(L.letter.note) ? "ఉన్న" : "తో"} ఇంకొన్ని పదాలు:</p>
-              <ul className="rb-lesson-words" lang="te">{L.related.map((w) => <li key={w}>{w}</li>)}</ul>
+              <ul className="rb-lesson-words" lang="te">
+                {L.related.map((w) => (
+                  <li key={w}>
+                    {/* కార్టూన్ ఉంటే (public/words/<పదం>.webp) పైన బొమ్మ; లేకపోతే పదం మాత్రమే */}
+                    <img
+                      src={wordPicture(w)} alt="" width={64} height={64} loading="lazy"
+                      onError={(e) => {
+                        // కార్టూన్ లేకపోతే పాత వాచకం బొమ్మ (అరటి …), అదీ లేకపోతే తీసేస్తాం
+                        const v = vachakamPicture(w);
+                        const im = e.currentTarget;
+                        if (v && !im.dataset.v) { im.dataset.v = "1"; im.src = v.thumb; } else im.remove();
+                      }}
+                    />
+                    {w}
+                  </li>
+                ))}
+              </ul>
             </>
           ) : undefined,
         },
@@ -150,7 +185,9 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
               more: <><p className="rb-lesson__verse">{poem.content}</p><p>— మిరియాల వెంకటరత్నం</p></>,
             }
           : { id: "poem", n: 10, label: "పద్యం", href: "/poems", mala: "పద్యాలమాల", short: <>{poemsLoading ? "లోడ్ అవుతోంది…" : "పద్యాలమాలలో చదవండి"}</> },
-      ].map((r, i) => ({ ...r, n: i + 1 }))
+      ]
+        .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
+        .map((r, i) => ({ ...r, n: i + 1 }))
     : [];
   const doneCount = rows.filter((r) => done.includes(r.id)).length;
 

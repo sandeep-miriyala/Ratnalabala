@@ -2286,3 +2286,8 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-lesson-words { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .rb-lesson-words li { padding: 6px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 1.15rem; font-weight: 800; color: var(--primary); }
 .rb-lesson__bad { color: var(--error); font-weight: 700; }
+/* పాఠం: పాత వాచకం బొమ్మ, పదాల కార్టూన్లు */
+.rb-lesson__thumb { width: 36px; height: 48px; object-fit: cover; border-radius: 6px; vertical-align: middle; margin-inline-end: 6px; border: 1px solid var(--border); }
+.rb-lesson__pic { display: block; width: min(220px, 60%); height: auto; margin: 6px 0; border-radius: 12px; border: 1px solid var(--border); }
+.rb-lesson-words li { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.rb-lesson-words li img { width: 64px; height: 64px; object-fit: contain; }
