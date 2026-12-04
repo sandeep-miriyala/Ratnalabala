@@ -157,20 +157,20 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
           ? [{
               id: "gita", n: 5, label: "గీత", href: "/geeta", mala: "గీతామాల",
               short: <>{L.gita.ref}</>,
-              more: <><p className="rb-lesson__verse">{L.gita.sloka}</p>{L.gita.meaning && <p>భావం: {L.gita.meaning}</p>}</>,
+              more: <>{L.gita.speaker && <p><b>{L.gita.speaker}</b></p>}<p className="rb-lesson__verse">{L.gita.sloka}</p>{L.gita.meaning && <p>భావం: {L.gita.meaning}</p>}</>,
             }]
           : []),
         {
           id: "sandhi", n: 6, label: "సంధి", href: "/sandhi", mala: "సంధి మాల",
           short: <>{L.sandhi.before} = <b>{L.sandhi.after}</b> ({L.sandhi.name})</>,
-          more: <p>{L.sandhi.category}: {L.sandhi.rule}</p>,
+          more: <>{L.sandhi.meaning && <p>అర్థం: {L.sandhi.after} = {L.sandhi.meaning}</p>}<p>{L.sandhi.category}: {L.sandhi.rule}</p></>,
         },
         {
           id: "samasa", n: 7, label: "సమాసం", href: "/samasa", mala: "సమాస మాల",
           short: <><b>{L.samasa.samasa}</b> — {L.samasa.vigraha}</>,
           more: <p><b>{L.samasa.name}</b>{L.samasa.definition ? `: ${L.samasa.definition}` : ""}</p>,
         },
-        ...(L.sameta ? [{ id: "sameta", n: 8, label: "సామెత", href: "/sametalu", mala: "సామెతల మాల", short: <b>{L.sameta}</b> }] : []),
+        ...(L.sameta ? [{ id: "sameta", n: 8, label: "సామెత", href: "/sametalu", mala: "సామెతల మాల", short: <b>{L.sameta.text}</b>, more: <p>అర్థం: {L.sameta.meaning}</p> }] : []),
         ...(L.story
           ? [{
               id: "story", n: 9, label: "కథ", href: "/kathamala", mala: "కథామాల",
@@ -197,9 +197,11 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
     panchangLines: [
       `శ్రీ ${p.samvatsara} నామ సంవత్సరం · ${p.masa} మాసం · ${p.paksha}`,
       `తిథి: ${p.tithi} ${p.tithiEnd} · నక్షత్రం: ${p.nak}`,
-      `సూర్యోదయం ${p.sunrise} · సూర్యాస్తమయం ${p.sunset} · రాహుకాలం ${p.rahuKaal}`,
+      `సూర్యోదయం ${p.sunrise} · సూర్యాస్తమయం ${p.sunset}`,
+      `రాహుకాలం ${p.rahuKaal.replace(/(^|[\s–-])ఉ(?=\s)/g, "$1ఉదయం").replace(/(^|[\s–-])మ(?=\s)/g, "$1మధ్యాహ్నం").replace(/(^|[\s–-])సా(?=\s)/g, "$1సాయంత్రం")}`,
     ],
     festival,
+    city,
     learning: l,
     poem: poem ? { title: poem.title, text: poem.content } : undefined,
     site: SITE,

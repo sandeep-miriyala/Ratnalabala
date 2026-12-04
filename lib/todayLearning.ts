@@ -9,7 +9,7 @@
 // గీత / సామెత రాకపోతే ఆ భాగం దాటవేస్తాం — మిగతావి ఎప్పుడూ వస్తాయి (అన్నీ ఈ పరికరంలోనే).
 // ─────────────────────────────────────────────────────────────────────────────
 import { pickForDay, LESSON_START_DAY } from "@/lib/today";
-import { SAMETALU_FILE_MAP } from "@/app/types/sametalu";
+import { SAMETALU, SANDHI_MEANINGS, type Sameta } from "@/lib/learningExtras";
 import { LETTER_WORDS, AKSHARA_PICTURES, teluguDigits, teluguNumberWord } from "@/lib/letterWords";
 
 export type Learning = {
@@ -22,13 +22,15 @@ export type Learning = {
   word: string;
   /** ఇలాంటి పదాలు — అదే అక్షరంతో, కనీసం 5 (అక్క, అన్న, అరటి …) */
   related: string[];
-  sandhi: { name: string; before: string; after: string; category: string; rule: string };
+  sandhi: { name: string; before: string; after: string; category: string; rule: string; meaning?: string };
   samasa: { name: string; samasa: string; vigraha: string; definition?: string };
   /** పదంలోని అక్షరాలు (హ · ల) */
   wordParts: string[];
   story?: { title: string; text: string; moral?: string };
-  sameta?: string;
-  gita?: { ref: string; sloka: string; meaning?: string };
+  /** సామెత + అర్థం (lib/learningExtras.ts) */
+  sameta?: Sameta;
+  /** speaker: "ధృతరాష్ట్ర ఉవాచ" లాంటిది వేరుగా */
+  gita?: { ref: string; sloka: string; speaker?: string; meaning?: string };
 };
 
 type Story = { title: string; story_text: string[]; moral?: string };
@@ -103,23 +105,16 @@ export async function loadLearning(day: number): Promise<Learning> {
     word,
     related,
     wordParts: graphemes(word),
-    sandhi: pickForDay(sandhis, day)!,
+    sandhi: (() => {
+      const x = pickForDay(sandhis, day)!;
+      return { ...x, meaning: SANDHI_MEANINGS[x.after] };
+    })(),
     samasa: pickForDay(samasas, day)!,
     story: st ? { title: st.title, text: st.story_text.join(" "), moral: st.moral } : undefined,
   };
 
-  // సామెత: రోజుకొక అక్షరం file, ఆ file లో వరుసగా — ఒక్క file మాత్రమే
-  const files = Object.values(SAMETALU_FILE_MAP as Record<string, string>);
-  const file = pickForDay(files, day);
-  const sametaP = file
-    ? fetch(`/ssmetalamala/${file}.json`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((j: { sametalu?: { text?: string }[] } | null) => {
-          const list = (j?.sametalu ?? []).map((s) => (s.text ?? "").trim()).filter((t) => t.length > 6 && t.includes(" "));
-          return pickForDay(list, LESSON_START_DAY + Math.floor((day - LESSON_START_DAY) / files.length));
-        })
-        .catch(() => undefined)
-    : Promise.resolve(undefined);
+  // సామెత: అర్థంతో, వరుసగా (ఈ పరికరంలోనే)
+  out.sameta = pickForDay(SAMETALU, day);
 
   // గీత: ఆ అధ్యాయం మాత్రమే తెస్తాం
   const ref = gitaRef(day);
@@ -128,12 +123,16 @@ export async function loadLearning(day: number): Promise<Learning> {
     .then((j: { verses?: { verse: number; sloka: string; meaning?: string }[] } | { verses?: { verse: number; sloka: string; meaning?: string }[] }[] | null) => {
       const ch = Array.isArray(j) ? j[0] : j;
       const v = ch?.verses?.find((x) => Number(x.verse) === ref.verse);
-      return v ? { ref: `భగవద్గీత ${ref.chapter}.${ref.verse}`, sloka: stripRef(v.sloka), meaning: v.meaning ? stripRef(v.meaning) : undefined } : undefined;
+      if (!v) return undefined;
+      // "ధృతరాష్ట్ర ఉవాచ ।" వేరే line; చివర "॥ 1 ॥" శ్లోక సంఖ్య తీసేస్తాం (ref లో ఉంది)
+      let sloka = stripRef(v.sloka).replace(/\s*॥\s*[\d౦-౯.]+\s*॥\s*$/, " ॥").trim();
+      const m = sloka.match(/^(\S+\s+ఉవాచ)\s*[।|]?\s*/);
+      const speaker = m ? m[1] : undefined;
+      if (m) sloka = sloka.slice(m[0].length).trim();
+      return { ref: `భగవద్గీత ${ref.chapter}.${ref.verse}`, sloka, speaker, meaning: v.meaning ? stripRef(v.meaning) : undefined };
     })
     .catch(() => undefined);
 
-  const [sameta, gita] = await Promise.all([sametaP, gitaP]);
-  out.sameta = sameta;
-  out.gita = gita;
+  out.gita = await gitaP;
   return out;
 }
