@@ -2184,3 +2184,14 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-mala-tile__intro { color: var(--muted-text); font-size: .95rem; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { .rb-mala-tile { transition: none; } .rb-mala-tile:hover { transform: none; } }
 @media (max-width: 599.98px) { .rb-ask-hello h1 { font-size: 1.55rem; overflow-wrap: normal; word-break: keep-all; } }
+/* "ఈ రోజు తెలుగు నేర్చుకుందాం" — అక్షరం, గుణింతం, సంధి / సమాసం పలకలు */
+.rb-today-card.is-wide { grid-column: span 2; }
+@media (max-width: 699.98px) { .rb-today-card.is-wide { grid-column: auto; } }
+.rb-today__wait { grid-column: 1 / -1; margin: 0; padding: 24px; color: var(--muted-text); text-align: center; }
+.rb-today-card__letter { margin: 0; font-size: 3rem; font-weight: 800; line-height: 1.2; color: var(--primary); }
+.rb-today-card__letter span { font-size: 1rem; font-weight: 700; color: var(--muted-text); vertical-align: middle; }
+.rb-today-card__eq { margin: 0; font-size: 1.3rem; line-height: 1.6; color: var(--foreground); }
+.rb-today-card__eq strong { color: var(--primary); }
+.rb-today-gun { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 480px) { .rb-today-gun { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.rb-today-gun li { display: grid; place-items: center; min-height: 48px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-size: 1.4rem; font-weight: 800; color: var(--foreground); }

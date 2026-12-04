@@ -1,0 +1,105 @@
+"use client";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// "ఈ రోజు తెలుగు నేర్చుకుందాం": ప్రతి మాల నుంచి రోజుకొకటి, వరుసగా (random కాదు).
+//   అక్షరమాల · గుణింతం · పదం · సామెత · సంధి · సమాసం · గీత శ్లోకం · కథ · పద్యం · పంచాంగం
+// ఒకే రోజు సంఖ్య (lib/today.ts dayNumber) → అందరికీ అదే; జాబితా అయిపోయాకే మళ్ళీ మొదటిది.
+// Data: data/bhashaMala (అక్షరాలు, గుణింతం, పదాలు, సంధి, సమాసం), public/ssmetalamala (సామెతలు),
+// data/kids_stories_te.json (కథలు), /api/gita (గీత — Python API), పద్యాలు props నుంచి.
+// గీత / సామెత రాకపోతే ఆ భాగం దాటవేస్తాం — మిగతావి ఎప్పుడూ వస్తాయి (అన్నీ ఈ పరికరంలోనే).
+// ─────────────────────────────────────────────────────────────────────────────
+import { pickForDay } from "@/lib/today";
+import { SAMETALU_FILE_MAP } from "@/app/types/sametalu";
+
+export type Learning = {
+  letter: { letter: string; kind: "అచ్చు" | "హల్లు"; word?: string };
+  guninta: { base: string; forms: string[] };
+  word: string;
+  sandhi: { name: string; before: string; after: string; category: string };
+  samasa: { name: string; samasa: string; vigraha: string };
+  story?: { title: string; text: string; moral?: string };
+  sameta?: string;
+  gita?: { ref: string; sloka: string; meaning?: string };
+};
+
+type Story = { title: string; story_text: string[]; moral?: string };
+
+/** గీత: 18 అధ్యాయాల శ్లోకాల సంఖ్య (మొత్తం 700) — రోజుకొక శ్లోకం, 1.1 నుంచి 18.78 వరకు వరుసగా */
+const GITA_VERSES = [47, 72, 43, 42, 29, 47, 30, 28, 34, 42, 55, 20, 35, 27, 20, 24, 28, 78];
+function gitaRef(day: number): { chapter: number; verse: number } {
+  let n = ((day % 700) + 700) % 700;
+  for (let c = 0; c < GITA_VERSES.length; c++) {
+    if (n < GITA_VERSES[c]) return { chapter: c + 1, verse: n + 1 };
+    n -= GITA_VERSES[c];
+  }
+  return { chapter: 1, verse: 1 };
+}
+
+const stripRef = (s: string) => s.replace(/^\s*BG\s*\d+[.:]\d+\s*[-:.]?\s*/i, "").trim();
+
+/** ఈ రోజు నేర్చుకోవలసినవి — ఒక్కసారే లెక్కిస్తాం (గీత, సామెత network నుంచి) */
+export async function loadLearning(day: number): Promise<Learning> {
+  const [bm, storiesMod] = await Promise.all([import("@/data/bhashaMala"), import("@/data/kids_stories_te.json")]);
+  const words = [...bm.TWO_LETTER, ...bm.THREE_FOUR_LETTER];
+
+  // అక్షరం: 16 అచ్చులు + 34 హల్లులు, వరుసగా; ఆ అక్షరంతో మొదలయ్యే ఒక పదం
+  const letters = [
+    ...bm.GUNINTA_SWARALU.map((l) => ({ letter: l, kind: "అచ్చు" as const })),
+    ...bm.GUNINTA_VYANJANALU.map((l) => ({ letter: l, kind: "హల్లు" as const })),
+  ];
+  const lt = pickForDay(letters, day)!;
+  const ltWord = words.find((w) => w.startsWith(lt.letter) && w !== lt.letter);
+
+  // గుణింతం: హల్లు వరుసగా (అక్షరం కంటే వేరే వేగంతో, రెండూ ఒకేసారి ఒకే హల్లు రాకుండా)
+  const base = pickForDay(bm.GUNINTA_VYANJANALU, day, 7)!;
+  const forms = bm.GUNINTA_MARKS.map((m) => base + m);
+
+  // సంధి, సమాసం: అన్ని ఉదాహరణలు ఒకే వరుసలో
+  const sandhis = bm.SANDHI_RULES.flatMap((r) => r.examples.map((e) => ({ name: r.name, category: r.category, before: e.before, after: e.after })));
+  type SamasaRule = { name: string; subtypes?: { name: string; example: string; vigraha: string }[]; examples?: { samasa: string; vigraha: string }[] };
+  const samasas = (bm.SAMASA_RULES as SamasaRule[]).flatMap((r) => [
+    ...(r.subtypes ?? []).map((s) => ({ name: s.name, samasa: s.example, vigraha: s.vigraha })),
+    ...(r.examples ?? []).map((e) => ({ name: r.name, samasa: e.samasa, vigraha: e.vigraha })),
+  ]);
+
+  const stories = ((storiesMod.default as { stories?: Story[] }).stories ?? []) as Story[];
+  const st = pickForDay(stories, day);
+
+  const out: Learning = {
+    letter: { ...lt, word: ltWord },
+    guninta: { base, forms },
+    word: pickForDay(words, day, 3)!,
+    sandhi: pickForDay(sandhis, day)!,
+    samasa: pickForDay(samasas, day)!,
+    story: st ? { title: st.title, text: st.story_text.join(" "), moral: st.moral } : undefined,
+  };
+
+  // సామెత: రోజుకొక అక్షరం file, ఆ file లో వరుసగా — ఒక్క file మాత్రమే
+  const files = Object.values(SAMETALU_FILE_MAP as Record<string, string>);
+  const file = pickForDay(files, day);
+  const sametaP = file
+    ? fetch(`/ssmetalamala/${file}.json`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { sametalu?: { text?: string }[] } | null) => {
+          const list = (j?.sametalu ?? []).map((s) => (s.text ?? "").trim()).filter((t) => t.length > 6 && t.includes(" "));
+          return pickForDay(list, Math.floor(day / files.length));
+        })
+        .catch(() => undefined)
+    : Promise.resolve(undefined);
+
+  // గీత: ఆ అధ్యాయం మాత్రమే తెస్తాం
+  const ref = gitaRef(day);
+  const gitaP = fetch(`/api/gita?chapter=${ref.chapter}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j: { verses?: { verse: number; sloka: string; meaning?: string }[] } | { verses?: { verse: number; sloka: string; meaning?: string }[] }[] | null) => {
+      const ch = Array.isArray(j) ? j[0] : j;
+      const v = ch?.verses?.find((x) => Number(x.verse) === ref.verse);
+      return v ? { ref: `భగవద్గీత ${ref.chapter}.${ref.verse}`, sloka: stripRef(v.sloka), meaning: v.meaning ? stripRef(v.meaning) : undefined } : undefined;
+    })
+    .catch(() => undefined);
+
+  const [sameta, gita] = await Promise.all([sametaP, gitaP]);
+  out.sameta = sameta;
+  out.gita = gita;
+  return out;
+}
