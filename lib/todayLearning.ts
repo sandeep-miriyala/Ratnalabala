@@ -125,7 +125,7 @@ export async function loadLearning(day: number): Promise<Learning> {
       const v = ch?.verses?.find((x) => Number(x.verse) === ref.verse);
       if (!v) return undefined;
       // "ధృతరాష్ట్ర ఉవాచ ।" వేరే line; చివర "॥ 1 ॥" శ్లోక సంఖ్య తీసేస్తాం (ref లో ఉంది)
-      let sloka = stripRef(v.sloka).replace(/\s*॥\s*[\d౦-౯.]+\s*॥\s*$/, " ॥").trim();
+      let sloka = stripRef(v.sloka).replace(/\s*(?:॥|\|\|)\s*[\d౦-౯.]+\s*(?:॥|\|\|)\s*$/, " ॥").replace(/\|\|/g, "॥").replace(/\s\|\s/g, " । ").trim();
       const m = sloka.match(/^(\S+\s+ఉవాచ)\s*[।|]?\s*/);
       const speaker = m ? m[1] : undefined;
       if (m) sloka = sloka.slice(m[0].length).trim();

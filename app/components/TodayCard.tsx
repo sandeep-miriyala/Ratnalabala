@@ -16,7 +16,7 @@ import { ShareIcon, DownloadIcon, CheckIcon, ChevronRightIcon } from "@yuktishaa
 import { MONTH_TE } from "@/lib/panchangam/engine";
 import { monthDays, type CalDay } from "@/lib/panchangam/festivals";
 import { savedLocation } from "@/lib/tithulu/tithulu";
-import { dayNumber, pickForDay, drawTodayPoster, sharePoster, downloadBlob, posterFontFor, type TodayPoster } from "@/lib/today";
+import { dayNumber, pickForDay, drawTodayPosters, sharePoster, downloadAll, posterFontFor, type TodayPoster } from "@/lib/today";
 import { loadLearning, type Learning } from "@/lib/todayLearning";
 import { wordPicture, vachakamPicture } from "@/lib/letterWords";
 import { learnSecondsToday, teluguDuration, doneToday, setDoneToday } from "@/lib/learnTime";
@@ -207,21 +207,22 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
     site: SITE,
   });
   const shareText = `ఈ రోజు తెలుగు నేర్చుకుందాం · ${dateLine}\nఅక్షరం, గుణింతం, పదం, సంధి, సమాసం, సామెత, గీత, కథ, పద్యం, పంచాంగం — రత్నాలబాల\nhttps://${SITE}`;
-  const fileName = `telugu-today-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}.png`;
+  const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const fileName = (i: number) => `telugu-today-${stamp}-${i + 1}.png`;
 
   const run = async (kind: "share" | "save") => {
     if (!L) return;
     setBusy(kind);
     setMsg(null);
     try {
-      const blob = await drawTodayPoster(poster(L));
-      if (!blob) throw new Error("canvas");
+      const blobs = await drawTodayPosters(poster(L));
+      if (!blobs.length) throw new Error("canvas");
       if (kind === "save") {
-        downloadBlob(blob, fileName);
-        setMsg("పోస్టర్ డౌన్‌లోడ్ అయింది.");
+        downloadAll(blobs, fileName);
+        setMsg(`${blobs.length} పేజీల పోస్టర్ డౌన్‌లోడ్ అయింది.`);
       } else {
-        const r = await sharePoster(blob, shareText, fileName);
-        setMsg(r === "shared" ? "పంపారు. ధన్యవాదాలు!" : r === "downloaded" ? "పోస్టర్ డౌన్‌లోడ్ అయింది. WhatsApp లో దాన్ని జత చేయండి." : null);
+        const r = await sharePoster(blobs, shareText, fileName);
+        setMsg(r === "shared" ? "పంపారు. ధన్యవాదాలు!" : r === "downloaded" ? "పోస్టర్ పేజీలు డౌన్‌లోడ్ అయ్యాయి. WhatsApp లో వాటిని జత చేయండి." : null);
       }
     } catch {
       setMsg("పోస్టర్ తయారు కాలేదు. మళ్ళీ ప్రయత్నించండి.");
