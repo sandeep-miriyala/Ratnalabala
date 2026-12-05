@@ -1,27 +1,27 @@
 {
   "packageId": "app.vercel.ratnalabala.twa",
-  "host": "y",
-  "name": "Ratnalabala Poems",
-  "launcherName": "Ratnalabala",
+  "host": "ratnalabala.vercel.app",
+  "name": "రత్నాలబాల",
+  "launcherName": "రత్నాలబాల",
   "display": "standalone",
-  "themeColor": "#6A1B9A",
-  "themeColorDark": "#000000",
-  "navigationColor": "#000000",
+  "themeColor": "#1A3D2B",
+  "themeColorDark": "#1A3D2B",
+  "navigationColor": "#1A3D2B",
   "navigationColorDark": "#000000",
-  "navigationDividerColor": "#000000",
+  "navigationDividerColor": "#1A3D2B",
   "navigationDividerColorDark": "#000000",
-  "backgroundColor": "#F3E5F5",
+  "backgroundColor": "#FDFAF5",
   "enableNotifications": true,
   "startUrl": "/",
-  "iconUrl": "https://ratnalabala.vercel.app/icons/book.png",
-  "maskableIconUrl": "https://ratnalabala.vercel.app/icons/book.png",
+  "iconUrl": "https://ratnalabala.vercel.app/icons/icon-512.png",
+  "maskableIconUrl": "https://ratnalabala.vercel.app/icons/maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
-    "path": "C:\\Users\\vanis\\Github\\RatnalabalaVercel-main\\android.keystore",
+    "path": "./android.keystore",
     "alias": "android"
   },
-  "appVersionName": "1",
-  "appVersionCode": 1,
+  "appVersionName": "2",
+  "appVersionCode": 2,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://ratnalabala.vercel.app/manifest.json",
@@ -35,13 +35,19 @@
   "isMetaQuest": false,
   "fullScopeUrl": "https://ratnalabala.vercel.app/",
   "minSdkVersion": 21,
-  "orientation": "portrait-primary",
-  "fingerprints": [],
+  "orientation": "default",
+  "fingerprints": [
+    {
+      "name": "release",
+      "value": "9B:57:C0:9F:6D:B2:92:00:F8:51:41:13:32:89:43:BF:35:02:AC:1B:AA:BF:E1:EE:8D:70:29:02:3C:AD:E8:DF"
+    }
+  ],
   "additionalTrustedOrigins": [],
   "retainedBundles": [],
   "protocolHandlers": [],
   "fileHandlers": [],
   "launchHandlerClientMode": "",
   "displayOverride": [],
-  "appVersion": "1"
+  "appVersion": "2",
+  "monochromeIconUrl": "https://ratnalabala.vercel.app/icons/monochrome-512.png"
 }

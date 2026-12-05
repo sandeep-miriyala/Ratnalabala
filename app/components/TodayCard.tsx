@@ -16,7 +16,7 @@ import { ShareIcon, DownloadIcon, CheckIcon, ChevronRightIcon } from "@yuktishaa
 import { MONTH_TE } from "@/lib/panchangam/engine";
 import { monthDays, type CalDay } from "@/lib/panchangam/festivals";
 import { savedLocation } from "@/lib/tithulu/tithulu";
-import { dayNumber, pickForDay, drawTodayPosters, sharePoster, downloadAll, posterFontFor, type TodayPoster } from "@/lib/today";
+import { dayNumber, pickForDay, drawTodayPosters, sharePoster, downloadAll, posterFontFor, lessonStartDay, setLessonStartDay, type TodayPoster } from "@/lib/today";
 import { loadLearning, type Learning } from "@/lib/todayLearning";
 import { wordPicture, vachakamPicture } from "@/lib/letterWords";
 import { learnSecondsToday, teluguDuration, doneToday, setDoneToday } from "@/lib/learnTime";
@@ -46,6 +46,8 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
   const [done, setDone] = useState<string[]>([]);
   const [busy, setBusy] = useState<"share" | "save" | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  /** ఈ పరికరంలో పాఠం ౧ రోజు (మొదటిసారి తెరిచిన రోజు, లేదా పాఠకుడు ఎంచుకున్నది) */
+  const [start, setStart] = useState<number | null>(null);
 
   useEffect(() => {
     const d = new Date();
@@ -54,13 +56,14 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
     if (loc?.city) setCity(loc.city);
     setToday(monthDays(d.getFullYear(), d.getMonth(), loc?.lat, loc?.lng)[d.getDate() - 1] ?? null);
     setDone(doneToday());
+    setStart(lessonStartDay());
   }, []);
 
   const day = now ? dayNumber(now) : 0;
   const learning = useQuery({
-    queryKey: ["today-learning", day],
+    queryKey: ["today-learning", day, start],
     queryFn: () => loadLearning(day),
-    enabled: !!now,
+    enabled: !!now && start !== null,
     staleTime: Infinity,
   });
   // ఈ రోజు నేర్చుకున్న సమయం: ప్రతి 30 సెకన్లకు తాజా
@@ -70,9 +73,10 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
     enabled: !!now,
     refetchInterval: 30_000,
   });
-  const poem = useMemo(() => (now ? pickForDay(poems, day) : undefined), [poems, day, now]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- start మారితే పద్యం కూడా మారాలి
+  const poem = useMemo(() => (now ? pickForDay(poems, day) : undefined), [poems, day, now, start]);
 
-  if (!now || !today) return null;
+  if (!now || !today || start === null) return null;
   const p = today.p;
   const weekday = p.vara;
   const dateLine = `${now.getDate()} ${MONTH_TE[now.getMonth()]} ${now.getFullYear()}, ${weekday}`;
@@ -80,14 +84,34 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
   const font = posterFontFor(day);
   const L = learning.data;
 
+  // పాఠం ప్రణాళిక: ఈ రోజు ఎన్నో పాఠం, ఏ రోజు నుంచి
+  const lessonNo = day - start + 1;
+  const sd = new Date(start * 86_400_000);
+  const sY = sd.getUTCFullYear();
+  const sM = sd.getUTCMonth();
+  const sD = sd.getUTCDate();
+  const startLabel = `${sD} ${MONTH_TE[sM]} ${sY}`;
+  const changeStart = (d: number) => {
+    setStart(setLessonStartDay(d));
+    setMsg(null);
+  };
+  /** తెలుగు తేదీ ఎంపిక (తేదీ · నెల · సంవత్సరం): నెలలో లేని తేదీ, ఈ రోజు తర్వాతి తేదీ రాకుండా సర్దుతాం */
+  const pickDate = (y: number, m: number, d: number) => {
+    const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    changeStart(Math.floor(Date.UTC(y, m, Math.min(d, last)) / 86_400_000));
+  };
+  const thisYear = now.getFullYear();
+  const YEARS = [thisYear - 2, thisYear - 1, thisYear];
+  const daysIn = new Date(Date.UTC(sY, sM + 1, 0)).getUTCDate();
+
   const toggle = (id: string) => {
     const next = done.includes(id) ? done.filter((x) => x !== id) : [...done, id];
     setDone(next);
     setDoneToday(next);
   };
 
-  // వరుస (పోస్టర్‌లోనూ ఇదే): అక్షరం → అంకె → గుణింతం → పదం → సామెత → కథ → పద్యం → గీత → సంధి → సమాసం → పంచాంగం
-  const ORDER = ["letter", "number", "guninta", "word", "sameta", "story", "poem", "gita", "sandhi", "samasa", "panchang"];
+  // వరుస (పోస్టర్‌లోనూ ఇదే): అక్షరం → అంకె → గుణింతం → పదం → సామెత → కథ → పద్యం → గీత → సంధి → సమాసం → పంచాంగం → తిథి → నక్షత్రం → వారం → సంవత్సరం → మాసం → ఋతువు → ఆయనం
+  const ORDER = ["letter", "number", "guninta", "word", "sameta", "story", "poem", "gita", "sandhi", "samasa", "panchang", "tithi", "nakshatra", "vara", "samvatsara", "masa", "ritu", "ayana"];
   const rows: Row[] = L
     ? [
         {
@@ -145,7 +169,7 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
         },
         {
           id: "panchang", n: 4, label: "పంచాంగం", href: "/panchangam", mala: "పూర్తి పంచాంగం",
-          short: <><b>{p.pakshaFull} {p.tithi}</b> · {p.nak} నక్షత్రం{festival ? <> · <b className="rb-lesson__fest">{festival}</b></> : null}</>,
+          short: <>సూర్యోదయం <b>{p.sunrise}</b> · సూర్యాస్తమయం <b>{p.sunset}</b>{festival ? <> · <b className="rb-lesson__fest">{festival}</b></> : null}</>,
           more: (
             <p>
               {p.tithiEnd} · శ్రీ {p.samvatsara} · {p.masa} మాసం · సూర్యోదయం {p.sunrise} · సూర్యాస్తమయం {p.sunset} ·{" "}
@@ -153,6 +177,16 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
             </p>
           ),
         },
+        // పంచాంగం భాగాలు ఒక్కొక్కటిగా (పోస్టర్ 12–18 లాగే)
+        ...([
+          ["tithi", "తిథి", <><b>{p.tithi}</b> · {p.paksha} · {p.tithiEnd}</>],
+          ["nakshatra", "నక్షత్రం", <><b>{p.nak}</b> · {p.nakEnd}</>],
+          ["vara", "వారం", <><b>{p.vara}</b></>],
+          ["samvatsara", "సంవత్సరం", <><b>శ్రీ {p.samvatsara}</b> నామ సంవత్సరం</>],
+          ["masa", "మాసం", <><b>{p.masa}</b> మాసం</>],
+          ["ritu", "ఋతువు", <><b>{p.ritu}</b> ఋతువు</>],
+          ["ayana", "ఆయనం", <><b>{p.ayana}</b> · సూర్యుడు {p.ayana.startsWith("ఉత్తర") ? "ఉత్తరం" : "దక్షిణం"} వైపు</>],
+        ] as const).map(([id, label, short]) => ({ id, n: 0, label, href: "/panchangam", mala: "పూర్తి పంచాంగం", short })),
         ...(L.gita
           ? [{
               id: "gita", n: 5, label: "గీత", href: "/geeta", mala: "గీతామాల",
@@ -195,11 +229,10 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
     font,
     dateLine,
     panchangLines: [
-      `శ్రీ ${p.samvatsara} నామ సంవత్సరం · ${p.masa} మాసం · ${p.paksha}`,
-      `తిథి: ${p.tithi} ${p.tithiEnd} · నక్షత్రం: ${p.nak}`,
       `సూర్యోదయం ${p.sunrise} · సూర్యాస్తమయం ${p.sunset}`,
       `రాహుకాలం ${p.rahuKaal.replace(/(^|[\s–-])ఉ(?=\s)/g, "$1ఉదయం").replace(/(^|[\s–-])మ(?=\s)/g, "$1మధ్యాహ్నం").replace(/(^|[\s–-])సా(?=\s)/g, "$1సాయంత్రం")}`,
     ],
+    day: { tithi: p.tithi, tithiEnd: p.tithiEnd, paksha: p.paksha, nak: p.nak, nakEnd: p.nakEnd, vara: p.vara, samvatsara: p.samvatsara, ayana: p.ayana, masa: p.masa, ritu: p.ritu },
     festival,
     city,
     learning: l,
@@ -242,6 +275,46 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
             <li>⏱ పాఠం సుమారు {LESSON_MINUTES} నిమిషాలు</li>
             <li>📖 ఈ రోజు మీరు నేర్చుకున్నది: <b>{teluguDuration(seconds.data ?? 0)}</b></li>
           </ul>
+          {/* పాఠం ప్రణాళిక: డిఫాల్ట్‌గా మొదటిసారి తెరిచిన రోజు నుంచి; పాఠకుడు మార్చుకోవచ్చు */}
+          <details className="rb-lesson__plan">
+            <summary>
+              📘 <b>పాఠం {lessonNo}</b> · {lessonNo === 1 ? "ఈ రోజే మొదలు" : `${startLabel} నుంచి`} <span className="rb-lesson__plan-edit">మార్చండి</span>
+            </summary>
+            <div className="rb-lesson__plan-body">
+              <p>రోజుకొక పాఠం, అక్షరం &ldquo;అ&rdquo; నుంచి వరుసగా. మీకు నచ్చిన రోజు నుంచి మొదలుపెట్టవచ్చు. (ఈ పరికరంలోనే గుర్తుంటుంది)</p>
+              <button type="button" className="rb-today-btn" onClick={() => changeStart(day)} disabled={lessonNo === 1}>
+                🔄 ఈ రోజు నుంచి మళ్ళీ మొదలు (పాఠం 1 = అ)
+              </button>
+              <fieldset className="rb-lesson__plan-date">
+                <legend>లేదా పాఠం 1 ఏ రోజు నుంచో ఎంచుకోండి:</legend>
+                <label>
+                  తేదీ
+                  <select value={sD} onChange={(e) => pickDate(sY, sM, Number(e.target.value))}>
+                    {Array.from({ length: daysIn }, (_, i) => i + 1).map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  నెల
+                  <select value={sM} onChange={(e) => pickDate(sY, Number(e.target.value), sD)}>
+                    {MONTH_TE.map((name, i) => (
+                      <option key={name} value={i}>{name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  సంవత్సరం
+                  <select value={sY} onChange={(e) => pickDate(Number(e.target.value), sM, sD)}>
+                    {YEARS.map((y) => (
+                      <option key={y} value={y}>{y}</option>
+                    ))}
+                  </select>
+                </label>
+              </fieldset>
+              <p className="rb-lesson__plan-now">ఈ రోజు మీ పాఠం: <b>{lessonNo}</b></p>
+            </div>
+          </details>
           {rows.length > 0 && (
             <div className="rb-lesson__progress">
               <span>{rows.length} లో <b>{doneCount}</b> పూర్తి</span>

@@ -8,7 +8,7 @@
 // data/kids_stories_te.json (కథలు), /api/gita (గీత — Python API), పద్యాలు props నుంచి.
 // గీత / సామెత రాకపోతే ఆ భాగం దాటవేస్తాం — మిగతావి ఎప్పుడూ వస్తాయి (అన్నీ ఈ పరికరంలోనే).
 // ─────────────────────────────────────────────────────────────────────────────
-import { pickForDay, LESSON_START_DAY } from "@/lib/today";
+import { pickForDay, lessonStartDay } from "@/lib/today";
 import { SAMETALU, SANDHI_MEANINGS, type Sameta } from "@/lib/learningExtras";
 import { LETTER_WORDS, AKSHARA_PICTURES, teluguDigits, teluguNumberWord } from "@/lib/letterWords";
 
@@ -38,7 +38,7 @@ type Story = { title: string; story_text: string[]; moral?: string };
 /** గీత: 18 అధ్యాయాల శ్లోకాల సంఖ్య (మొత్తం 700) — రోజుకొక శ్లోకం, 1.1 నుంచి 18.78 వరకు వరుసగా */
 const GITA_VERSES = [47, 72, 43, 42, 29, 47, 30, 28, 34, 42, 55, 20, 35, 27, 20, 24, 28, 78];
 function gitaRef(day: number): { chapter: number; verse: number } {
-  let n = (((day - LESSON_START_DAY) % 700) + 700) % 700;
+  let n = (((day - lessonStartDay()) % 700) + 700) % 700;
   for (let c = 0; c < GITA_VERSES.length; c++) {
     if (n < GITA_VERSES[c]) return { chapter: c + 1, verse: n + 1 };
     n -= GITA_VERSES[c];
@@ -99,7 +99,7 @@ export async function loadLearning(day: number): Promise<Learning> {
     },
     guninta: { base, forms },
     number: (() => {
-      const n = ((((day - LESSON_START_DAY) % 100) + 100) % 100) + 1;
+      const n = ((((day - lessonStartDay()) % 100) + 100) % 100) + 1;
       return { n, te: teluguDigits(n), word: teluguNumberWord(n) };
     })(),
     word,

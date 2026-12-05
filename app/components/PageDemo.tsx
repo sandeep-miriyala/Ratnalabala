@@ -120,11 +120,17 @@ export default function PageDemo({ pathname }: { pathname: string | null }) {
         <span className="rb-demo__thumb" aria-hidden="true">
           {entry.poster && <img src={entry.poster} alt="" width={56} height={106} loading="lazy" decoding="async" />}
           <span className="rb-demo__play">{open ? "✕" : "▶"}</span>
+          {!open && <span className="rb-demo__time">0:15</span>}
         </span>
         <span className="rb-demo__text">
           <strong>{open ? "వీడియో మూసేయండి" : "ఈ పేజీ ఎలా వాడాలి? చూసి నేర్చుకోండి"}</strong>
           {!open && <small>15 సెకన్ల చిన్న వీడియో · తెలుగు మాటతో 🔊</small>}
         </span>
+        {!open && (
+          <span className="rb-demo__go" aria-hidden="true">
+            ▶ వీడియో చూడండి
+          </span>
+        )}
       </summary>
       {open && <DemoPlayer entry={entry} />}
     </details>

@@ -2293,7 +2293,7 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-lesson-words li img { width: 64px; height: 64px; object-fit: contain; }
 
 /* "▶ చూసి నేర్చుకోండి": పేజీ demo వీడియో (app/components/PageDemo.tsx) */
-.rb-demo { max-width: 1100px; margin: 8px auto 0; padding: 0 16px; }
+.rb-demo { max-width: 1100px; margin: 14px auto 4px; padding: 0 16px; text-align: center; } /* పేజీ శీర్షికతో పాటు మధ్యలో */
 /* ▶ చూసి నేర్చుకోండి: పసుపు అంచుతో కార్డు, పెద్ద ▶ (మొదట ఒకట్రెండుసార్లు మెల్లగా మెరుస్తుంది) */
 .rb-demo summary { list-style: none; cursor: pointer; }
 .rb-demo summary::-webkit-details-marker { display: none; }
@@ -2304,13 +2304,21 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-demo__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: .55; }
 .rb-demo__play { position: relative; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-light); color: var(--on-accent, #1c2433); font-size: 1rem; font-weight: 700; padding-left: 2px; animation: rb-demo-pulse 1.6s ease-out 1s 3; }
 .rb-demo[open] .rb-demo__play { padding-left: 0; animation: none; }
-.rb-demo__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rb-demo__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: start; }
 .rb-demo__text strong { color: var(--primary); font-size: 1.05rem; line-height: 1.35; }
 .rb-demo__text small { color: var(--muted-text); font-size: .9rem; line-height: 1.4; }
 .rb-demo[open] .rb-demo__cta { min-height: 48px; padding: 4px 14px 4px 4px; box-shadow: none; }
 .rb-demo[open] .rb-demo__thumb { width: 40px; height: 40px; }
 .rb-demo[open] .rb-demo__thumb img { display: none; }
 .rb-demo[open] .rb-demo__play { width: 30px; height: 30px; }
+.rb-demo__time { position: absolute; right: 3px; bottom: 3px; padding: 0 4px; border-radius: 4px; background: rgba(0, 0, 0, .75); color: #fff; font-size: .7rem; font-weight: 700; line-height: 1.4; }
+.rb-demo__go { flex: none; margin-left: 6px; padding: 10px 18px; border-radius: 999px; background: var(--secondary); color: #fff; font-weight: 700; font-size: 1rem; white-space: nowrap; }
+.rb-demo__cta:hover .rb-demo__go { background: var(--primary); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rb-demo__go { color: #10161f; } }
+:root[data-theme="dark"] .rb-demo__go { color: #10161f; }
+@media (max-width: 600px) { .rb-demo__go { display: none; } .rb-demo__cta { width: 100%; } }
+.rb-demo video, .rb-demo__note, .rb-demo__status { margin-left: auto; margin-right: auto; }
+.rb-demo__note { max-width: 380px; }
 @keyframes rb-demo-pulse { 0% { box-shadow: 0 0 0 0 rgba(224, 161, 0, .7); } 100% { box-shadow: 0 0 0 14px rgba(224, 161, 0, 0); } }
 @media (prefers-reduced-motion: reduce) { .rb-demo__play { animation: none; } .rb-demo__cta { transition: none; } }
 .rb-demo video { display: block; width: 100%; max-width: 380px; margin-top: 10px; border-radius: 14px; border: 1px solid var(--border); background: #000; }
@@ -2324,3 +2332,17 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-video-item video { display: block; width: 100%; max-width: 380px; border-radius: 14px; border: 1px solid var(--border); background: #000; }
 .rb-video-go { margin: 8px 0 0; }
 .rb-video-go a { display: inline-flex; min-height: 44px; align-items: center; }
+
+/* ఈ రోజు పాఠం: ప్రణాళిక (పాఠం N · ఏ రోజు నుంచి · మార్చండి) */
+.rb-lesson__plan { margin: 8px 0 4px; }
+.rb-lesson__plan summary { min-height: 44px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; cursor: pointer; list-style: none; }
+.rb-lesson__plan summary::-webkit-details-marker { display: none; }
+.rb-lesson__plan summary:focus-visible { outline: 3px solid var(--focus-ring, var(--primary)); outline-offset: 2px; border-radius: 6px; }
+.rb-lesson__plan-edit { color: var(--primary); text-decoration: underline; font-weight: 700; }
+.rb-lesson__plan-body { display: grid; gap: 10px; justify-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.rb-lesson__plan-body p { margin: 0; }
+.rb-lesson__plan-date { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0; padding: 0; border: 0; }
+.rb-lesson__plan-date legend { padding: 0; margin-bottom: 6px; }
+.rb-lesson__plan-date label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted-text); }
+.rb-lesson__plan-date select { min-height: 44px; padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: 10px; font: inherit; font-size: 1.05rem; color: var(--foreground); background: var(--background); }
+.rb-lesson__plan-now { font-size: .95rem; }

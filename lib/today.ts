@@ -11,21 +11,61 @@
 // పోస్టర్: 3 నిలువు పేజీలు, ఒక్కొక్కటి 1620×2880 PNG (WhatsApp Status 9:16), బ్రౌజర్‌లోనే (canvas). ఏదీ server కి వెళ్ళదు.
 // ─────────────────────────────────────────────────────────────────────────────
 import { POSTER_FONTS, type PosterFont } from "./posterFonts";
-import { wordPicture, vachakamPicture } from "./letterWords";
+import { wordPicture, vachakamPicture, WORD_EMOJI } from "./letterWords";
+
 
 /** స్థానిక తేదీ ప్రకారం రోజు సంఖ్య (అర్ధరాత్రి మారుతుంది) */
 export function dayNumber(d = new Date()): number {
   return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
 }
 
-/** పాఠాల మొదటి రోజు: 4 డిసెంబర్ 2026 — ఆ రోజు అక్షరమాల "అ", మొదటి పదం, గీత 1.1 …
- *  అక్కడి నుంచి రోజుకొకటి ముందుకు. */
-export const LESSON_START_DAY = dayNumber(new Date(2026, 11, 4));
+/** పాఠం ౧ (అక్షరం "అ", మొదటి పదం, గీత 1.1 …) ఏ రోజు — ఒక్కో పరికరానికి వేరు:
+ *  మొదటిసారి తెరిచిన రోజే పాఠం ౧ (అప్పటి నుంచి రోజుకొకటి ముందుకు). పాఠకుడు ముఖ పేజీలో
+ *  "మళ్ళీ మొదటి నుంచి" లేదా తనకు నచ్చిన తేదీ ఎంచుకోవచ్చు. ఈ పరికరంలోనే (localStorage) ఉంటుంది. */
+const START_KEY = "rb-lesson-start";
+const FALLBACK_START = dayNumber(new Date(2026, 11, 4)); // పేజీ తయారీ (server) సమయంలో మాత్రమే
+let startCache: number | null = null;
+
+/** రోజు సంఖ్య ↔ "2026-12-05" (date input కోసం) */
+export const isoOfDay = (day: number) => new Date(day * 86_400_000).toISOString().slice(0, 10);
+export const dayOfIso = (iso: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86_400_000) : NaN;
+};
+
+export function lessonStartDay(): number {
+  if (startCache !== null) return startCache;
+  if (typeof window === "undefined") return FALLBACK_START;
+  const today = dayNumber();
+  try {
+    const saved = dayOfIso(localStorage.getItem(START_KEY) ?? "");
+    if (Number.isFinite(saved) && saved <= today) return (startCache = saved);
+    localStorage.setItem(START_KEY, isoOfDay(today)); // మొదటిసారి: ఈ రోజే పాఠం ౧
+  } catch {
+    /* storage లేదు: ఈ రోజే పాఠం ౧ */
+  }
+  return (startCache = today);
+}
+
+/** పాఠం ౧ రోజు మార్చడం (ఈ రోజు కంటే తర్వాతి తేదీ అయితే ఈ రోజే) */
+export function setLessonStartDay(day: number): number {
+  const d = Math.min(day, dayNumber());
+  startCache = d;
+  try {
+    localStorage.setItem(START_KEY, isoOfDay(d));
+  } catch {
+    /* ignore */
+  }
+  return d;
+}
+
+/** ఈ రోజు ఎన్నో పాఠం (౧ నుంచి) */
+export const lessonNumber = (day = dayNumber()) => day - lessonStartDay() + 1;
 
 /** జాబితాలో ఈ రోజుది (వరుసగా, పాఠాల మొదటి రోజు నుంచి) */
 export function pickForDay<T>(list: readonly T[], day: number, offset = 0): T | undefined {
   if (!list.length) return undefined;
-  const n = day - LESSON_START_DAY + offset;
+  const n = day - lessonStartDay() + offset;
   return list[((n % list.length) + list.length) % list.length];
 }
 
@@ -45,7 +85,9 @@ export type TodayPoster = {
   /** ఈ పోస్టర్ ఫాంట్ (పై పట్టీలో పేరు కూడా) */
   font: PosterFont;
   dateLine: string;        // 4 డిసెంబర్ 2026, శుక్రవారం
-  panchangLines: string[]; // శ్రీ పరాభవ … / తిథి … / సూర్యోదయం …
+  panchangLines: string[]; // మాసం · పక్షం / సూర్యోదయం … / రాహుకాలం …
+  /** 12 తిథి · 13 నక్షత్రం · 14 వారం · 15 సంవత్సరం · 16 మాసం · 17 ఋతువు · 18 ఆయనం (పేజీ 3 లో చిన్న పెట్టెలు) */
+  day: { tithi: string; tithiEnd: string; paksha: string; nak: string; nakEnd: string; vara: string; samvatsara: string; ayana: string; masa: string; ritu: string };
   festival?: string;
   /** పంచాంగం ఏ ఊరికి (సూర్యోదయం, రాహుకాలం ఊరిని బట్టి మారతాయి) */
   city?: string;
@@ -132,7 +174,7 @@ async function wordImg(w: string): Promise<HTMLImageElement | null> {
  * ఫోన్ కోసం 3 నిలువు పేజీలు (WhatsApp Status సైజు 9:16) — ఒక్కో పేజీలో తక్కువ భాగాలు, పెద్ద అక్షరాలు:
  *   పేజీ 1: 1 అక్షరం · 2 అంకె · 3 గుణింతం · 4 పదం
  *   పేజీ 2: 5 సామెత · 6 కథ · 7 పద్యం · 8 గీత
- *   పేజీ 3: 9 సంధి · 10 సమాసం · 11 పంచాంగం
+ *   పేజీ 3: 9 సంధి · 10 సమాసం · 11 పంచాంగం · 12 తిథి · 13 నక్షత్రం · 14 వారం · 15 సంవత్సరం · 16 మాసం · 17 ఋతువు · 18 ఆయనం
  * పేజీలో ఖాళీ ఉంటే అక్షరాలు ఇంకా పెద్దవి (K), ఎక్కువైతే కొంచెం చిన్నవి — ఎప్పుడూ ఒకే స్క్రీన్‌లో.
  */
 export async function drawTodayPosters(p: TodayPoster): Promise<Blob[]> {
@@ -146,7 +188,7 @@ export async function drawTodayPosters(p: TodayPoster): Promise<Blob[]> {
     wordImg(L.word),
     ...L.related.map(wordImg),
   ]);
-  const lesson = dayNumber() - LESSON_START_DAY + 1;
+  const lesson = lessonNumber();
   const PAGES = 3;
 
   /** ఒక పేజీ: sections(ctx helpers) గీసి, చివరి y ఇస్తుంది */
@@ -328,13 +370,30 @@ export async function drawTodayPosters(p: TodayPoster): Promise<Blob[]> {
     L.guninta.forms.forEach((f, i) => center(f, PAD + 24 + (i % 8) * cell + cell / 2, ty + Math.floor(i / 8) * z(76), F(700, 52)));
     y += gH + GAP;
 
-    // 4 ఈ రోజు పదం — బొమ్మ ఉంటేనే బొమ్మ
+    // 4 ఈ రోజు పదం (బొమ్మ) + అదే అక్షరంతో ఇంకొన్ని పదాలు: ఒక్కో పదం ఒక చిన్న కార్డు
+    //    (కార్టూన్ బొమ్మ లేదా emoji · పదం · అక్షరాలు ఆ · ట) — అంతా తెలుగే
     const relLabel = L.letter.note && /మధ్యలో|లేవు/.test(L.letter.note) ? `"${L.letter.letter}" ఉన్న ఇంకొన్ని పదాలు` : `"${L.letter.letter}" తో ఇంకొన్ని పదాలు`;
-    const anyRel = relPics.some(Boolean);
+    const EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    const parts = (w: string) => {
+      try {
+        return [...new Intl.Segmenter("te", { granularity: "grapheme" }).segment(w.replace(/\s+/g, ""))].map((g) => g.segment);
+      } catch {
+        return [w];
+      }
+    };
+    const fitFont = (s: string, w: number, weight: 400 | 700, px: number, min: number) => {
+      let n = px;
+      while (n > min && k.widthOf(s, F(weight, n)) > w) n -= 2;
+      return F(weight, n);
+    };
+    const mainEmoji = WORD_EMOJI[L.word];
     const pic = z(210);
-    const topH = z(84) + (wordPic ? pic : z(150)) + 16;
-    const relLines = anyRel ? [] : wrapN(L.related.join("  ·  "), maxW - 56, F(700, 38), 2);
-    const relH = !L.related.length ? 0 : anyRel ? z(52) + z(160) + z(64) : z(52) + relLines.length * z(54);
+    const topH = z(84) + (wordPic || mainEmoji ? pic : z(150)) + 16;
+    const rel = L.related.slice(0, 5);
+    const perRow = Math.max(1, rel.length); // ఒకే వరుసలో 5 కార్డులు (పేజీ ఎత్తు ఆదా → మిగతా అక్షరాలు పెద్దగా)
+    const rowsN = Math.ceil(rel.length / perRow);
+    const tileH = z(196);
+    const relH = rel.length ? z(56) + rowsN * (tileH + 14) : 0;
     const h = topH + relH + 14;
     box(PAD, y, maxW, h);
     ty = heading(4, "ఈ రోజు పదం", PAD, y);
@@ -342,26 +401,47 @@ export async function drawTodayPosters(p: TodayPoster): Promise<Blob[]> {
     if (wordPic) {
       drawFit(wordPic, PAD + 24, ty, pic, pic);
       tx = PAD + 24 + pic + 28;
+    } else if (mainEmoji) {
+      ctx.textBaseline = "middle";
+      center(mainEmoji, PAD + 24 + pic / 2, ty + pic / 2, `${z(150)}px ${EMOJI}`);
+      ctx.textBaseline = "top";
+      tx = PAD + 24 + pic + 28;
     }
     text(L.word, tx, ty + z(10), D(700, 88));
     if (L.wordParts.length > 1) text(L.wordParts.join(" + "), tx, ty + z(120), F(700, 34), C.muted);
-    if (L.related.length) {
+    if (rel.length) {
       const ry = y + topH;
       ctx.fillStyle = C.line;
       ctx.fillRect(PAD + 24, ry - 8, maxW - 48, 2);
       text(relLabel, PAD + 28, ry + 4, F(700, 30), C.muted);
-      if (anyRel) {
-        const cw = (maxW - 48) / L.related.length;
-        L.related.forEach((w, i) => {
-          const cx = PAD + 24 + i * cw;
-          const im = relPics[i];
-          const fs = k.widthOf(w, F(700, 34)) > cw - 8 ? 28 : 34;
-          if (im) {
-            drawFit(im, cx + 8, ry + z(52), cw - 16, z(160));
-            center(w, cx + cw / 2, ry + z(52) + z(168), F(700, fs));
-          } else center(w, cx + cw / 2, ry + z(110), F(700, fs + 4));
-        });
-      } else relLines.forEach((l, i) => text(l, PAD + 28, ry + z(52) + i * z(54), F(700, 38)));
+      const gap = 10;
+      const tw = (maxW - 48 - gap * (perRow - 1)) / perRow;
+      rel.forEach((w, i) => {
+        const row = Math.floor(i / perRow);
+        const inRow = Math.min(perRow, rel.length - row * perRow);
+        const rowW = inRow * tw + (inRow - 1) * gap;
+        const x = PAD + 24 + (maxW - 48 - rowW) / 2 + (i % perRow) * (tw + gap);
+        const yy = ry + z(56) + row * (tileH + gap);
+        const cx = x + tw / 2;
+        ctx.fillStyle = C.soft;
+        ctx.beginPath();
+        ctx.roundRect(x, yy, tw, tileH, 16);
+        ctx.fill();
+        const emoji = WORD_EMOJI[w];
+        const im = relPics[L.related.indexOf(w)];
+        const iconH = z(92);
+        if (im) drawFit(im, x + 10, yy + z(12), tw - 20, iconH);
+        else if (emoji) {
+          ctx.textBaseline = "middle";
+          center(emoji, cx, yy + z(12) + iconH / 2, `${z(64)}px ${EMOJI}`);
+          ctx.textBaseline = "top";
+        }
+        const inner = tw - 12;
+        const top = yy + z(12) + iconH + z(10);
+        center(w, cx, top, fitFont(w, inner, 700, 40, 26));
+        const sp = parts(w).join(" · ");
+        if (parts(w).length > 1) center(sp, cx, top + z(52), fitFont(sp, inner, 700, 30, 20), C.accent);
+      });
     }
     return y + h + GAP;
   };
@@ -392,7 +472,7 @@ export async function drawTodayPosters(p: TodayPoster): Promise<Blob[]> {
     return y;
   };
 
-  const page3: Body = (_ctx, k, y0) => {
+  const page3: Body = (ctx, k, y0) => {
     let y = y0;
     y += k.strip(y, 9, `సంధి · ${L.sandhi.name}`, [
       { s: `${L.sandhi.before} = ${L.sandhi.after}`, size: 42, weight: 700, max: 1 },
@@ -408,6 +488,46 @@ export async function drawTodayPosters(p: TodayPoster): Promise<Blob[]> {
       ...p.panchangLines.map((l) => ({ s: l, size: 32, max: 2 })),
       ...(p.festival ? [{ s: `✨ ${p.festival}`, size: 34, weight: 700 as const, color: C.accent, max: 1 }] : []),
     ]) + GAP;
+
+    // 12 తిథి · 13 నక్షత్రం · 14 వారం · 15 సంవత్సరం · 16 మాసం · 17 ఋతువు · 18 ఆయనం — చిన్న పెట్టెలు (వరుసకు 4)
+    const { z, maxW, F, box, center, wrapN, widthOf } = k;
+    const tiles: [number, string, string, string][] = [
+      [12, "తిథి", p.day.tithi, `${p.day.paksha} · ${p.day.tithiEnd}`],
+      [13, "నక్షత్రం", p.day.nak, p.day.nakEnd],
+      [14, "వారం", p.day.vara, p.dateLine.split(",")[0]],
+      [15, "సంవత్సరం", `శ్రీ ${p.day.samvatsara}`, "నామ సంవత్సరం"],
+      [16, "మాసం", p.day.masa, `${p.day.masa} మాసం`],
+      [17, "ఋతువు", p.day.ritu, `${p.day.ritu} ఋతువు`],
+      [18, "ఆయనం", p.day.ayana, p.day.ayana.startsWith("ఉత్తర") ? "సూర్యుడు ఉత్తరం వైపు" : "సూర్యుడు దక్షిణం వైపు"],
+    ];
+    const COLS = 4;
+    const tw = (maxW - GAP * (COLS - 1)) / COLS;
+    const tileH = z(64) + z(52) + 3 * z(30) + 16;
+    const fit = (str: string, w: number, weight: 400 | 700, px: number, min: number) => {
+      let n = px;
+      while (n > min && widthOf(str, F(weight, n)) > w) n -= 2;
+      return F(weight, n);
+    };
+    tiles.forEach(([num, label, big, small], i) => {
+      const row = Math.floor(i / COLS);
+      const inRow = Math.min(COLS, tiles.length - row * COLS);
+      const x = PAD + (maxW - (inRow * tw + (inRow - 1) * GAP)) / 2 + (i % COLS) * (tw + GAP);
+      const ty0 = y + row * (tileH + GAP);
+      box(x, ty0, tw, tileH);
+      // చిన్న శీర్షిక: సంఖ్య వృత్తం + పేరు (పెట్టెలో సరిపోయేలా)
+      const r = z(17);
+      ctx.fillStyle = C.accent;
+      ctx.beginPath();
+      ctx.arc(x + 14 + r, ty0 + 14 + r, r, 0, Math.PI * 2);
+      ctx.fill();
+      center(String(num), x + 14 + r, ty0 + 14 + r - z(11), F(700, 20), "#ffffff");
+      const lx = x + 14 + 2 * r + 8;
+      k.text(label, lx, ty0 + 14 + r - z(16), fit(label, x + tw - 10 - lx, 700, 30, 20), C.accent);
+      const ty = ty0 + 14 + 2 * r + z(12);
+      center(big, x + tw / 2, ty, fit(big, tw - 20, 700, 40, 24), C.accent);
+      wrapN(small, tw - 16, F(700, 22), 3).forEach((l, j) => center(l, x + tw / 2, ty + z(52) + j * z(30), F(700, 22), C.muted));
+    });
+    y += Math.ceil(tiles.length / COLS) * (tileH + GAP);
     return y;
   };
 

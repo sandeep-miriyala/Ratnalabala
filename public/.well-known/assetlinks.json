@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.ratnalabala.twa",
+      "sha256_cert_fingerprints": [
+        "9B:57:C0:9F:6D:B2:92:00:F8:51:41:13:32:89:43:BF:35:02:AC:1B:AA:BF:E1:EE:8D:70:29:02:3C:AD:E8:DF"
+      ]
+    }
+  }
+]
