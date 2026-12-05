@@ -5,19 +5,15 @@
 //   శీర్షిక చూపించి, కిందకి scroll చేసి, మళ్ళీ పైకి వస్తుంది. ఏదీ submit చేయదు.
 //   ఫోన్ సైజు (400×760): మన పాఠకుల్లో ఎక్కువమంది ఫోన్‌లోనే.
 // ─────────────────────────────────────────────────────────────────────────────
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 
-const src = readFileSync("lib/malas.ts", "utf8");
-const pages = [{ path: "/", label: "ముంగిలి" }];
-for (const m of src.matchAll(/\{\s*label:\s*"([^"]+)"[^}]*?path:\s*"(\/[^"]*)"/g)) {
-  if (!pages.some((p) => p.path === m[2])) pages.push({ label: m[1], path: m[2] });
-}
+import { demoPages, slugOf } from "./demo-pages.mjs";
+const pages = demoPages();
 
 const TITLE = "main h1, .rb-page-title, main h2";
 // కొన్ని పేజీల్లో అదనంగా సురక్షితమైన steps (టైప్ మాత్రమే, submit లేదు)
 const EXTRA = {};
 
-const slugOf = (p) => (p === "/" ? "home" : p.replace(/^\//, "").toLowerCase());
 const videos = {};
 for (const p of pages) {
   const slug = slugOf(p.path);

@@ -3,14 +3,17 @@
 # (Vercel Labs, ఉచితం) తీసి, public/videos తో Pull Request తెరుస్తుంది. "Files changed" లో చూసి Merge.
 # Live site నుంచే: పద్యాలు, గీత, ఫాంట్లు నిజమైన data తో వస్తాయి. API keys, secrets ఏవీ అవసరం లేదు.
 # ముందు ఈ మార్పు (PageDemo + ?tour=1) live site కి deploy అయి ఉండాలి.
+# తనంతట తానే: Vercel production deploy పూర్తయిన ప్రతిసారీ, వీడియో లేని పేజీలకు (ఉదా: కొత్త మాల,
+# poems / mirapoems / gnanamala) మాత్రమే వీడియో తీసి PR తెరుస్తుంది. అన్నీ ఉంటే ఏమీ చేయదు.
 name: Demo videos
 
 on:
+  deployment_status:
   workflow_dispatch:
     inputs:
       pages:
-        description: "ఈ వీడియోలు మాత్రమే (ఐచ్ఛికం, space తో: home sametalu poems). ఖాళీ = అన్ని పేజీలు"
-        default: ""
+        description: "ఏ వీడియోలు: missing = వీడియో లేనివి మాత్రమే, all = అన్నీ మళ్ళీ, లేదా పేర్లు (space తో: home sametalu poems)"
+        default: "missing"
       site:
         description: "ఏ site నుంచి"
         default: "https://ratnalabala.vercel.app"
@@ -21,10 +24,25 @@ permissions:
 
 jobs:
   record:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Which pages
+        id: which
+        env:
+          PAGES: ${{ inputs.pages || 'missing' }}
+        run: |
+          if [ "$PAGES" = "missing" ]; then
+            PAGES=$(node -e 'import("./scripts/demo-pages.mjs").then(({demoPages})=>{const fs=require("fs");console.log(demoPages().filter(p=>!fs.existsSync("public/videos/"+p.slug+".webm")).map(p=>p.slug).join(" "))})')
+            [ -z "$PAGES" ] && echo "✓ అన్ని పేజీలకు వీడియో ఉంది." && echo "pages=" >> "$GITHUB_OUTPUT" && exit 0
+          elif [ "$PAGES" = "all" ]; then PAGES=""; fi
+          echo "pages=${PAGES:-all}" >> "$GITHUB_OUTPUT"
+          echo "వీడియోలు: ${PAGES:-అన్నీ}"
 
       - uses: actions/setup-node@v5
         with:
@@ -32,11 +50,13 @@ jobs:
 
       # తెలుగు, దేవనాగరి … వీడియోలో అక్షరాలు డబ్బాలుగా రాకూడదు
       - name: Indic fonts
+        if: steps.which.outputs.pages != ''
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q fonts-noto-core fonts-noto-ui-core
 
       - name: Install webreel browser
+        if: steps.which.outputs.pages != ''
         run: |
           npx --yes webreel@0.1.4 install
           # webreel starts Chrome with --enable-begin-frame-control; on machines without a GPU
@@ -47,14 +67,18 @@ jobs:
           chmod +x "$BIN"
 
       - name: Record
+        if: steps.which.outputs.pages != ''
         env:
-          BASE_URL: ${{ inputs.site }}
+          BASE_URL: ${{ inputs.site || 'https://ratnalabala.vercel.app' }}
+          PAGES: ${{ steps.which.outputs.pages }}
         run: |
           node scripts/webreel-config.mjs
-          npx --yes webreel@0.1.4 record ${{ inputs.pages }}
+          [ "$PAGES" = "all" ] && PAGES=""
+          npx --yes webreel@0.1.4 record $PAGES
           node scripts/videos-manifest.mjs
 
       - name: Open pull request
+        if: steps.which.outputs.pages != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -1177,6 +1177,51 @@
           "delay": 1200
         }
       ]
+    },
+    "mira": {
+      "url": "/mira?tour=1",
+      "output": "mira.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
     }
   }
 }

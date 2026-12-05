@@ -2,95 +2,315 @@
   "videos": {
     "aksharamala": {
       "file": "/videos/aksharamala.webm",
-      "poster": "/videos/aksharamala.jpg"
+      "label": "అక్షరమాల",
+      "path": "/aksharamala",
+      "poster": "/videos/aksharamala.jpg",
+      "captions": "/videos/aksharamala.vtt",
+      "lines": [
+        "ఇది అక్షరమాల.",
+        "తెలుగు అక్షరాల అభ్యాసం, అన్వేషణ.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "chitramala": {
       "file": "/videos/chitramala.webm",
-      "poster": "/videos/chitramala.jpg"
+      "label": "చిత్రమాల",
+      "path": "/chitramala",
+      "poster": "/videos/chitramala.jpg",
+      "captions": "/videos/chitramala.vtt",
+      "lines": [
+        "ఇది చిత్రమాల.",
+        "పద్యాలను చిత్రాలుగా, పోస్టర్లుగా మార్చండి.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "geeta": {
       "file": "/videos/geeta.webm",
-      "poster": "/videos/geeta.jpg"
+      "label": "గీతామాల",
+      "path": "/geeta",
+      "poster": "/videos/geeta.jpg",
+      "captions": "/videos/geeta.vtt",
+      "lines": [
+        "ఇది గీతామాల.",
+        "భగవద్గీత శ్లోకాలు, చదవండి, వినండి.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "guninta": {
       "file": "/videos/guninta.webm",
-      "poster": "/videos/guninta.jpg"
+      "label": "గుణింతమాల",
+      "path": "/guninta",
+      "poster": "/videos/guninta.jpg",
+      "captions": "/videos/guninta.vtt",
+      "lines": [
+        "ఇది గుణింతమాల.",
+        "34 వ్యంజనాలు, ప్రతి అక్షరానికి 16 గుణింత రూపాలు.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "home": {
       "file": "/videos/home.webm",
-      "poster": "/videos/home.jpg"
+      "label": "ముంగిలి",
+      "path": "/",
+      "poster": "/videos/home.jpg",
+      "captions": "/videos/home.vtt",
+      "lines": [
+        "ఇది రత్నాలబాల ముంగిలి.",
+        "ఇక్కడ పద్యం, కథ, సామెత ఏదైనా అడగవచ్చు.",
+        "కింద ఈ రోజు తెలుగు పాఠం ఉంది.",
+        "పైన మెనూ నుంచి ఏ మాల అయినా ఎంచుకోండి."
+      ]
     },
     "kathamala": {
       "file": "/videos/kathamala.webm",
-      "poster": "/videos/kathamala.jpg"
+      "label": "కథామాల",
+      "path": "/kathamala",
+      "poster": "/videos/kathamala.jpg",
+      "captions": "/videos/kathamala.vtt",
+      "lines": [
+        "ఇది కథామాల.",
+        "నీతికథలు, చిన్న కథల డిజిటల్ సంగ్రహం.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "khatimala": {
       "file": "/videos/khatimala.webm",
-      "poster": "/videos/khatimala.jpg"
+      "label": "ఖతిమాల",
+      "path": "/khatiMala",
+      "poster": "/videos/khatimala.jpg",
+      "captions": "/videos/khatimala.vtt",
+      "lines": [
+        "ఇది ఖతిమాల.",
+        "ఉచిత ఆన్‌లైన్ తెలుగు ఎడిటర్, PDF, Word, పోస్టర్, వీడియో.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "lipimala": {
       "file": "/videos/lipimala.webm",
-      "poster": "/videos/lipimala.jpg"
+      "label": "లిపిమాల",
+      "path": "/lipimala",
+      "poster": "/videos/lipimala.jpg",
+      "captions": "/videos/lipimala.vtt",
+      "lines": [
+        "ఇది లిపిమాల.",
+        "తెలుగు లిపుల పరిచయం, OCR తో రూపాంతరం.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
+    },
+    "mira": {
+      "file": "/videos/mira.webm",
+      "label": "మా కవులు",
+      "path": "/mira",
+      "poster": "/videos/mira.jpg",
+      "captions": "/videos/mira.vtt",
+      "lines": [
+        "ఇది మా కవులు.",
+        "మా కవుల జీవిత ప్రయాణం, వారి రచనలు.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "my-reading": {
       "file": "/videos/my-reading.webm",
-      "poster": "/videos/my-reading.jpg"
+      "label": "నా చదువు",
+      "path": "/my-reading",
+      "poster": "/videos/my-reading.jpg",
+      "captions": "/videos/my-reading.vtt",
+      "lines": [
+        "ఇది నా చదువు.",
+        "మీరు చదివినవి, ఇష్టమైనవి ఒకే చోట.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "news": {
       "file": "/videos/news.webm",
-      "poster": "/videos/news.jpg"
+      "label": "వాచకమాల",
+      "path": "/news",
+      "poster": "/videos/news.jpg",
+      "captions": "/videos/news.vtt",
+      "lines": [
+        "ఇది వాచకమాల.",
+        "తెలుగు వార్తలు చదవండి, వినండి.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "padalamala": {
       "file": "/videos/padalamala.webm",
-      "poster": "/videos/padalamala.jpg"
+      "label": "పదాలమాల",
+      "path": "/padalamala",
+      "poster": "/videos/padalamala.jpg",
+      "captions": "/videos/padalamala.vtt",
+      "lines": [
+        "ఇది పదాలమాల.",
+        "తెలుగు అక్షరాలతో కూడిన పదాలు, వినవచ్చు.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "panchangam": {
       "file": "/videos/panchangam.webm",
-      "poster": "/videos/panchangam.jpg"
+      "label": "పంచాంగం",
+      "path": "/panchangam",
+      "poster": "/videos/panchangam.jpg",
+      "captions": "/videos/panchangam.vtt",
+      "lines": [
+        "ఇది పంచాంగం.",
+        "నెల క్యాలెండర్: తిథి, నక్షత్రం, రాహుకాలం, పండుగలు, మీ ఊరి సూర్యోదయం ప్రకారం.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "parabhava": {
       "file": "/videos/parabhava.webm",
-      "poster": "/videos/parabhava.jpg"
+      "label": "పరాభవమాల",
+      "path": "/parabhava",
+      "poster": "/videos/parabhava.jpg",
+      "captions": "/videos/parabhava.vtt",
+      "lines": [
+        "ఇది పరాభవమాల.",
+        "ఉగాది శతకం: పరాభవ నామ సంవత్సర స్వాగతం.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "prashnottari": {
       "file": "/videos/prashnottari.webm",
-      "poster": "/videos/prashnottari.jpg"
+      "label": "PDF ప్రశ్నోత్తరి",
+      "path": "/prashnottari",
+      "poster": "/videos/prashnottari.jpg",
+      "captions": "/videos/prashnottari.vtt",
+      "lines": [
+        "ఇది PDF ప్రశ్నోత్తరి.",
+        "మీ తెలుగు PDF పై ప్రశ్నలు, జవాబు పేజీ సంఖ్యతో.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "rahasyabhasha": {
       "file": "/videos/rahasyabhasha.webm",
-      "poster": "/videos/rahasyabhasha.jpg"
+      "label": "విదురమాల",
+      "path": "/rahasyabhasha",
+      "poster": "/videos/rahasyabhasha.jpg",
+      "captions": "/videos/rahasyabhasha.vtt",
+      "lines": [
+        "ఇది విదురమాల.",
+        "రహస్య భాష శైలుల అన్వేషణ, అభ్యాసం.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "samasa": {
       "file": "/videos/samasa.webm",
-      "poster": "/videos/samasa.jpg"
+      "label": "సమాసముమాల",
+      "path": "/samasa",
+      "poster": "/videos/samasa.jpg",
+      "captions": "/videos/samasa.vtt",
+      "lines": [
+        "ఇది సమాసముమాల.",
+        "తెలుగు సమాసాల అభ్యాసం, అన్వేషణ.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "sametalu": {
       "file": "/videos/sametalu.webm",
-      "poster": "/videos/sametalu.jpg"
+      "label": "సామెతలమాల",
+      "path": "/sametalu",
+      "poster": "/videos/sametalu.jpg",
+      "captions": "/videos/sametalu.vtt",
+      "lines": [
+        "ఇది సామెతలమాల.",
+        "తెలుగు సామెతలు.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "sandhi": {
       "file": "/videos/sandhi.webm",
-      "poster": "/videos/sandhi.jpg"
+      "label": "సంధిమాల",
+      "path": "/sandhi",
+      "poster": "/videos/sandhi.jpg",
+      "captions": "/videos/sandhi.vtt",
+      "lines": [
+        "ఇది సంధిమాల.",
+        "తెలుగు సంధుల అన్వేషణ, అభ్యాసం.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "shailimala": {
       "file": "/videos/shailimala.webm",
-      "poster": "/videos/shailimala.jpg"
+      "label": "శైలిమాల",
+      "path": "/shailimala",
+      "poster": "/videos/shailimala.jpg",
+      "captions": "/videos/shailimala.vtt",
+      "lines": [
+        "ఇది శైలిమాల.",
+        "ఫాంట్లు, పుస్తకాలు, యాప్, రింగ్‌టోన్లు, ఉచితం.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "shatakamu": {
       "file": "/videos/shatakamu.webm",
-      "poster": "/videos/shatakamu.jpg"
+      "label": "శతకాలమాల",
+      "path": "/shatakamu",
+      "poster": "/videos/shatakamu.jpg",
+      "captions": "/videos/shatakamu.vtt",
+      "lines": [
+        "ఇది శతకాలమాల.",
+        "ప్రసిద్ధ తెలుగు శతకాల సేకరణ.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "smruthimala": {
       "file": "/videos/smruthimala.webm",
-      "poster": "/videos/smruthimala.jpg"
+      "label": "స్మృతిమాల",
+      "path": "/smruthimala",
+      "poster": "/videos/smruthimala.jpg",
+      "captions": "/videos/smruthimala.vtt",
+      "lines": [
+        "ఇది స్మృతిమాల.",
+        "జ్ఞాపకాలు, స్మారక పద్యాల సంకలనం.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "swaramala": {
       "file": "/videos/swaramala.webm",
-      "poster": "/videos/swaramala.jpg"
+      "label": "స్వరమాల",
+      "path": "/swaramala",
+      "poster": "/videos/swaramala.jpg",
+      "captions": "/videos/swaramala.vtt",
+      "lines": [
+        "ఇది స్వరమాల.",
+        "చదవండి, వినండి, తెలుగు స్వరాల అనుభవం.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     },
     "tithulu": {
       "file": "/videos/tithulu.webm",
-      "poster": "/videos/tithulu.jpg"
+      "label": "మన తిథులు",
+      "path": "/tithulu",
+      "poster": "/videos/tithulu.jpg",
+      "captions": "/videos/tithulu.vtt",
+      "lines": [
+        "ఇది మన తిథులు.",
+        "పుట్టినరోజు, పెళ్ళిరోజు, తెలుగు తిథి ప్రకారం ఏటా ఏ తేదీకో.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ]
     }
   }
 }
