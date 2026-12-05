@@ -253,6 +253,16 @@ function CountUpStats() {
 }
 
 /** hideHero: ముఖ పేజీ "చాట్" రూపంలో పైన ప్రశ్న పెట్టె ఉంటుంది, అందుకే పెద్ద శీర్షిక (h1) రెండోసారి వద్దు */
+/** ముంగిలి పైన పెద్ద బొమ్మల పలకలు: సైట్ ఏమిటో మొదటి చూపులోనే (English అక్షరాలు ఉన్న emoji వద్దు: 🔤, 📅) */
+const HERO_TILES = [
+  { icon: "అ", name: "అక్షరాలు", line: "అ నుంచి ఱ వరకు", href: "/aksharamala" },
+  { icon: "📜", name: "పద్యాలు", line: "చదవండి, వినండి", href: "/poems" },
+  { icon: "📖", name: "కథలు", line: "నీతి కథలు", href: "/kathamala" },
+  { icon: "🗣️", name: "సామెతలు", line: "అర్థంతో", href: "/sametalu" },
+  { icon: "🌙", name: "పంచాంగం", line: "తిథి, నక్షత్రం", href: "/panchangam" },
+  { icon: "🖼️", name: "రోజూ పోస్టర్", line: "WhatsApp లో పంపండి", href: "#today-h" },
+] as const;
+
 export default function RatnalabalaHighlights({ poets, hideHero = false }: { poets?: React.ReactNode; hideHero?: boolean }) {
   const [poems, setPoems] = useState<Poem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -308,11 +318,23 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
             రత్నాలబాల<span className="rb-hero__title-sub">జ్ఞానమాల</span>
           </h1>
           <p className="rb-hero__lead">
-            తెలుగు పద్యం, కథ, వ్యాకరణం, పంచాంగం — <strong>చదవండి · వినండి · నేర్చుకోండి</strong>. పెద్ద అక్షరాలతో, అందరికీ సులభంగా.
+            <strong>తెలుగు నేర్చుకోవడానికి ఉచిత వెబ్‌సైట్</strong> — పిల్లలకూ, పెద్దలకూ. ఏది కావాలో బొమ్మ నొక్కండి.
           </p>
+          {/* ఇది ఏమిటో ఒక్క చూపులో: పెద్ద బొమ్మలు, ఒక్కో మాట */}
+          <ul className="rb-hero-tiles" aria-label="రత్నాలబాలలో ఏమున్నాయి">
+            {HERO_TILES.map((t) => (
+              <li key={t.href}>
+                <Link href={t.href} className="rb-hero-tile">
+                  <span className={`rb-hero-tile__icon${t.icon === "అ" ? " rb-hero-tile__icon--letter" : ""}`} aria-hidden="true">{t.icon}</span>
+                  <span className="rb-hero-tile__name">{t.name}</span>
+                  <span className="rb-hero-tile__line">{t.line}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
           <div className="rb-row rb-row--center rb-row--stack-xs rb-hero__actions">
             <Button component="a" href="#today-h" className="rb-btn rb-btn--ink rb-btn--lg">
-              📅 ఈ రోజు పాఠం
+              📘 ఈ రోజు పాఠం
             </Button>
             <Button component="a" href="#malas-title" className="rb-btn rb-btn--outline rb-btn--lg">
               📚 అన్ని మాలలు

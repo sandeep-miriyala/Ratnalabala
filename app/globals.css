@@ -2346,3 +2346,79 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-lesson__plan-date label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted-text); }
 .rb-lesson__plan-date select { min-height: 44px; padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: 10px; font: inherit; font-size: 1.05rem; color: var(--foreground); background: var(--background); }
 .rb-lesson__plan-now { font-size: .95rem; }
+
+/* ముంగిలి: పెద్ద బొమ్మల పలకలు (ఫోన్‌లో 2, టాబ్లెట్‌లో 3, కంప్యూటర్‌లో 6 ఒకే వరుస) */
+.rb-hero-tiles { list-style: none; margin: 24px auto 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 1080px; }
+@media (min-width: 600px) { .rb-hero-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .rb-hero-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.rb-hero-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; min-height: 150px; padding: 18px 10px 14px; border: 2px solid var(--border); border-radius: 20px; background: var(--surface-elevated, #fff); color: var(--foreground); text-decoration: none; text-align: center; box-shadow: 0 2px 8px rgba(23, 61, 110, .08); transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.rb-hero-tile:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 8px 20px rgba(23, 61, 110, .14); }
+.rb-hero-tile:focus-visible { outline: 3px solid var(--focus-ring, var(--primary)); outline-offset: 3px; }
+.rb-hero-tile__icon { font-size: 3.2rem; line-height: 1.1; }
+.rb-hero-tile__icon--letter { display: grid; place-items: center; width: 3.6rem; height: 3.6rem; border-radius: 16px; background: var(--accent-light); color: var(--on-accent, #1c2433); font-size: 2.4rem; font-weight: 700; line-height: 1; }
+.rb-hero-tile__name { font-size: 1.3rem; font-weight: 700; color: var(--primary); line-height: 1.4; }
+.rb-hero-tile__line { font-size: .95rem; color: var(--muted-text); line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) { .rb-hero-tile { transition: none; } .rb-hero-tile:hover { transform: none; } }
+
+/* ═══ పేరు పట్టీ (BrandBanner): ప్రతి పేజీలో అన్నింటికంటే పైన ═══ */
+.rb-brand { background: var(--secondary); color: #fff; border-bottom: 5px solid var(--accent); }
+.rb-brand__inner { max-width: 1200px; margin: 0 auto; padding: 14px 16px; display: flex; align-items: center; gap: 16px; }
+.rb-brand__home { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; min-width: 0; flex: 1; }
+.rb-brand__home:focus-visible { outline: 3px solid var(--accent-light); outline-offset: 4px; border-radius: 12px; }
+.rb-brand__mark { flex: none; width: 56px; height: 56px; border-radius: 16px; background: var(--accent-light); color: #173d6e; display: grid; place-items: center; font-size: 2rem; font-weight: 700; line-height: 1; }
+.rb-brand__words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rb-brand__name { font-size: clamp(1.7rem, 1.2rem + 2vw, 2.6rem); font-weight: 700; line-height: 1.2; color: #fff; }
+.rb-brand__sub { font-size: .62em; color: var(--accent-light); }
+.rb-brand__line { font-size: clamp(.9rem, .85rem + .3vw, 1.08rem); color: #dbe6f5; line-height: 1.5; }
+.rb-brand__kids { flex: none; width: 200px; height: auto; border-radius: 14px; border: 3px solid var(--accent-light); }
+@media (max-width: 720px) { .rb-brand__kids { width: 96px; border-width: 2px; border-radius: 10px; } .rb-brand__line { font-size: .85rem; } .rb-brand__mark { width: 44px; height: 44px; font-size: 1.6rem; border-radius: 12px; } .rb-brand__inner { padding: 10px 12px; gap: 10px; } }
+@media (max-width: 380px) { .rb-brand__kids { display: none; } }
+:root[data-theme="dark"] .rb-brand { background: #0f2340; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rb-brand { background: #0f2340; } }
+/* పేరు పట్టీ ఇప్పుడు పైనే ఉంది: మెనూ పట్టీలోని చిన్న పేరు అక్కర్లేదు (ఫోన్‌లో ☰ పక్కన ఉంచుతాం) */
+@media (min-width: 900px) { .rb-brand ~ header .rb-nav__brand-text { visibility: hidden; } }
+
+/* ═══ ▶ సహాయం వీడియో: పక్కన తేలే చిన్న బటన్ (ప్రతి పేజీలో) ═══ */
+.rb-help { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 1200; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.rb-help--left { left: calc(16px + env(safe-area-inset-left, 0px)); }
+.rb-help--right { right: calc(16px + env(safe-area-inset-right, 0px)); align-items: flex-end; }
+.rb-help__btn { font: inherit; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 18px 6px 6px; border-radius: 999px; border: 2px solid var(--accent); background: var(--surface-elevated, #fff); color: var(--primary); box-shadow: 0 6px 18px rgba(23, 61, 110, .22); cursor: pointer; }
+.rb-help__btn:hover { background: var(--surface); }
+.rb-help__btn:focus-visible { outline: 3px solid var(--focus-ring, var(--primary)); outline-offset: 3px; }
+.rb-help__play { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-light); color: var(--on-accent, #1c2433); font-weight: 700; padding-left: 2px; animation: rb-demo-pulse 1.6s ease-out 1.5s 3; }
+.rb-help__btn.is-open .rb-help__play { padding-left: 0; animation: none; }
+.rb-help__label { font-size: 1.05rem; font-weight: 700; }
+.rb-help__sub { font-size: .9rem; color: var(--muted-text); }
+.rb-help__panel { width: min(360px, calc(100vw - 32px)); max-height: calc(100dvh - 170px); overflow: auto; padding: 12px 14px 14px; border-radius: 18px; background: var(--surface-elevated, #fff); border: 2px solid var(--accent); box-shadow: 0 12px 32px rgba(23, 61, 110, .28); }
+.rb-help__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.rb-help__title { margin: 0; font-size: 1.1rem; color: var(--primary); }
+.rb-help__close { font: inherit; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-strong); background: transparent; color: var(--foreground); cursor: pointer; font-size: 1.1rem; }
+.rb-help__close:focus-visible { outline: 3px solid var(--focus-ring, var(--primary)); outline-offset: 2px; }
+.rb-help__panel video { display: block; width: 100%; max-height: calc(100dvh - 330px); border-radius: 12px; border: 1px solid var(--border); background: #000; }
+.rb-help__panel video::cue { font-size: 1rem; background: rgba(0,0,0,.75); color: #fff; }
+.rb-help__panel .rb-demo__note { margin: 8px 0 0; font-size: .9rem; color: var(--muted-text); }
+.rb-help__panel .rb-demo__status { margin: 6px 0 0; font-size: .9rem; }
+@media (prefers-reduced-motion: reduce) { .rb-help__play { animation: none; } }
+@media print { .rb-help { display: none; } }
+
+/* ═══ FOOTER: పేజీ చివర, మూడు గుంపుల లింకులు ═══ */
+.rb-foot { margin-top: 48px; background: var(--secondary); color: #e8eef7; border-top: 5px solid var(--accent); }
+.rb-foot__inner { max-width: 1200px; margin: 0 auto; padding: 32px 16px 20px; display: flex; flex-wrap: wrap; gap: 28px 48px; }
+.rb-foot__brand { flex: 1 1 280px; display: flex; flex-direction: column; gap: 8px; }
+.rb-foot__kids { width: 180px; height: auto; border-radius: 14px; border: 3px solid var(--accent-light); }
+.rb-foot__name { margin: 0; font-size: 1.7rem; font-weight: 700; color: #fff; }
+.rb-foot__name span { font-size: .65em; color: var(--accent-light); }
+.rb-foot__line { margin: 0; line-height: 1.7; max-width: 26em; }
+.rb-foot__feedback { align-self: flex-start; margin-top: 6px; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border-radius: 999px; background: var(--accent-light); color: #1c2433; font-weight: 700; text-decoration: none; }
+.rb-foot__cols { flex: 2 1 480px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 520px) { .rb-foot__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rb-foot__h { margin: 0 0 8px; font-size: 1.1rem; color: var(--accent-light); }
+.rb-foot__col ul { list-style: none; margin: 0; padding: 0; }
+footer.rb-foot .rb-foot__col a { display: inline-flex; align-items: center; min-height: 40px; color: #fff; text-decoration: none; font-size: 1.02rem; font-weight: 600; }
+footer.rb-foot .rb-foot__col a:hover { text-decoration: underline; color: var(--accent-light); }
+.rb-foot a:focus-visible { outline: 3px solid var(--accent-light); outline-offset: 2px; border-radius: 6px; }
+.rb-foot__bottom { max-width: 1200px; margin: 0 auto; padding: 14px 16px 0; border-top: 1px solid rgba(255, 255, 255, .25); display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; font-size: .92rem; }
+footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+:root[data-theme="dark"] .rb-foot { background: #0f2340; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rb-foot { background: #0f2340; } }
+@media print { .rb-foot__cols, .rb-foot__feedback, .rb-foot__kids { display: none; } }

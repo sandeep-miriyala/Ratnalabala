@@ -91,10 +91,13 @@ const hasTeluguVoice = () => {
 };
 
 
-/** పేజీ పైన ముడుచుకున్న "▶ చూసి నేర్చుకోండి" పెట్టె */
-export default function PageDemo({ pathname }: { pathname: string | null }) {
+/** ప్రతి పేజీ పక్కన తేలే చిన్న "▶ సహాయం" బటన్: నొక్కితే ఆ పేజీ వీడియో తెరుచుకుంటుంది, మళ్ళీ నొక్కితే మూసుకుంటుంది.
+ *  పేజీ పైన స్థలం తీసుకోదు. side = ⚙ సెట్టింగ్‌ల బటన్‌కు ఎదురువైపు. */
+export default function PageDemo({ pathname, side = "left" }: { pathname: string | null; side?: "left" | "right" }) {
   const [entry, setEntry] = useState<Entry | null>(null);
   const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const btnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setEntry(null);
@@ -112,28 +115,46 @@ export default function PageDemo({ pathname }: { pathname: string | null }) {
     };
   }, [pathname]);
 
+  // Esc తో మూసివేత, బటన్ మీదకు focus తిరిగి
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        btnRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   if (!entry) return null;
   return (
-    <details className="rb-demo" onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      {/* కంటికి వెంటనే కనిపించే కార్డు: చిన్న బొమ్మ + పెద్ద ▶ + "మాటతో" */}
-      <summary className="rb-demo__cta">
-        <span className="rb-demo__thumb" aria-hidden="true">
-          {entry.poster && <img src={entry.poster} alt="" width={56} height={106} loading="lazy" decoding="async" />}
-          <span className="rb-demo__play">{open ? "✕" : "▶"}</span>
-          {!open && <span className="rb-demo__time">0:15</span>}
-        </span>
-        <span className="rb-demo__text">
-          <strong>{open ? "వీడియో మూసేయండి" : "ఈ పేజీ ఎలా వాడాలి? చూసి నేర్చుకోండి"}</strong>
-          {!open && <small>15 సెకన్ల చిన్న వీడియో · తెలుగు మాటతో 🔊</small>}
-        </span>
-        {!open && (
-          <span className="rb-demo__go" aria-hidden="true">
-            ▶ వీడియో చూడండి
-          </span>
-        )}
-      </summary>
-      {open && <DemoPlayer entry={entry} />}
-    </details>
+    <div className={`rb-help rb-help--${side}`}>
+      {open && (
+        <section id={panelId} className="rb-help__panel" aria-label="ఈ పేజీ ఎలా వాడాలి? వీడియో">
+          <header className="rb-help__head">
+            <h2 className="rb-help__title">ఈ పేజీ ఎలా వాడాలి?</h2>
+            <button type="button" className="rb-help__close" aria-label="వీడియో మూసేయండి" onClick={() => (setOpen(false), btnRef.current?.focus())}>
+              ✕
+            </button>
+          </header>
+          <DemoPlayer entry={entry} />
+        </section>
+      )}
+      <button
+        ref={btnRef}
+        type="button"
+        className={open ? "rb-help__btn is-open" : "rb-help__btn"}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="rb-help__play" aria-hidden="true">{open ? "✕" : "▶"}</span>
+        <span className="rb-help__label">{open ? "మూసేయండి" : "సహాయం"}</span>
+        {!open && <span className="rb-help__sub">వీడియో</span>}
+      </button>
+    </div>
   );
 }
 

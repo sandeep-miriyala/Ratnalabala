@@ -1,6 +1,7 @@
 "use client";
 
 import PageDemo from "@/app/components/PageDemo";
+import BrandBanner from "@/app/components/BrandBanner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Box, Button, CircularProgress, ClickAwayListener, Fab, IconButton, Stack, TextField, Typography } from "@yuktishaalaa/yuktai/ui";
 import { CloseRounded as CloseRoundedIcon } from "@/lib/yuktai-icons";
@@ -187,12 +188,14 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
       voiceLang={yuktai.voiceLang}
       engine={yuktai.engine}
     >
+      {/* రత్నాలబాల పేరు పట్టీ: అన్నింటికంటే పైన (స్క్రోల్ చేస్తే పైకి వెళ్తుంది, మెనూ పట్టీ అంటుకుని ఉంటుంది) */}
+      <BrandBanner />
       <Navbar />
 
       {/* id="main-content" = Navbar skip-link target (and where the "పైకి" button sends focus) */}
       <main id="main-content">
-        {/* ▶ చూసి నేర్చుకోండి — ఈ పేజీకి demo వీడియో ఉంటేనే */}
-        <PageDemo pathname={pathname} />
+        {/* ▶ సహాయం వీడియో — ఈ పేజీకి demo వీడియో ఉంటేనే; పక్కన తేలే చిన్న బటన్ (⚙ కు ఎదురువైపు) */}
+        <PageDemo pathname={pathname} side={yuktaiSide} />
         {/* Font + size controls: first thing under the menu on every page.
             Inside <main>, so the skip link lands here and readers can fix
             the text size before they start reading. */}
