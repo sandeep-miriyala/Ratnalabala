@@ -83,16 +83,26 @@ jobs:
       - name: Install webreel browser
         if: steps.which.outputs.record != ''
         run: |
-          npx --yes webreel@0.1.4 install
-          # webreel starts Chrome with --enable-begin-frame-control; on machines without a GPU
-          # screenshots can then hang. A tiny wrapper drops that one flag.
-          BIN=$(ls -d ~/.webreel/bin/chrome-headless-shell/*/chrome-headless-shell | head -1)
+          # webreel 0.1.4 కి "install" command లేదు: మొదటి record లో తానే Chrome తెచ్చుకుంటుంది.
+          # మనమే ముందు అదే చోటుకు తెస్తున్నాం (Chrome for Testing, Google), ఎందుకంటే దాన్ని కొంచెం మార్చాలి:
+          # webreel Chrome ను --enable-begin-frame-control తో మొదలుపెడుతుంది; GPU లేని machines లో
+          # screenshots ఆగిపోతాయి. చిన్న wrapper ఆ ఒక్క flag ను తీసేస్తుంది.
+          DIR=~/.webreel/bin/chrome-headless-shell
+          URL=$(curl -fsSL https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json \
+            | jq -r '.channels.Stable.downloads["chrome-headless-shell"][] | select(.platform=="linux64") | .url')
+          mkdir -p "$DIR"
+          curl -fsSL "$URL" -o /tmp/chs.zip
+          unzip -q -o /tmp/chs.zip -d "$DIR"
+          BIN="$DIR/chrome-headless-shell-linux64/chrome-headless-shell"
+          test -x "$BIN"
           mv "$BIN" "$BIN.real"
           printf '%s\n' '#!/bin/bash' 'args=()' 'for a in "$@"; do [ "$a" = "--enable-begin-frame-control" ] || args+=("$a"); done' "exec \"$BIN.real\" \"\${args[@]}\"" > "$BIN"
           chmod +x "$BIN"
+          echo "Chrome ready: $BIN"
 
       - name: Record videos
         if: steps.which.outputs.record != ''
+        continue-on-error: true # ఒక పేజీ రికార్డు కాకపోయినా, మిగతా వీడియోలకు మాట కలపడం ఆగకూడదు
         env:
           BASE_URL: ${{ inputs.site || 'https://ratnalabala.vercel.app' }}
           RECORD: ${{ steps.which.outputs.record }}
