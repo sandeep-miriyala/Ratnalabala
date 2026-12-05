@@ -1,10 +1,11 @@
-# ▶ చూసి నేర్చుకోండి: ప్రతి మాలకు demo వీడియో — Actions → "Demo videos" → Run workflow.
-# Live site (ratnalabala.vercel.app) ను తెరిచి, ప్రతి పేజీకి ఒక చిన్న నిశ్శబ్ద వీడియో webreel తో
-# (Vercel Labs, ఉచితం) తీసి, public/videos తో Pull Request తెరుస్తుంది. "Files changed" లో చూసి Merge.
-# Live site నుంచే: పద్యాలు, గీత, ఫాంట్లు నిజమైన data తో వస్తాయి. API keys, secrets ఏవీ అవసరం లేదు.
-# ముందు ఈ మార్పు (PageDemo + ?tour=1) live site కి deploy అయి ఉండాలి.
-# తనంతట తానే: Vercel production deploy పూర్తయిన ప్రతిసారీ, వీడియో లేని పేజీలకు (ఉదా: కొత్త మాల,
-# poems / mirapoems / gnanamala) మాత్రమే వీడియో తీసి PR తెరుస్తుంది. అన్నీ ఉంటే ఏమీ చేయదు.
+# ▶ చూసి నేర్చుకోండి: ప్రతి మాలకు తెలుగు మాటతో demo వీడియో.
+#  1. వీడియో: live site (ratnalabala.vercel.app) ను webreel (Vercel Labs, ఉచితం) తో రికార్డు.
+#  2. మాట: captions వాక్యాలను శ్రుతి గొంతులో (Microsoft Edge, ఉచితం) చదివించి వీడియో లోనే కలుపుతుంది.
+#     పాఠకుడు ▶ నొక్కితే బొమ్మ + మాట కలిసే వస్తాయి.
+#  3. public/videos తో Pull Request: "Files changed" లో చూసి Merge.
+# API keys, secrets ఏవీ అవసరం లేదు.
+# తనంతట తానే: Vercel production deploy అయిన ప్రతిసారీ — వీడియో లేని పేజీలకు వీడియో, మాట లేని వీడియోలకు మాట.
+# అన్నీ ఉంటే ఏమీ చేయదు. చేతితో: Actions → "Demo videos" → Run workflow.
 name: Demo videos
 
 on:
@@ -12,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       pages:
-        description: "ఏ వీడియోలు: missing = వీడియో లేనివి మాత్రమే, all = అన్నీ మళ్ళీ, లేదా పేర్లు (space తో: home sametalu poems)"
+        description: "missing = లేనివి మాత్రమే (వీడియో, మాట) · all = అన్నీ మళ్ళీ · లేదా పేర్లు (space తో: home sametalu)"
         default: "missing"
       site:
         description: "ఏ site నుంచి"
@@ -22,41 +23,65 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: demo-videos
+  cancel-in-progress: false
+
 jobs:
   record:
     if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
         with:
           ref: main
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - name: ffmpeg
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg
 
       - name: Which pages
         id: which
         env:
           PAGES: ${{ inputs.pages || 'missing' }}
         run: |
+          VOICE_ARGS=""
           if [ "$PAGES" = "missing" ]; then
-            PAGES=$(node -e 'import("./scripts/demo-pages.mjs").then(({demoPages})=>{const fs=require("fs");console.log(demoPages().filter(p=>!fs.existsSync("public/videos/"+p.slug+".webm")).map(p=>p.slug).join(" "))})')
-            [ -z "$PAGES" ] && echo "✓ అన్ని పేజీలకు వీడియో ఉంది." && echo "pages=" >> "$GITHUB_OUTPUT" && exit 0
-          elif [ "$PAGES" = "all" ]; then PAGES=""; fi
-          echo "pages=${PAGES:-all}" >> "$GITHUB_OUTPUT"
-          echo "వీడియోలు: ${PAGES:-అన్నీ}"
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: "24"
+            RECORD=$(node -e 'import("./scripts/demo-pages.mjs").then(({demoPages})=>{const fs=require("fs");console.log(demoPages().filter(p=>!fs.existsSync("public/videos/"+p.slug+".webm")).map(p=>p.slug).join(" "))})')
+          elif [ "$PAGES" = "all" ]; then
+            RECORD="all"
+          else
+            RECORD="$PAGES"; VOICE_ARGS="$PAGES"
+          fi
+          # మాట లేని వీడియోలు ఎన్ని?
+          SILENT=0
+          for f in public/videos/*.webm; do
+            [ -e "$f" ] || continue
+            [ -z "$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$f")" ] && SILENT=$((SILENT+1))
+          done
+          echo "record=$RECORD" >> "$GITHUB_OUTPUT"
+          echo "voice_args=$VOICE_ARGS" >> "$GITHUB_OUTPUT"
+          if [ -z "$RECORD" ] && [ "$SILENT" = 0 ]; then
+            echo "✓ అన్ని పేజీలకు వీడియో, అన్ని వీడియోల్లో మాట ఉన్నాయి."
+            echo "work=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "వీడియో తీయాల్సినవి: ${RECORD:-ఏవీ లేవు} · మాట లేని వీడియోలు: $SILENT"
+            echo "work=yes" >> "$GITHUB_OUTPUT"
+          fi
 
       # తెలుగు, దేవనాగరి … వీడియోలో అక్షరాలు డబ్బాలుగా రాకూడదు
       - name: Indic fonts
-        if: steps.which.outputs.pages != ''
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q fonts-noto-core fonts-noto-ui-core
+        if: steps.which.outputs.record != ''
+        run: sudo apt-get install -y -q fonts-noto-core fonts-noto-ui-core
 
       - name: Install webreel browser
-        if: steps.which.outputs.pages != ''
+        if: steps.which.outputs.record != ''
         run: |
           npx --yes webreel@0.1.4 install
           # webreel starts Chrome with --enable-begin-frame-control; on machines without a GPU
@@ -66,31 +91,45 @@ jobs:
           printf '%s\n' '#!/bin/bash' 'args=()' 'for a in "$@"; do [ "$a" = "--enable-begin-frame-control" ] || args+=("$a"); done' "exec \"$BIN.real\" \"\${args[@]}\"" > "$BIN"
           chmod +x "$BIN"
 
-      - name: Record
-        if: steps.which.outputs.pages != ''
+      - name: Record videos
+        if: steps.which.outputs.record != ''
         env:
           BASE_URL: ${{ inputs.site || 'https://ratnalabala.vercel.app' }}
-          PAGES: ${{ steps.which.outputs.pages }}
+          RECORD: ${{ steps.which.outputs.record }}
+          FFMPEG_PATH: /usr/bin/ffmpeg
         run: |
           node scripts/webreel-config.mjs
-          [ "$PAGES" = "all" ] && PAGES=""
-          npx --yes webreel@0.1.4 record $PAGES
-          node scripts/videos-manifest.mjs
+          [ "$RECORD" = "all" ] && RECORD=""
+          npx --yes webreel@0.1.4 record $RECORD
+
+      - name: Captions
+        if: steps.which.outputs.work == 'yes'
+        run: node scripts/videos-manifest.mjs
+
+      # మొత్తం project install అవసరం లేదు — Edge గొంతు library మాత్రమే
+      - name: Telugu voice into the videos
+        if: steps.which.outputs.work == 'yes'
+        env:
+          TTS_MODULE: ${{ runner.temp }}/tts
+          VOICE_ARGS: ${{ steps.which.outputs.voice_args }}
+        run: |
+          npm i --prefix "$RUNNER_TEMP/tts" --no-audit --no-fund @andresaya/edge-tts@1.9.1
+          node scripts/demo-voice.mjs $VOICE_ARGS
 
       - name: Open pull request
-        if: steps.which.outputs.pages != ''
+        if: steps.which.outputs.work == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$(git status --porcelain public/videos)" ]; then echo "కొత్త వీడియోలు లేవు"; exit 0; fi
+          if [ -z "$(git status --porcelain public/videos)" ]; then echo "కొత్త మార్పులు లేవు"; exit 0; fi
           BR="demo-videos-${{ github.run_id }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BR"
           git add public/videos
-          git commit -m "Demo videos: $(ls public/videos/*.webm | wc -l) పేజీలు"
+          git commit -m "Demo videos: తెలుగు మాటతో ($(git diff --cached --name-only -- '*.webm' | wc -l) వీడియోలు)"
           git push origin "$BR"
           gh pr create --base main --head "$BR" \
-            --title "Demo videos ($(date +%d-%m-%Y))" \
-            --body "Files changed లో ప్రతి వీడియో చూడండి. బాగోలేనివి తీసేసి Merge చేయండి." \
+            --title "Demo videos తెలుగు మాటతో ($(date +%d-%m-%Y))" \
+            --body "Files changed లో ప్రతి వీడియో ▶ చేసి వినండి. బాగోలేనివి తీసేసి Merge చేయండి." \
           || echo "PR తెరవలేకపోయాం — Settings → Actions → General → 'Allow GitHub Actions to create and approve pull requests' ఆన్ చేయండి, లేదా branch $BR నుంచి మీరే PR తెరవండి."

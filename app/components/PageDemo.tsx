@@ -4,7 +4,8 @@
 // "▶ చూసి నేర్చుకోండి": ఈ పేజీకి demo వీడియో ఉంటే, పేజీ పైన ముడుచుకున్న చిన్న పెట్టె.
 //  • వీడియో: public/videos/<పేజీ>.webm (webreel తో — scripts/webreel-config.mjs)
 //  • తెలుగు captions: public/videos/<పేజీ>.vtt (scripts/videos-manifest.mjs)
-//  • మాట: వీడియో ▶ నొక్కితే చాలు, ప్రతి caption వచ్చినప్పుడు అదే వాక్యాన్ని చదువుతుంది. బటన్లు, ఎంపికలు లేవు.
+//  • మాట: వీడియో ▶ నొక్కితే చాలు. మాట వీడియో లోనే ఉంటుంది (scripts/demo-voice.mjs, శ్రుతి గొంతు);
+//    మాట కలపని పాత వీడియోలకు మాత్రమే, ప్రతి caption వచ్చినప్పుడు browser లో చదువుతుంది. బటన్లు, ఎంపికలు లేవు.
 //    గొంతు: మన /api/tts (Edge: శ్రుతి / మోహన్, రాకపోతే Google); అదీ రాకపోతే
 //    browser లోని తెలుగు గొంతు. పంపేది సైట్ వాక్యాలు మాత్రమే, పాఠకుడి సమాచారం ఏదీ కాదు.
 // ఎవరైనా ▶ నొక్కినప్పుడే వీడియో, మాట load అవుతాయి. ?tour=1 (వీడియో రికార్డింగ్) లో దాగుతుంది.
@@ -12,7 +13,16 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { speakTelugu } from "@/app/components/TeluguDataGrid";
 
-export type DemoEntry = { file: string; poster?: string; captions?: string; lines?: string[]; label?: string; path?: string };
+export type DemoEntry = {
+  file: string;
+  poster?: string;
+  captions?: string;
+  lines?: string[];
+  label?: string;
+  path?: string;
+  /** మాట వీడియో లోనే ఉంది (scripts/demo-voice.mjs): అప్పుడు browser లో TTS అవసరం లేదు */
+  voiced?: boolean;
+};
 type Entry = DemoEntry;
 type Voice = "female" | "male";
 const VOICE: Voice = "female"; // శ్రుతి గొంతు
@@ -120,11 +130,14 @@ export function DemoPlayer({ entry }: { entry: Entry }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const queue = useRef<number[]>([]);
   const speaking = useRef(false);
-  const lines = entry.lines ?? NO_LINES;
+  const voiced = !!entry.voiced;
+  // మాట వీడియోలోనే ఉంటే ఇక్కడ చదవాల్సిన పని లేదు; లేని పాత వీడియోలకు మాత్రమే browser లో మాట
+  const lines = voiced ? NO_LINES : (entry.lines ?? NO_LINES);
 
   /** ఒకే audio: ▶ నొక్కిన క్షణంలో అన్‌లాక్ చేసి, తర్వాత అన్ని వాక్యాలకూ అదే వాడతాం */
   const getAudio = () => (audioRef.current ??= new Audio());
   const unlockAudio = () => {
+    if (voiced) return;
     const a = getAudio();
     if (!SILENCE || !a.paused) return;
     a.src = SILENCE;
@@ -201,6 +214,7 @@ export function DemoPlayer({ entry }: { entry: Entry }) {
       }
     };
     const onPlay = () => {
+      if (voiced || !lines.length) return;
       v.playbackRate = 0.85; // మాటకు సమయం
       lines.forEach((l) => void ttsUrl(l, VOICE)); // ముందే తెచ్చిపెట్టు
       onCue(); // ఇప్పటికే caption మీద ఉంటే
@@ -217,7 +231,7 @@ export function DemoPlayer({ entry }: { entry: Entry }) {
       v.removeEventListener("seeking", stopSpeech);
       v.removeEventListener("ended", stopSpeech);
     };
-  }, [entry, lines, speakNext, stopSpeech]);
+  }, [entry, voiced, lines, speakNext, stopSpeech]);
 
   useEffect(
     () => () => {
@@ -234,7 +248,7 @@ export function DemoPlayer({ entry }: { entry: Entry }) {
         src={entry.file}
         poster={entry.poster}
         controls
-        muted
+        muted={!voiced}
         playsInline
         preload="none"
         aria-describedby={noteId}

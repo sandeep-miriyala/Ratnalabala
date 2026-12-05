@@ -2,8 +2,9 @@
 // `webreel record` తర్వాత నడపండి:  node scripts/videos-manifest.mjs
 //  1. webreel PNG thumbnail ల నుంచి చిన్న JPG posters (ffmpeg ఉంటే).
 //  2. ప్రతి వీడియోకు తెలుగు captions (public/videos/<పేజీ>.vtt): 4 చిన్న వాక్యాలు.
-//     "🔊 మాటతో చూడండి" నొక్కితే PageDemo ఇవే వాక్యాలను మాటగా చదువుతుంది (/api/tts).
+//     ఇవే వాక్యాలు scripts/demo-voice.mjs తో వీడియోలో మాటగా కలుస్తాయి.
 //  3. public/videos/manifest.json: ఏ పేజీకి వీడియో, poster, captions, వాక్యాలు.
+//  తర్వాత: node scripts/demo-voice.mjs → అవే వాక్యాలు మాటగా వీడియో లోనే.
 // వాక్యాలు: lib/malas.ts లోని పేరు + వివరణ నుంచి. ఏదైనా పేజీకి సొంత వాక్యాలు కావాలంటే
 // కింద LINES లో జోడించండి (4 వాక్యాలు, ఒక్కోటి చిన్నగా).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -14,6 +15,15 @@ import { demoPages } from "./demo-pages.mjs";
 
 const dir = path.join(process.cwd(), "public", "videos");
 const ffmpeg = process.env.FFMPEG_PATH || "ffmpeg";
+const ffprobe = process.env.FFPROBE_PATH || "ffprobe";
+/** వీడియోలో మాట (scripts/demo-voice.mjs) కలిపి ఉందా? ఉంటే దాని captions సమయాలను మార్చం. */
+const hasAudio = (f) => {
+  try {
+    return execFileSync(ffprobe, ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", f]).toString().trim() !== "";
+  } catch {
+    return false;
+  }
+};
 
 // ── పేజీ పేరు, వివరణ: scripts/demo-pages.mjs (lib/malas.ts + మెనూ పేజీలు) ──
 const pages = demoPages();
@@ -63,16 +73,19 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith(".webm")).sort()) {
   const poster = existsSync(jpg) ? `/videos/${slug}.jpg` : existsSync(png) ? `/videos/${slug}.png` : undefined;
 
   const lines = linesFor(slug);
+  const voiced = hasAudio(path.join(dir, f));
   let captions;
-  if (lines) {
+  if (lines && voiced && existsSync(path.join(dir, `${slug}.vtt`))) {
+    captions = `/videos/${slug}.vtt`; // మాటతో సరిపోయే సమయాలు ఇప్పటికే ఉన్నాయి
+  } else if (lines) {
     const vtt = ["WEBVTT", ""];
     lines.forEach((l, i) => vtt.push(String(i + 1), `${ts(TIMES[i][0])} --> ${ts(i === lines.length - 1 ? 60 : TIMES[i][1])}`, l, ""));
     writeFileSync(path.join(dir, `${slug}.vtt`), vtt.join("\n"));
     captions = `/videos/${slug}.vtt`;
   }
 
-  videos[slug] = { file: `/videos/${f}`, label: malas[slug]?.label ?? slug, path: malas[slug]?.path ?? `/${slug}`, ...(poster ? { poster } : {}), ...(captions ? { captions, lines } : {}) };
-  console.log(`${slug.padEnd(18)} ${(statSync(path.join(dir, f)).size / 1024).toFixed(0)} KB${lines ? "  + captions" : ""}`);
+  videos[slug] = { file: `/videos/${f}`, label: malas[slug]?.label ?? slug, path: malas[slug]?.path ?? `/${slug}`, ...(poster ? { poster } : {}), ...(captions ? { captions, lines } : {}), ...(voiced ? { voiced: true } : {}) };
+  console.log(`${slug.padEnd(18)} ${(statSync(path.join(dir, f)).size / 1024).toFixed(0)} KB${lines ? "  + captions" : ""}${voiced ? "  🔊" : ""}`);
 }
 
 writeFileSync(path.join(dir, "manifest.json"), JSON.stringify({ videos }, null, 2) + "\n");
@@ -81,5 +94,5 @@ console.log(`manifest.json: ${Object.keys(videos).length} videos`);
 const missing = pages.filter((p) => !videos[p.slug]);
 if (missing.length) {
   console.log(`\n⚠ వీడియో లేని పేజీలు (${missing.length}): ${missing.map((p) => p.path).join(" ")}`);
-  console.log("  Live site deploy అయ్యాక GitHub Actions "Demo videos" వీటిని తనంతట తానే తీసి PR తెరుస్తుంది.");
+  console.log("  Live site deploy అయ్యాక GitHub Actions \"Demo videos\" వీటిని తనంతట తానే తీసి PR తెరుస్తుంది.");
 } else console.log("✓ అన్ని పేజీలకు వీడియో ఉంది.");
