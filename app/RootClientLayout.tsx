@@ -1,5 +1,6 @@
 "use client";
 
+import PageDemo from "@/app/components/PageDemo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Box, Button, CircularProgress, ClickAwayListener, Fab, IconButton, Stack, TextField, Typography } from "@yuktishaalaa/yuktai/ui";
 import { CloseRounded as CloseRoundedIcon } from "@/lib/yuktai-icons";
@@ -102,6 +103,8 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
   useEffect(() => {
     let closedBefore = fontBarClosedThisVisit;
     try { closedBefore ||= localStorage.getItem(FONT_BAR_KEY) === "1"; } catch { /* storage blocked */ }
+    // ?tour=1 (demo వీడియో రికార్డింగ్): పట్టీ చూపించం, ఈ పరికరంలో గుర్తు కూడా పెట్టం
+    try { closedBefore ||= new URLSearchParams(window.location.search).has("tour"); } catch { /* ignore */ }
     if (closedBefore) { setFontBarOpen(false); return; }
     const close = () => {
       // పాఠకుడు ఇప్పుడే సెట్టింగ్‌లు వాడుతుంటే మూయకూడదు — మరో 15 సెకన్లు
@@ -188,6 +191,8 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
 
       {/* id="main-content" = Navbar skip-link target (and where the "పైకి" button sends focus) */}
       <main id="main-content">
+        {/* ▶ చూసి నేర్చుకోండి — ఈ పేజీకి demo వీడియో ఉంటేనే */}
+        <PageDemo pathname={pathname} />
         {/* Font + size controls: first thing under the menu on every page.
             Inside <main>, so the skip link lands here and readers can fix
             the text size before they start reading. */}

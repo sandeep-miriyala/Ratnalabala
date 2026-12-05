@@ -37,3 +37,26 @@ Node.js 24 → `npm ci` → `.env.local` లో environment variables (API keys 
 
 ---
 తప్పులు, సూచనలు తప్పకుండా చెప్పండి. **— సందీప్ మిరియాల** · యుక్తిశాల AI
+
+## ▶ చూసి నేర్చుకోండి: ప్రతి మాలకు demo వీడియో
+
+ప్రతి మాల పేజీ పైన "▶ చూసి నేర్చుకోండి" అనే ముడుచుకున్న పెట్టె ఉంటుంది. దానిలో ఆ పేజీ ఎలా వాడాలో
+చూపించే చిన్న నిశ్శబ్ద వీడియో (ఫోన్ సైజు). వీడియోలు [webreel](https://github.com/vercel-labs/webreel)
+(Vercel Labs, ఉచితం) తో దానంతట అవే తయారవుతాయి, చేతితో screen recording అవసరం లేదు.
+
+- వీడియోలు: `public/videos/<పేజీ>.webm` + `.jpg` poster, జాబితా `public/videos/manifest.json`
+- పెట్టె: `app/components/PageDemo.tsx` (వీడియో ఉన్న పేజీలకే; ▶ నొక్కినప్పుడే load అవుతుంది)
+- Config: `node scripts/webreel-config.mjs` (`lib/malas.ts` నుంచి, కొత్త మాల జోడిస్తే దానికీ వీడియో)
+
+**వీడియోలు మళ్ళీ తాజాగా (API key లేదు):** GitHub → Actions → **Demo videos** → Run workflow
+(కొన్ని పేజీలే కావాలంటే: `home sametalu`). అది live site నుంచి వీడియోలు తీసి, Pull Request తెరుస్తుంది.
+"Files changed" లో చూసి, బాగోలేనివి తీసేసి, Merge చేయండి.
+
+మీ computer లో:
+
+```
+npm run build && npx next start -p 3000   (లేదా live site: set BASE_URL=https://ratnalabala.vercel.app)
+node scripts/webreel-config.mjs
+npx webreel@0.1.4 record
+node scripts/videos-manifest.mjs
+```

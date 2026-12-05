@@ -1,0 +1,72 @@
+# ▶ చూసి నేర్చుకోండి: ప్రతి మాలకు demo వీడియో — Actions → "Demo videos" → Run workflow.
+# Live site (ratnalabala.vercel.app) ను తెరిచి, ప్రతి పేజీకి ఒక చిన్న నిశ్శబ్ద వీడియో webreel తో
+# (Vercel Labs, ఉచితం) తీసి, public/videos తో Pull Request తెరుస్తుంది. "Files changed" లో చూసి Merge.
+# Live site నుంచే: పద్యాలు, గీత, ఫాంట్లు నిజమైన data తో వస్తాయి. API keys, secrets ఏవీ అవసరం లేదు.
+# ముందు ఈ మార్పు (PageDemo + ?tour=1) live site కి deploy అయి ఉండాలి.
+name: Demo videos
+
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "ఈ వీడియోలు మాత్రమే (ఐచ్ఛికం, space తో: home sametalu poems). ఖాళీ = అన్ని పేజీలు"
+        default: ""
+      site:
+        description: "ఏ site నుంచి"
+        default: "https://ratnalabala.vercel.app"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      # తెలుగు, దేవనాగరి … వీడియోలో అక్షరాలు డబ్బాలుగా రాకూడదు
+      - name: Indic fonts
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-core fonts-noto-ui-core
+
+      - name: Install webreel browser
+        run: |
+          npx --yes webreel@0.1.4 install
+          # webreel starts Chrome with --enable-begin-frame-control; on machines without a GPU
+          # screenshots can then hang. A tiny wrapper drops that one flag.
+          BIN=$(ls -d ~/.webreel/bin/chrome-headless-shell/*/chrome-headless-shell | head -1)
+          mv "$BIN" "$BIN.real"
+          printf '%s\n' '#!/bin/bash' 'args=()' 'for a in "$@"; do [ "$a" = "--enable-begin-frame-control" ] || args+=("$a"); done' "exec \"$BIN.real\" \"\${args[@]}\"" > "$BIN"
+          chmod +x "$BIN"
+
+      - name: Record
+        env:
+          BASE_URL: ${{ inputs.site }}
+        run: |
+          node scripts/webreel-config.mjs
+          npx --yes webreel@0.1.4 record ${{ inputs.pages }}
+          node scripts/videos-manifest.mjs
+
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain public/videos)" ]; then echo "కొత్త వీడియోలు లేవు"; exit 0; fi
+          BR="demo-videos-${{ github.run_id }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BR"
+          git add public/videos
+          git commit -m "Demo videos: $(ls public/videos/*.webm | wc -l) పేజీలు"
+          git push origin "$BR"
+          gh pr create --base main --head "$BR" \
+            --title "Demo videos ($(date +%d-%m-%Y))" \
+            --body "Files changed లో ప్రతి వీడియో చూడండి. బాగోలేనివి తీసేసి Merge చేయండి." \
+          || echo "PR తెరవలేకపోయాం — Settings → Actions → General → 'Allow GitHub Actions to create and approve pull requests' ఆన్ చేయండి, లేదా branch $BR నుంచి మీరే PR తెరవండి."

@@ -41,3 +41,6 @@ build-output-*.txt
 *-diagnostics.txt
 *-error-lines.txt
 *-check-output.txt
+
+# webreel work files (frames, raw recordings)
+.webreel/

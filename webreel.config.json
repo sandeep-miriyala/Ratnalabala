@@ -1,0 +1,1182 @@
+{
+  "$schema": "https://webreel.dev/schema/v1.json",
+  "outDir": "public/videos/",
+  "baseUrl": "http://localhost:3000",
+  "viewport": {
+    "width": 400,
+    "height": 760
+  },
+  "defaultDelay": 500,
+  "videos": {
+    "home": {
+      "url": "/?tour=1",
+      "output": "home.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "aksharamala": {
+      "url": "/aksharamala?tour=1",
+      "output": "aksharamala.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "guninta": {
+      "url": "/guninta?tour=1",
+      "output": "guninta.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "padalamala": {
+      "url": "/padalamala?tour=1",
+      "output": "padalamala.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "sametalu": {
+      "url": "/sametalu?tour=1",
+      "output": "sametalu.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "sandhi": {
+      "url": "/sandhi?tour=1",
+      "output": "sandhi.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "samasa": {
+      "url": "/samasa?tour=1",
+      "output": "samasa.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "poems": {
+      "url": "/poems?tour=1",
+      "output": "poems.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "mirapoems": {
+      "url": "/mirapoems?tour=1",
+      "output": "mirapoems.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "shatakamu": {
+      "url": "/shatakamu?tour=1",
+      "output": "shatakamu.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "smruthimala": {
+      "url": "/smruthimala?tour=1",
+      "output": "smruthimala.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "kathamala": {
+      "url": "/kathamala?tour=1",
+      "output": "kathamala.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "parabhava": {
+      "url": "/parabhava?tour=1",
+      "output": "parabhava.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "geeta": {
+      "url": "/geeta?tour=1",
+      "output": "geeta.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "prashnottari": {
+      "url": "/prashnottari?tour=1",
+      "output": "prashnottari.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "panchangam": {
+      "url": "/panchangam?tour=1",
+      "output": "panchangam.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "tithulu": {
+      "url": "/tithulu?tour=1",
+      "output": "tithulu.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "my-reading": {
+      "url": "/my-reading?tour=1",
+      "output": "my-reading.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "gnanamala": {
+      "url": "/gnanamala?tour=1",
+      "output": "gnanamala.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "khatimala": {
+      "url": "/khatiMala?tour=1",
+      "output": "khatimala.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "chitramala": {
+      "url": "/chitramala?tour=1",
+      "output": "chitramala.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "swaramala": {
+      "url": "/swaramala?tour=1",
+      "output": "swaramala.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "lipimala": {
+      "url": "/lipimala?tour=1",
+      "output": "lipimala.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "rahasyabhasha": {
+      "url": "/rahasyabhasha?tour=1",
+      "output": "rahasyabhasha.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "shailimala": {
+      "url": "/shailimala?tour=1",
+      "output": "shailimala.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    },
+    "news": {
+      "url": "/news?tour=1",
+      "output": "news.webm",
+      "fps": 20,
+      "quality": 35,
+      "thumbnail": {
+        "time": 3
+      },
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "main",
+          "timeout": 20000
+        },
+        {
+          "action": "pause",
+          "ms": 1500
+        },
+        {
+          "action": "moveTo",
+          "selector": "main h1, .rb-page-title, main h2",
+          "delay": 1500
+        },
+        {
+          "action": "scroll",
+          "y": 500,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1600
+        },
+        {
+          "action": "scroll",
+          "y": 600,
+          "delay": 1400
+        },
+        {
+          "action": "scroll",
+          "y": -3000,
+          "delay": 1200
+        }
+      ]
+    }
+  }
+}

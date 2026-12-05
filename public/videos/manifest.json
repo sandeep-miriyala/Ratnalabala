@@ -1,0 +1,96 @@
+{
+  "videos": {
+    "aksharamala": {
+      "file": "/videos/aksharamala.webm",
+      "poster": "/videos/aksharamala.jpg"
+    },
+    "chitramala": {
+      "file": "/videos/chitramala.webm",
+      "poster": "/videos/chitramala.jpg"
+    },
+    "geeta": {
+      "file": "/videos/geeta.webm",
+      "poster": "/videos/geeta.jpg"
+    },
+    "guninta": {
+      "file": "/videos/guninta.webm",
+      "poster": "/videos/guninta.jpg"
+    },
+    "home": {
+      "file": "/videos/home.webm",
+      "poster": "/videos/home.jpg"
+    },
+    "kathamala": {
+      "file": "/videos/kathamala.webm",
+      "poster": "/videos/kathamala.jpg"
+    },
+    "khatimala": {
+      "file": "/videos/khatimala.webm",
+      "poster": "/videos/khatimala.jpg"
+    },
+    "lipimala": {
+      "file": "/videos/lipimala.webm",
+      "poster": "/videos/lipimala.jpg"
+    },
+    "my-reading": {
+      "file": "/videos/my-reading.webm",
+      "poster": "/videos/my-reading.jpg"
+    },
+    "news": {
+      "file": "/videos/news.webm",
+      "poster": "/videos/news.jpg"
+    },
+    "padalamala": {
+      "file": "/videos/padalamala.webm",
+      "poster": "/videos/padalamala.jpg"
+    },
+    "panchangam": {
+      "file": "/videos/panchangam.webm",
+      "poster": "/videos/panchangam.jpg"
+    },
+    "parabhava": {
+      "file": "/videos/parabhava.webm",
+      "poster": "/videos/parabhava.jpg"
+    },
+    "prashnottari": {
+      "file": "/videos/prashnottari.webm",
+      "poster": "/videos/prashnottari.jpg"
+    },
+    "rahasyabhasha": {
+      "file": "/videos/rahasyabhasha.webm",
+      "poster": "/videos/rahasyabhasha.jpg"
+    },
+    "samasa": {
+      "file": "/videos/samasa.webm",
+      "poster": "/videos/samasa.jpg"
+    },
+    "sametalu": {
+      "file": "/videos/sametalu.webm",
+      "poster": "/videos/sametalu.jpg"
+    },
+    "sandhi": {
+      "file": "/videos/sandhi.webm",
+      "poster": "/videos/sandhi.jpg"
+    },
+    "shailimala": {
+      "file": "/videos/shailimala.webm",
+      "poster": "/videos/shailimala.jpg"
+    },
+    "shatakamu": {
+      "file": "/videos/shatakamu.webm",
+      "poster": "/videos/shatakamu.jpg"
+    },
+    "smruthimala": {
+      "file": "/videos/smruthimala.webm",
+      "poster": "/videos/smruthimala.jpg"
+    },
+    "swaramala": {
+      "file": "/videos/swaramala.webm",
+      "poster": "/videos/swaramala.jpg"
+    },
+    "tithulu": {
+      "file": "/videos/tithulu.webm",
+      "poster": "/videos/tithulu.jpg"
+    }
+  }
+}

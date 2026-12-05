@@ -265,6 +265,7 @@ export default function PoemBrowser({ poetId, poetryName, authors, toolName, hea
       {heading && (
         <Box sx={{ textAlign: "center", mb: { xs: 2.5, sm: 3 } }}>
           <Typography
+            component="h1"
             variant="h3"
             fontWeight={800}
             sx={{
