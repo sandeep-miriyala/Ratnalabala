@@ -38,7 +38,7 @@ const NAV_GROUPS: NavGroup[] = MALA_GROUPS.map((g: MalaGroup) => ({
 }));
 
 const HOME_LABEL = "ముంగిలి";
-const FEEDBACK_URL = "https://forms.gle/z4zugcnmZrW9d9cR9";
+const FEEDBACK_URL = "https://forms.gle/neSAQEpdRrQZPCCQ8";
 const MAIN_CONTENT_ID = "main-content";
 
 const isActivePath = (path: string, pathname: string | null) => !!pathname && (pathname === path || (path !== "/" && pathname.startsWith(`${path}/`)));

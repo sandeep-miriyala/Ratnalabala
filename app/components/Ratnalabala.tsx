@@ -44,7 +44,7 @@ interface Poem {
 
 const POETRY_NAME = "రత్నాలబాల – జ్ఞానమాల";
 const AUTHORS: string | string[] = "మిరియాల వెంకటరత్నం";
-const FEEDBACK_URL = "https://forms.gle/z4zugcnmZrW9d9cR9";
+const FEEDBACK_URL = "https://forms.gle/neSAQEpdRrQZPCCQ8";
 
 const SOMANA = `అమిత యశస్క ఆద్యయన ఇద్రుచి ఈశ్వర ఉగ్ర ఊర్జిత
 క్రమ ఋషభాంక ౠజిహర ఌస్తిత ౡస్మిత ఏకరుద్ర ఐం
