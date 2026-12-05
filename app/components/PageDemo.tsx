@@ -115,7 +115,17 @@ export default function PageDemo({ pathname }: { pathname: string | null }) {
   if (!entry) return null;
   return (
     <details className="rb-demo" onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary>▶ చూసి నేర్చుకోండి (చిన్న వీడియో)</summary>
+      {/* కంటికి వెంటనే కనిపించే కార్డు: చిన్న బొమ్మ + పెద్ద ▶ + "మాటతో" */}
+      <summary className="rb-demo__cta">
+        <span className="rb-demo__thumb" aria-hidden="true">
+          {entry.poster && <img src={entry.poster} alt="" width={56} height={106} loading="lazy" decoding="async" />}
+          <span className="rb-demo__play">{open ? "✕" : "▶"}</span>
+        </span>
+        <span className="rb-demo__text">
+          <strong>{open ? "వీడియో మూసేయండి" : "ఈ పేజీ ఎలా వాడాలి? చూసి నేర్చుకోండి"}</strong>
+          {!open && <small>15 సెకన్ల చిన్న వీడియో · తెలుగు మాటతో 🔊</small>}
+        </span>
+      </summary>
       {open && <DemoPlayer entry={entry} />}
     </details>
   );
