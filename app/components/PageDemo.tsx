@@ -4,8 +4,8 @@
 // "▶ చూసి నేర్చుకోండి": ఈ పేజీకి demo వీడియో ఉంటే, పేజీ పైన ముడుచుకున్న చిన్న పెట్టె.
 //  • వీడియో: public/videos/<పేజీ>.webm (webreel తో — scripts/webreel-config.mjs)
 //  • తెలుగు captions: public/videos/<పేజీ>.vtt (scripts/videos-manifest.mjs)
-//  • "🔊 మాటతో చూడండి": ప్రతి caption వచ్చినప్పుడు అదే వాక్యాన్ని మాటగా చదువుతుంది.
-//    గొంతు: మన /api/tts (Microsoft Edge తెలుగు గొంతులు — శ్రుతి / మోహన్); అది రాకపోతే
+//  • మాట: వీడియో ▶ నొక్కితే చాలు, ప్రతి caption వచ్చినప్పుడు అదే వాక్యాన్ని చదువుతుంది. బటన్లు, ఎంపికలు లేవు.
+//    గొంతు: మన /api/tts (Edge: శ్రుతి / మోహన్, రాకపోతే Google); అదీ రాకపోతే
 //    browser లోని తెలుగు గొంతు. పంపేది సైట్ వాక్యాలు మాత్రమే, పాఠకుడి సమాచారం ఏదీ కాదు.
 // ఎవరైనా ▶ నొక్కినప్పుడే వీడియో, మాట load అవుతాయి. ?tour=1 (వీడియో రికార్డింగ్) లో దాగుతుంది.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -15,6 +15,7 @@ import { speakTelugu } from "@/app/components/TeluguDataGrid";
 export type DemoEntry = { file: string; poster?: string; captions?: string; lines?: string[]; label?: string; path?: string };
 type Entry = DemoEntry;
 type Voice = "female" | "male";
+const VOICE: Voice = "female"; // శ్రుతి గొంతు
 
 let manifest: Promise<Record<string, Entry>> | null = null;
 export const loadManifest = () =>
@@ -25,24 +26,60 @@ export const loadManifest = () =>
 
 const slugOf = (path: string) => (path === "/" ? "home" : path.replace(/^\//, "").replace(/\/$/, "").toLowerCase());
 
-/** ఒక వాక్యం → మాట (MP3 blob URL). ఒకసారి తెచ్చినది మళ్ళీ తేము. */
+/** ఒక వాక్యం → మాట (MP3 blob URL). ముందు Edge గొంతు, రాకపోతే Google. ఒకసారి తెచ్చినది మళ్ళీ తేము. */
 const audioCache = new Map<string, Promise<string | null>>();
+async function fetchTts(text: string, source: "edge" | "google", voice: Voice): Promise<string | null> {
+  try {
+    const r = await fetch("/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, source, voice }),
+    });
+    const b = r.ok ? await r.blob() : null;
+    return b && b.size > 200 ? URL.createObjectURL(b) : null;
+  } catch {
+    return null;
+  }
+}
 function ttsUrl(text: string, voice: Voice): Promise<string | null> {
   const key = `${voice}|${text}`;
   let p = audioCache.get(key);
   if (!p) {
-    p = fetch("/api/tts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, source: "edge", voice }),
-    })
-      .then((r) => (r.ok ? r.blob() : null))
-      .then((b) => (b && b.size > 0 ? URL.createObjectURL(b) : null))
-      .catch(() => null);
+    p = fetchTts(text, "edge", voice).then((u) => u ?? fetchTts(text, "google", voice));
+    // విఫలమైతే cache లో ఉంచం: తర్వాతిసారి మళ్ళీ ప్రయత్నిస్తాం
+    p.then((u) => u || audioCache.delete(key));
     audioCache.set(key, p);
   }
   return p;
 }
+
+/** నిశ్శబ్దం (చిన్న WAV): నొక్కిన క్షణంలోనే audio ని "అన్‌లాక్" చేయడానికి (iPhone, కొన్ని Android లు
+ *  నొక్కకుండా శబ్దం రానివ్వవు; ఒకసారి అన్‌లాక్ అయిన అదే audio తర్వాత వాక్యాలు చదవగలదు). */
+const SILENCE = (() => {
+  const n = 800; // 0.1 s @ 8 kHz, 8-bit mono
+  const b = new Uint8Array(44 + n);
+  const dv = new DataView(b.buffer);
+  const s = (o: number, t: string) => [...t].forEach((c, i) => (b[o + i] = c.charCodeAt(0)));
+  s(0, "RIFF"); dv.setUint32(4, 36 + n, true); s(8, "WAVEfmt "); dv.setUint32(16, 16, true);
+  dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true);
+  dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); s(36, "data"); dv.setUint32(40, n, true);
+  b.fill(128, 44);
+  let bin = "";
+  b.forEach((x) => (bin += String.fromCharCode(x)));
+  return typeof btoa === "function" ? `data:audio/wav;base64,${btoa(bin)}` : "";
+})();
+
+const NO_LINES: string[] = [];
+
+/** browser లో తెలుగు గొంతు ఉందా? */
+const hasTeluguVoice = () => {
+  try {
+    return window.speechSynthesis?.getVoices().some((v) => v.lang.toLowerCase().startsWith("te")) ?? false;
+  } catch {
+    return false;
+  }
+};
+
 
 /** పేజీ పైన ముడుచుకున్న "▶ చూసి నేర్చుకోండి" పెట్టె */
 export default function PageDemo({ pathname }: { pathname: string | null }) {
@@ -74,24 +111,34 @@ export default function PageDemo({ pathname }: { pathname: string | null }) {
   );
 }
 
-/** వీడియో + తెలుగు captions + "🔊 మాటతో చూడండి" (వీడియోల పేజీ కూడా ఇదే వాడుతుంది) */
+/** వీడియో + తెలుగు captions + మాట (వీడియోల పేజీ కూడా ఇదే వాడుతుంది).
+ *  బటన్లు, ఎంపికలు ఏవీ లేవు: వీడియో ▶ నొక్కితే చాలు, ప్రతి caption వచ్చినప్పుడు అదే వాక్యం మాటగా వస్తుంది. */
 export function DemoPlayer({ entry }: { entry: Entry }) {
   const noteId = useId();
-  const [voiceOn, setVoiceOn] = useState(false);
-  const [voice, setVoice] = useState<Voice>("female");
   const [status, setStatus] = useState("");
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const queue = useRef<number[]>([]);
   const speaking = useRef(false);
-  const voiceOnRef = useRef(false);
-  voiceOnRef.current = voiceOn;
+  const lines = entry.lines ?? NO_LINES;
+
+  /** ఒకే audio: ▶ నొక్కిన క్షణంలో అన్‌లాక్ చేసి, తర్వాత అన్ని వాక్యాలకూ అదే వాడతాం */
+  const getAudio = () => (audioRef.current ??= new Audio());
+  const unlockAudio = () => {
+    const a = getAudio();
+    if (!SILENCE || !a.paused) return;
+    a.src = SILENCE;
+    a.play().catch(() => {});
+  };
 
   const stopSpeech = useCallback(() => {
     queue.current = [];
     speaking.current = false;
-    audioRef.current?.pause();
-    audioRef.current = null;
+    const a = audioRef.current;
+    if (a) {
+      a.onended = a.onerror = null;
+      a.pause();
+    }
     try {
       window.speechSynthesis?.cancel();
     } catch {
@@ -101,37 +148,51 @@ export function DemoPlayer({ entry }: { entry: Entry }) {
 
   /** వరుసలో ఉన్న తర్వాతి వాక్యాన్ని చదువు (ఒకదాని తర్వాత ఒకటి, మధ్యలో కట్ చేయకుండా) */
   const speakNext = useCallback(async () => {
-    if (speaking.current || !entry?.lines) return;
+    if (speaking.current) return;
     const i = queue.current.shift();
     if (i === undefined) return;
-    const text = entry.lines[i];
+    const text = lines[i];
     if (!text) return;
     speaking.current = true;
+    let finished = false;
     const done = () => {
+      if (finished) return;
+      finished = true;
       speaking.current = false;
-      if (voiceOnRef.current) speakNext();
+      speakNext();
     };
-    const url = await ttsUrl(text, voice);
-    if (!voiceOnRef.current) return void (speaking.current = false);
-    if (url) {
-      const a = new Audio(url);
-      audioRef.current = a;
-      a.onended = done;
-      a.onerror = done;
-      a.play().catch(() => speakTelugu(text, 0.85, done));
-    } else {
-      speakTelugu(text, 0.85, done); // /api/tts రాకపోతే browser గొంతు
-    }
-  }, [entry, voice]);
+    const browserVoice = () => {
+      if (!("speechSynthesis" in window) || !hasTeluguVoice()) {
+        setStatus("మాట రాలేదు (internet చూడండి). వీడియో కింది తెలుగు అక్షరాలు చదవండి.");
+        return done();
+      }
+      speakTelugu(text, 0.85, done);
+      setTimeout(done, 9000); // onend రాకపోతే ఆగిపోకుండా
+    };
+    const url = await ttsUrl(text, VOICE);
+    if (!speaking.current) return; // ఈలోగా ఆపేశారు
+    if (!url) return browserVoice();
+    const a = getAudio();
+    a.onended = done;
+    a.onerror = browserVoice;
+    a.src = url;
+    a.play().then(
+      () => setStatus(""),
+      () => {
+        setStatus("మాట కోసం వీడియోను ఆపి, ▶ మళ్ళీ నొక్కండి.");
+        done();
+      },
+    );
+  }, [lines]);
 
-  // caption మారినప్పుడు ఆ వాక్యాన్ని వరుసలో పెట్టు
+  // వీడియో ప్లే అవుతుంటే: caption మారినప్పుడు ఆ వాక్యం చదువు. ఆపితే / జరిపితే మాట కూడా ఆగుతుంది.
   useEffect(() => {
     const v = videoRef.current;
     const track = v?.textTracks?.[0];
-    if (!v || !track) return;
-    track.mode = "showing";
+    if (!v) return;
+    if (track) track.mode = "showing";
     const onCue = () => {
-      if (!voiceOnRef.current || v.paused) return;
+      if (v.paused || !track) return;
       const cue = track.activeCues?.[0] as VTTCue | undefined;
       const i = cue ? Number(cue.id) - 1 : -1;
       if (i >= 0 && !queue.current.includes(i)) {
@@ -139,69 +200,58 @@ export function DemoPlayer({ entry }: { entry: Entry }) {
         speakNext();
       }
     };
-    const onStop = () => stopSpeech();
-    track.addEventListener("cuechange", onCue);
-    v.addEventListener("pause", onStop);
-    v.addEventListener("seeking", onStop);
-    return () => {
-      track.removeEventListener("cuechange", onCue);
-      v.removeEventListener("pause", onStop);
-      v.removeEventListener("seeking", onStop);
+    const onPlay = () => {
+      v.playbackRate = 0.85; // మాటకు సమయం
+      lines.forEach((l) => void ttsUrl(l, VOICE)); // ముందే తెచ్చిపెట్టు
+      onCue(); // ఇప్పటికే caption మీద ఉంటే
     };
-  }, [entry, speakNext, stopSpeech]);
+    track?.addEventListener("cuechange", onCue);
+    v.addEventListener("play", onPlay);
+    v.addEventListener("pause", stopSpeech);
+    v.addEventListener("seeking", stopSpeech);
+    v.addEventListener("ended", stopSpeech);
+    return () => {
+      track?.removeEventListener("cuechange", onCue);
+      v.removeEventListener("play", onPlay);
+      v.removeEventListener("pause", stopSpeech);
+      v.removeEventListener("seeking", stopSpeech);
+      v.removeEventListener("ended", stopSpeech);
+    };
+  }, [entry, lines, speakNext, stopSpeech]);
 
-  useEffect(() => stopSpeech, [stopSpeech]);
-
-  const toggleVoice = async () => {
-    const v = videoRef.current;
-    if (!v || !entry?.lines) return;
-    if (voiceOn) {
-      setVoiceOn(false);
-      voiceOnRef.current = false;
+  useEffect(
+    () => () => {
       stopSpeech();
-      v.playbackRate = 1;
-      setStatus("మాట ఆపారు.");
-      return;
-    }
-    setVoiceOn(true);
-    voiceOnRef.current = true;
-    setStatus("మాట సిద్ధం చేస్తున్నాం…");
-    // మొదటి వాక్యం సిద్ధమయ్యాకే వీడియో మొదలు; మిగతావి వెనుక తెస్తాం
-    entry.lines.slice(1).forEach((l) => void ttsUrl(l, voice));
-    await ttsUrl(entry.lines[0], voice);
-    if (!voiceOnRef.current) return;
-    stopSpeech();
-    v.currentTime = 0;
-    v.playbackRate = 0.85; // మాటకు సమయం: కొంచెం నెమ్మదిగా
-    setStatus("మాటతో ప్లే అవుతోంది.");
-    v.play().catch(() => setStatus("▶ నొక్కి వీడియో ప్లే చేయండి."));
-  };
+      audioRef.current = null;
+    },
+    [stopSpeech],
+  );
 
   return (
     <div className="rb-demo__player">
-      <video ref={videoRef} src={entry.file} poster={entry.poster} controls muted playsInline preload="none" aria-describedby={noteId} crossOrigin="anonymous">
+      <video
+        ref={videoRef}
+        src={entry.file}
+        poster={entry.poster}
+        controls
+        muted
+        playsInline
+        preload="none"
+        aria-describedby={noteId}
+        crossOrigin="anonymous"
+        onPointerDown={unlockAudio}
+        onTouchEnd={unlockAudio}
+        onKeyDown={unlockAudio}
+      >
         {entry.captions && <track kind="captions" src={entry.captions} srcLang="te" label="తెలుగు" default />}
       </video>
-
-      {entry.lines && (
-        <div className="rb-demo__voice">
-          <button type="button" onClick={toggleVoice} aria-pressed={voiceOn} className={voiceOn ? "rb-demo__btn is-on" : "rb-demo__btn"}>
-            {voiceOn ? "🔇 మాట ఆపండి" : "🔊 మాటతో చూడండి"}
-          </button>
-          <label className="rb-demo__pick">
-            గొంతు:{" "}
-            <select value={voice} onChange={(e) => setVoice(e.target.value as Voice)} disabled={voiceOn}>
-              <option value="female">స్త్రీ (శ్రుతి)</option>
-              <option value="male">పురుష (మోహన్)</option>
-            </select>
-          </label>
-        </div>
+      {status && (
+        <p className="rb-demo__status" role="status" aria-live="polite">
+          {status}
+        </p>
       )}
-      <p className="rb-demo__status" role="status" aria-live="polite">
-        {status}
-      </p>
       <p id={noteId} className="rb-demo__note">
-        ఈ పేజీ ఎలా వాడాలో చూపించే చిన్న వీడియో. కింద తెలుగు captions వస్తాయి; &quot;మాటతో చూడండి&quot; నొక్కితే అవే మాటగా వినిపిస్తాయి.
+        ▶ నొక్కండి: ఈ పేజీ ఎలా వాడాలో చూపిస్తూ, తెలుగులో చెబుతుంది.
       </p>
     </div>
   );

@@ -2298,12 +2298,6 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-demo summary:focus-visible { outline: 3px solid var(--focus-ring, var(--primary)); outline-offset: 2px; border-radius: 6px; }
 .rb-demo video { display: block; width: 100%; max-width: 380px; margin-top: 6px; border-radius: 14px; border: 1px solid var(--border); background: #000; }
 .rb-demo__note { margin: 6px 0 0; font-size: .9rem; color: var(--muted-text, var(--foreground)); }
-.rb-demo__voice { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 8px; max-width: 380px; }
-.rb-demo__btn { font-family: inherit; min-height: 44px; padding: 8px 16px; border-radius: 22px; border: 2px solid var(--primary); background: var(--primary); color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; }
-.rb-demo__btn.is-on { background: transparent; color: var(--primary); }
-.rb-demo__btn:focus-visible, .rb-demo__pick select:focus-visible { outline: 3px solid var(--focus-ring, var(--primary)); outline-offset: 2px; }
-.rb-demo__pick { display: inline-flex; align-items: center; gap: 6px; font-size: .95rem; }
-.rb-demo__pick select { font-family: inherit; min-height: 44px; padding: 4px 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--background, #fff); color: var(--foreground, #000); font-size: 1rem; }
 .rb-demo__status { margin: 4px 0 0; min-height: 1.2em; font-size: .9rem; }
 .rb-demo video::cue { font-size: 1rem; background: rgba(0,0,0,.75); color: #fff; }
 .rb-video-list { list-style: none; padding: 0; margin: 16px 0 32px; display: grid; gap: 8px; }
