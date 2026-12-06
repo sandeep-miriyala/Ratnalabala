@@ -200,6 +200,46 @@ The central Python function contains a broad mix of unrelated services. Over tim
 
 The visible tracked test entry points are limited relative to the Python API's endpoint count and the number of separate search, document, and speech flows. Focused Python/API tests would help protect the existing behavior during cleanup.
 
-## 10. Conclusion
+## 10. Security review
+
+This section identifies source-level risks and hardening opportunities. It is not a penetration test, and it does not establish whether platform-level controls mitigate them in production.
+
+### High-priority items
+
+1. **Restrict the shatakam collection parameter.** `app/api/shatakamu/route.ts` appends the request's `key` directly to a filesystem path. The endpoint should accept only keys from `POETRY_FOLDERS` (with the existing `all` special case) before reading files. The Python API's `safe_collection_path()` is a better pattern to follow.
+2. **Harden URL fetching against SSRF and redirects.** The news extractor in `api/main.py` filters some private host strings, but hostname-string checks do not cover every IP representation or DNS resolution to private addresses. Its HTTP client follows redirects; redirect destinations should be validated too. Prefer checking resolved addresses and blocking loopback, private, link-local, and reserved ranges on every hop.
+3. **Bound the general upload route.** `app/api/upload/route.ts` buffers the entire uploaded file before processing it and does not apply an explicit size or content-type limit in the route. Add a request/file size cap, validate the actual file type, and ensure the temporary file is removed in a `finally` block. The separate PDF endpoint already has a documented size cap.
+4. **Do not expose a filesystem-writing operation as a public GET.** `app/api/generatemd/route.ts` writes generated Markdown to the project directory when called. If this endpoint is still needed, move generation to a build/admin tool or protect it and use a method appropriate for a state-changing operation. Confirm whether its input file exists in the deployed artifact.
+
+### Additional hardening
+
+- **Strengthen Content Security Policy.** `next.config.ts` currently sets `Content-Security-Policy: frame-ancestors 'self'`. That is useful for frame protection, but it does not set script, style, image, or connection source restrictions. Develop a tested CSP (consider report-only rollout first); account for inline scripts and the external services the site uses.
+- **Confirm HSTS at the edge.** An HSTS header is not configured in the app's header list. Verify whether Vercel supplies it for the production domain; if not, configure it for HTTPS deployments.
+- **Review wildcard CORS and public endpoint abuse controls.** Python handlers return `Access-Control-Allow-Origin: *`. This may be intentional for public APIs, but endpoints that consume AI quota, write data, or send messages should have explicit origin policy where appropriate, per-client rate limits, payload limits, and abuse monitoring. CORS by itself is not authentication.
+- **Protect subscription creation and personal data.** The poem subscription API uses a high-entropy bearer token and checks for consent, but the reviewed route has no visible rate limit or verification step. Add abuse controls and document phone-number retention and deletion behavior.
+- **Keep sensitive local files out of source control.** `.env.local` and `android.keystore` were not tracked at review time. Keep them ignored and verify repository history and deployment secret settings without exposing their contents.
+- **Preserve positive controls already present.** The app sets `nosniff`, a referrer policy, frame protections, and a Permissions Policy. The Python poem path helpers perform containment checks, and PDF upload has size/page-related validation.
+
+## 11. Fast-loading and web performance review
+
+These are source-based opportunities, not measured performance results. No Lighthouse, WebPageTest, or production Core Web Vitals run was performed.
+
+### Highest-impact candidates
+
+1. **Reduce JavaScript pulled into the shared client shell.** `app/RootClientLayout.tsx` is a client component and statically imports shared UI including `PageDemo`, `ChatbotWindow`, `PwaInstallPrompt`, and font controls. In particular, `PwaInstallPrompt` is statically imported rather than dynamically loaded as the project rules describe. Lazy-load panels and prompts that are not needed for first paint; then verify the production route chunks.
+2. **Trim global CSS.** `app/globals.css` is about 132 KB as source and is imported from the root layout. Audit unused styles and split feature-specific styles where practical. The source size is not the compressed transfer size, so validate with the production bundle and browser network tools.
+3. **Avoid rescanning the full content corpus per request.** `app/api/shatakamu/route.ts` reads and parses Markdown files synchronously, including all collections for `key=all`. `app/api/agent/pick-poem/route.ts` scans the corpus and random-sorts it on each request. Precompute or cache an index and choose random entries without parsing every file for each request.
+4. **Avoid an unnecessary self-request for poems.** `app/api/getpoems/route.ts` calls the deployed site's hard-coded production origin. Besides local/staging misrouting, this introduces an extra network hop. Use a single environment-aware backend path or a shared server-side data helper.
+5. **Keep the general upload route bounded.** Buffering an unrestricted upload increases memory use and can slow or exhaust a serverless function. Enforce size/type limits before processing and consider streaming where supported.
+
+### Other web performance considerations
+
+- `sw.ts` uses `CacheFirst` for `.md` files, while the cache name uses a manually maintained version (`v7`). Content updates at the same URL can remain stale until the cache is invalidated. Add expiration/revalidation or a deployment-aware content revision and test the offline/update behavior.
+- Most image rendering uses native `<img>` elements; only a small number of `next/image` usages were found. For large or above-the-fold images, measure transfer size, reserve dimensions to prevent layout shift, and use responsive/optimized delivery where it helps. Several existing images already use lazy loading.
+- The demo-video component follows a good pattern: it lazy-loads the video on demand and uses `preload="none"`.
+- Many feature pages are client components. Keep static framing and content server-rendered where feasible, and isolate interactivity into smaller client components.
+- Measure mobile LCP, INP, and CLS in production or with representative throttled tests before choosing further optimizations. Source inspection alone cannot establish that the site is slow or fast.
+
+## 12. Conclusion
 
 The application has a substantial feature set and clear frontend feature groupings, but its backend and content layers span several parallel implementations. The most targeted first cleanup is the page-view API contract and Redis connection handling, followed by using one configurable Python API base URL. Broader Python module extraction should be incremental and supported by endpoint tests.
