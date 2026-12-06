@@ -28,14 +28,13 @@ import { VolunteerActivismTwoTone as VolunteerActivismTwoToneIcon } from "../../
 import { LockTwoTone as LockTwoToneIcon } from "../../lib/yuktai-icons";
 import { GridViewTwoTone as GridViewTwoToneIcon } from "@/lib/yuktai-icons";
 import { PhoneAndroidTwoTone as PhoneAndroidTwoToneIcon } from "../../lib/yuktai-icons";
-
 import { MALA_GROUPS, MALA_COUNT, toneClass, type Tone } from "@/lib/malas";
 import YGrid from "./YuktaiGridClient";
 import DownloadAllPosters from "./DownloadAllPosters";
 import DownloadAllVoices from "./DownloadAllVoices";
 import DownloadAllVideos from "./DownloadAllVideos";
 import PoemRadio from "./Poemradio";
-
+import WordSlideshow from "./WordSlideshow";
 interface Poem {
   title: string;
   content: string;
@@ -332,6 +331,9 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
               </li>
             ))}
           </ul>
+
+          <WordSlideshow />
+
           <div className="rb-row rb-row--center rb-row--stack-xs rb-hero__actions">
             <Button component="a" href="#today-h" className="rb-btn rb-btn--ink rb-btn--lg">
               📘 ఈ రోజు పాఠం
