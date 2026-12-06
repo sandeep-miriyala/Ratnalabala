@@ -82,6 +82,7 @@ export const MALA_GROUPS: MalaGroup[] = [
     items: [
       { label: "ఖతిమాల", path: "/khatiMala", intro: "ఉచిత ఆన్‌లైన్ తెలుగు ఎడిటర్ — PDF, Word, పోస్టర్, వీడియో", Icon: FontDownloadTwoToneIcon },
       { label: "చిత్రమాల", path: "/chitramala", intro: "పద్యాలను చిత్రాలుగా, పోస్టర్లుగా మార్చండి", Icon: ImageTwoToneIcon },
+      { label: "బొమ్మలమాల", path: "/bommalamala", intro: "తెలుగు పదానికి కార్టూన్ బొమ్మ తయారు చేసి PNGగా దించుకోండి", Icon: ImageTwoToneIcon },
       { label: "స్వరమాల", path: "/swaramala", intro: "చదవండి, వినండి — తెలుగు స్వరాల అనుభవం", Icon: MicTwoToneIcon },
       { label: "లిపిమాల", path: "/lipimala", intro: "తెలుగు లిపుల పరిచయం, OCR తో రూపాంతరం", Icon: TranslateTwoToneIcon },
       { label: "విదురమాల", path: "/rahasyabhasha", intro: "రహస్య భాష శైలుల అన్వేషణ, అభ్యాసం", Icon: VpnKeyTwoToneIcon },

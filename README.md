@@ -9,7 +9,7 @@
 ## ఏముంది
 - **సాహిత్యం:** పద్యాలమాల (34) · మిరా పద్యాలు · శతకాలమాల (10 శతకాలు, 1037 పద్యాలు) · పరాభవమాల (108) · కథామాల (130) · స్మృతిమాల · గీతామాల · వాచకమాల (వార్తలు)
 - **నేర్చుకోవడం:** అక్షరమాల · గుణింతమాల · పదాలమాల (145) · సామెతలమాల · సంధిమాల (26) · సమాసమాల
-- **సృష్టించడం:** ఖతిమాల (పత్రం, పోస్టర్, స్లైడ్ షో → PDF / Word / PowerPoint) · చిత్రమాల · స్వరమాల · లిపిమాల (తెలుగు OCR)
+- **సృష్టించడం:** ఖతిమాల (పత్రం, పోస్టర్, స్లైడ్ షో → PDF / Word / PowerPoint) · చిత్రమాల · బొమ్మలమాల (తెలుగు పదానికి AI బొమ్మ, PNG) · స్వరమాల · లిపిమాల (తెలుగు OCR)
 - **అడగడం, వెతకడం:** భావాలమాల (అర్థం ద్వారా పద్యం వెతకడం) · PDF ప్రశ్నోత్తరి (సొంత RAG, పేజీ సంఖ్యతో జవాబు) · నిర్ణయాత్మక మాల · విదురమాల (రహస్య భాష)
 - **ప్రతి పద్యానికి:** వినడం (మగ / స్త్రీ స్వరం), పోస్టర్, MP4 వీడియో
 - **సైట్ అంతటా:** ఫోన్‌లో app లాగా (offline కూడా) · 50+ తెలుగు ఫాంట్లు · dark mode · ♥ ఇష్టమైనవి · యుక్తి AI పట్టిక (వెతకడం, PDF / Excel)
@@ -18,7 +18,7 @@
 **[YuktAI](https://github.com/sandeep-miriyala/yuktai) framework** (`@yuktishaalaa/yuktai` 5.6, `yuktai` CLI) · **YuktAI UI** (MUI లేదు) · Next.js 16 · React · TypeScript · PWA (Serwist) · Rust / WebAssembly · Tesseract OCR · Python (Vercel) · Neon PostgreSQL + pgvector · LangGraph · BAML · Groq · WebMCP
 
 ## YuktAI + Vercel: full-stack use case
-రత్నాలబాల YuktAI తో Vercel లో **పూర్తి server app** గా నడుస్తుంది: పేజీలతో పాటు 21 API routes, Python API (`api/main.py`), Postgres, Groq, TTS.
+రత్నాలబాల YuktAI తో Vercel లో **పూర్తి server app** గా నడుస్తుంది: పేజీలతో పాటు 22 API routes, Python API (`api/main.py`), Postgres, Groq, TTS.
 
 | ఏమి | ఎక్కడ |
 |---|---|
@@ -31,6 +31,8 @@
 
 ## గోప్యత
 మీ ఫాంట్లు, మీరు రాసినవి, ఫోటోలు, ఇష్టమైనవి: మీ పరికరంలోనే. PDF ఫైల్ సేవ్ కాదు; దాని పాఠ్యం 24 గంటల్లో తొలగిపోతుంది. సందర్శనల సంఖ్య మాత్రమే లెక్కిస్తాం, ఎవరు అనేది కాదు.
+
+బొమ్మలమాల వాడినప్పుడు, మీరు ఇచ్చిన తెలుగు పదం బొమ్మ తయారీ కోసం నిర్వాహకులు అమర్చిన Hugging Face Inference Endpoint కు పంపబడుతుంది; మేము దాన్ని భద్రపరచము. అమరికకు `HF_INFERENCE_ENDPOINT_URL` మరియు `HF_TOKEN` ను `.env.local` లో (లేదా Vercel Project Settings లో) ఉంచాలి. SD-Turbo బరువులు ఉచితంగా అందుబాటులో ఉన్నా, ప్రత్యేక GPU inference endpoint నడపడానికి ఖర్చు రావచ్చు. మోడల్ వినియోగానికి సంబంధించిన Stability AI లైసెన్స్ నిబంధనలను ప్రచురించే ముందు నిర్ధారించండి. ప్రజలకు అందుబాటులో పెట్టే ముందు endpoint వినియోగ పరిమితి, Vercel Firewall rate limit కూడా అమర్చండి.
 
 ## కంప్యూటర్‌లో నడపడం
 Node.js 24 → `npm ci` → `.env.local` లో environment variables (API keys ను code లో రాయవద్దు) → `npm run dev`

@@ -2605,3 +2605,68 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
   .rb-cartoon-dialog *::before,
   .rb-cartoon-dialog *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+.rb-bommalamala {
+  width: min(100% - 32px, 680px);
+  margin: 0 auto;
+  padding: 18px 0 32px;
+}
+
+.rb-bommalamala__intro,
+.rb-bommalamala__privacy,
+.rb-bommalamala__note {
+  color: var(--muted-text);
+  line-height: 1.8;
+  text-align: center;
+}
+
+.rb-bommalamala__form {
+  display: grid;
+  gap: 12px;
+  margin: 20px auto;
+}
+
+.rb-bommalamala__label {
+  font-weight: 700;
+}
+
+.rb-bommalamala__input {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.rb-bommalamala__input:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.rb-bommalamala__status {
+  margin: 12px 0;
+  color: var(--error);
+  text-align: center;
+}
+
+.rb-bommalamala__result {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.rb-bommalamala__image {
+  display: block;
+  width: 100%;
+  max-width: 512px;
+  height: auto;
+  border-radius: 10px;
+}
