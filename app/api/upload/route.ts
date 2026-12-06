@@ -2,48 +2,44 @@ import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
-import { randomUUID } from "crypto";
 import { processFile } from "@/lib/processFile";
 
-const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
-const MAX_MULTIPART_BYTES = MAX_UPLOAD_BYTES + 64 * 1024;
 
 export async function POST(req: Request) {
-  let tempPath: string | undefined;
   try {
-    const contentLength = Number(req.headers.get("content-length"));
-    if (Number.isFinite(contentLength) && contentLength > MAX_MULTIPART_BYTES) {
-      return NextResponse.json({ error: "ఫైల్ పరిమాణం 4 MB కంటే తక్కువగా ఉండాలి." }, { status: 413 });
-    }
+    console.log("✅ /api/upload HIT");
 
     const formData = await req.formData();
-    const file = formData.get("file");
+    const file = formData.get("file") as File | null;
 
-    if (!(file instanceof File)) {
+    if (!file) {
       return NextResponse.json(
         { error: "No file uploaded" },
         { status: 400 }
       );
     }
 
-    if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) {
-      return NextResponse.json(
-        { error: "ఫైల్ పరిమాణం 1 byte నుంచి 4 MB వరకు ఉండాలి." },
-        { status: file.size > MAX_UPLOAD_BYTES ? 413 : 400 }
-      );
-    }
+    console.log("📄 File:", file.name, file.type, file.size);
 
-    tempPath = path.join(
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const tempPath = path.join(
       /* turbopackIgnore: true */ os.tmpdir(),
-      `ratnalabala-upload-${randomUUID()}`
+      `${Date.now()}-${safeName}`
     );
 
-    await fs.writeFile(tempPath, Buffer.from(await file.arrayBuffer()), { flag: "wx" });
+    await fs.writeFile(tempPath, buffer);
+    console.log("📁 Temp file written:", tempPath);
+
     const result = await processFile(tempPath);
+
+    await fs.unlink(tempPath);
 
     return NextResponse.json(result);
   } catch (err) {
-    console.error("API upload failed:", err);
+    console.error("❌ API UPLOAD ERROR:", err);
     return NextResponse.json(
       {
         error:
@@ -51,13 +47,5 @@ export async function POST(req: Request) {
       },
       { status: 500 }
     );
-  } finally {
-    if (tempPath) {
-      try {
-        await fs.rm(tempPath, { force: true });
-      } catch (cleanupError) {
-        console.error("API upload temporary-file cleanup failed:", cleanupError);
-      }
-    }
   }
 }

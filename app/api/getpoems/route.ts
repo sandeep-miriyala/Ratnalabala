@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPythonApiUrl } from "@/lib/server/pythonApi";
 
 export async function GET(request: NextRequest) {
   try {
@@ -12,7 +11,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const apiUrl = getPythonApiUrl({ endpoint: "poems", poet_id: poetId });
+    const apiUrl =
+      `https://ratnalabala.vercel.app/api/main?endpoint=poems&poet_id=${encodeURIComponent(poetId)}`;
 
     const response = await fetch(apiUrl, {
       cache: "no-store",

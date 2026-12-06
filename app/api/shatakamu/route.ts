@@ -1,14 +1,23 @@
 import { NextResponse } from "next/server";
-import {
-  getAllPoemEntries,
-  getPoemsInFolder,
-  POETRY_FOLDERS,
-  type PoetryFolder,
-} from "@/lib/server/poetryContent";
+import fs from "fs";
+import path from "path";
+import matter from "gray-matter";
 
-function isPoetryFolder(value: string | null): value is PoetryFolder {
-  return POETRY_FOLDERS.some((folder) => folder === value);
-}
+// ❗ IMPORTANT: keep this list in sync with POETRY_COLLECTIONS (except "all")
+// All folders below must live under: content/<FolderName>/
+const POETRY_FOLDERS = [
+  "Jandhyala",
+  "Sumati",
+  "SriKalahastheeswara",
+  "KrishnaSatakam",
+  "NarayanaSatakam",
+  "Annamacharya",
+  "ShivanandaLahari",
+  "RamachandraPrabhu",
+  "YajnavalkyaSatakam",
+  "DasarathiKaruNapaYonidhi",
+  "TeaShatakam",
+];
 
 export async function GET(request: Request) {
   try {
@@ -18,30 +27,69 @@ export async function GET(request: Request) {
     // ✅ CASE 1: ALL poems
     if (key === "all") {
       const poemsMap: Record<string, string> = {};
-      const poems = await getAllPoemEntries();
+      let total = 0;
 
-      for (const poem of poems) {
-        poemsMap[`${poem.folder} – ${poem.title}`] = poem.content;
+      for (const folder of POETRY_FOLDERS) {
+        const poemsDir = path.join(process.cwd(), "content", folder);
+
+        if (!fs.existsSync(poemsDir)) continue;
+
+        const files = fs.readdirSync(poemsDir);
+
+        files.forEach((file) => {
+          if (!file.endsWith(".md")) return;
+
+          const filePath = path.join(poemsDir, file);
+          const fileContent = fs.readFileSync(filePath, "utf-8");
+
+          const { data, content } = matter(fileContent);
+          const title = (data.title || "").trim();
+          const poemText = content.trim();
+
+          if (title && poemText) {
+            // 🔑 Prefix folder name to avoid title collisions
+            const uniqueTitle = `${folder} – ${title}`;
+            poemsMap[uniqueTitle] = poemText;
+            total++;
+          }
+        });
       }
 
       return NextResponse.json({
         success: true,
         key: "all",
-        total: poems.length,
+        total,
         poems: poemsMap,
       });
     }
 
-    if (!isPoetryFolder(key)) {
+    // ✅ CASE 2: Single collection
+    const poemsDir = path.join(process.cwd(), "content", key || "");
+
+    if (!fs.existsSync(poemsDir)) {
       return NextResponse.json(
-        { error: "Unknown poetry collection." },
-        { status: 400 }
+        { error: `Poems directory not found: ${key}` },
+        { status: 404 }
       );
     }
 
+    const files = fs.readdirSync(poemsDir);
     const poemsMap: Record<string, string> = {};
-    const poems = await getPoemsInFolder(key);
-    for (const poem of poems) poemsMap[poem.title] = poem.content;
+
+    files.forEach((file) => {
+      if (!file.endsWith(".md")) return;
+
+      const filePath = path.join(poemsDir, file);
+      const fileContent = fs.readFileSync(filePath, "utf-8");
+
+      const { data, content } = matter(fileContent);
+      const title = (data.title || "").trim();
+      const poemText = content.trim();
+
+      if (title && poemText) {
+        poemsMap[title] = poemText;
+      }
+    });
 
     return NextResponse.json({
       success: true,

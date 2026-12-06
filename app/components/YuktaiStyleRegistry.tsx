@@ -13,18 +13,12 @@ import { useRef } from "react";
 import { useServerInsertedHTML } from "next/navigation";
 import { getUiStyles } from "@yuktishaalaa/yuktai/ui";
 
-export default function YuktaiStyleRegistry({
-  children,
-  nonce,
-}: {
-  children: React.ReactNode;
-  nonce: string;
-}) {
+export default function YuktaiStyleRegistry({ children }: { children: React.ReactNode }) {
   const sent = useRef(new Set<string>());
   useServerInsertedHTML(() => {
     const { css, keys } = getUiStyles(sent.current);
     if (!css) return null;
-    return <style nonce={nonce} data-yuktai-ui="" data-keys={keys.join(" ")} dangerouslySetInnerHTML={{ __html: css }} />;
+    return <style data-yuktai-ui="" data-keys={keys.join(" ")} dangerouslySetInnerHTML={{ __html: css }} />;
   });
   return <>{children}</>;
 }

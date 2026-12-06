@@ -21,7 +21,10 @@ const deployedAt = new Date().toISOString();
 const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+  /* Stops other sites from showing this site inside a hidden frame
+     (clickjacking). Safe on its own: it doesn't restrict scripts,
+     styles or fonts, so nothing on the site breaks. */
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" }, // older browsers
   /* Camera + mic (speech features) and location (పంచాంగం "నా ప్రదేశం":
      సూర్యోదయం మీ ఊరి ప్రకారం) only for this site; everything else the
@@ -98,7 +101,7 @@ const nextConfig: NextConfig = {
   /* Footer → "చివరి మార్పు" (read in the browser as process.env.NEXT_PUBLIC_DEPLOYED_AT) */
   env: { NEXT_PUBLIC_DEPLOYED_AT: deployedAt },
 
-  /* Next.js 16.4: Cache Components.
+  /* Next.js 16.4: Cache Components + Partial Prefetching.
      • Pages are prerendered as a static shell, so tapping a menu shows the page at once
      • Going to another menu and back keeps the page's state (<Activity hidden>):
        a PDF Q&A, a half-made poster, a story stay where they were
@@ -108,8 +111,7 @@ const nextConfig: NextConfig = {
      • A "use client" page cannot export ensureStatic; put it in a server page.tsx
      • Check that the build still passes with `next build --webpack` (Serwist) */
   cacheComponents: true,
-  /* Nonce-based CSP requires per-request HTML and is incompatible with PPR. */
-  partialPrefetching: false,
+  partialPrefetching: true, // set it explicitly; leaving it out logs a warning
 
   transpilePackages: ["@yuktishaalaa/yuktai"],
 

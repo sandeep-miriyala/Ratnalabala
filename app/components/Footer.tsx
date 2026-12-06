@@ -55,13 +55,13 @@ export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }
     setDeployed(formatDeployed(DEPLOYED_AT));
   }, []);
 
-  /* The POST increments and returns the total (no separate read request). */
+  /* Visits: count this visit, then read the total (a number only, nothing about the reader) */
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
-        const res = await fetch("/api/pageview", { method: "POST" });
-        if (!res.ok) return;
+        await fetch("/api/pageview", { method: "POST" });
+        const res = await fetch("/api/pageview");
         const data = await res.json();
         if (alive && typeof data.views === "number") setViews(data.views);
       } catch {
