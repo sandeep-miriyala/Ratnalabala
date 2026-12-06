@@ -2422,337 +2422,186 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
 :root[data-theme="dark"] .rb-foot { background: #0f2340; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rb-foot { background: #0f2340; } }
 @media print { .rb-foot__cols, .rb-foot__feedback, .rb-foot__kids { display: none; } }
+/* =========================================================
+   Ratnalabala – Cartoon Telugu Learning
+   Append this section to app/globals.css
+   ========================================================= */
 
-/* =========================================
-   RATNALABALA - CARTOON LEARNING STUDIO
-   బొమ్మ చూడు – పదం నేర్చుకో | చూసి చెప్పండి!
-========================================= */
-
-/* Landing page launch button */
-.rb-cartoon-launch {
+.rb-cartoon-launch-wrap {
   display: flex;
-  justify-content: center;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
+  gap: 10px;
   margin: 22px auto;
 }
 
-/* Popup overlay */
-.rb-cartoon-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 14px;
-  overflow-y: auto;
-  background: rgb(15 23 42 / 76%);
-  backdrop-filter: blur(5px);
-}
-
-/* Popup */
-.rb-cartoon-dialog {
-  position: relative;
-  width: min(100%, 620px);
-  max-height: 92vh;
-  overflow-y: auto;
-  padding: 24px;
-  border: 1px solid var(--rb-border, #ded5c5);
-  border-radius: 22px;
-  background: var(--rb-surface, #fffdf8);
-  color: var(--rb-text, #28231e);
-  box-shadow: 0 20px 70px rgb(0 0 0 / 28%);
-  animation: rb-cartoon-appear 180ms ease-out;
-}
-
-@keyframes rb-cartoon-appear {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.98);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* Header */
-.rb-cartoon-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 20px;
-}
-
-.rb-cartoon-header h2 {
-  margin: 0;
-  font-size: clamp(1.1rem, 3vw, 1.4rem);
-  line-height: 1.55;
-  font-weight: 800;
-}
-
-.rb-cartoon-header p {
-  margin: 6px 0 0;
-  color: var(--rb-muted, #71685e);
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
-
-.rb-cartoon-close {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--rb-surface-secondary, #f1eee8);
-  color: inherit;
-  font-size: 20px;
+.rb-cartoon-launch,
+.rb-cartoon-download-all,
+.rb-cartoon-tool-button,
+.rb-cartoon-primary,
+.rb-cartoon-nav-button {
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
   cursor: pointer;
 }
 
-/* Progress */
-.rb-cartoon-progress {
-  margin-bottom: 16px;
-  color: var(--rb-muted, #71685e);
-  font-size: 0.82rem;
+.rb-cartoon-launch,
+.rb-cartoon-primary,
+.rb-cartoon-nav-button.rb-cartoon-next {
+  border: 1px solid #70243a;
+  background: #70243a;
+  color: #fff;
 }
 
-.rb-cartoon-progress-label {
+.rb-cartoon-download-all,
+.rb-cartoon-tool-button,
+.rb-cartoon-nav-button {
+  border: 1px solid #704a35;
+  background: #fffaf2;
+  color: #4b3025;
+}
+
+.rb-cartoon-launch:disabled,
+.rb-cartoon-download-all:disabled,
+.rb-cartoon-tool-button:disabled,
+.rb-cartoon-nav-button:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+.rb-cartoon-overlay {
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
   display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 20px;
+  background: rgb(20 15 18 / 78%);
+  backdrop-filter: blur(5px);
+}
+
+.rb-cartoon-dialog {
+  width: min(100%, 620px);
+  max-height: 94vh;
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid #ddc9b7;
+  border-radius: 22px;
+  background: #fffaf2;
+  color: #30231f;
+  box-shadow: 0 20px 70px rgb(0 0 0 / 30%);
+}
+
+.rb-cartoon-header,
+.rb-cartoon-toolbar,
+.rb-cartoon-navigation {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
-.rb-cartoon-progress-track {
-  height: 7px;
-  margin-top: 8px;
+.rb-cartoon-header { margin-bottom: 16px; }
+.rb-cartoon-eyebrow { margin: 0 0 5px; color: #68432e; font-size: .82rem; font-weight: 700; }
+.rb-cartoon-header h2 { margin: 0; color: #70243a; font-size: clamp(1.25rem, 4vw, 1.7rem); }
+
+.rb-cartoon-close {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #cbb6a4;
+  border-radius: 50%;
+  background: #fff;
+  color: #4b202d;
+  font-size: 1.8rem;
+  cursor: pointer;
+}
+
+.rb-cartoon-toolbar { flex-wrap: wrap; justify-content: center; margin-bottom: 16px; }
+.rb-cartoon-tool-button { flex: 1 1 180px; }
+
+.rb-cartoon-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 18px;
+  color: #49372e;
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.rb-cartoon-progress-bar {
+  width: 100%;
+  height: 9px;
   overflow: hidden;
+  border: 0;
   border-radius: 20px;
-  background: #e8e2d8;
+  background: #e7d9ca;
+  appearance: none;
 }
+.rb-cartoon-progress-bar::-webkit-progress-bar { border-radius: 20px; background: #e7d9ca; }
+.rb-cartoon-progress-bar::-webkit-progress-value { border-radius: 20px; background: #87364a; }
+.rb-cartoon-progress-bar::-moz-progress-bar { border-radius: 20px; background: #87364a; }
 
-.rb-cartoon-progress-value {
-  height: 100%;
-  border-radius: inherit;
-  background: #23865b;
-  transition: width 250ms ease;
-}
-
-/* Cartoon image */
 .rb-cartoon-picture {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 240px;
-  padding: 12px;
+  min-height: 230px;
+  padding: 14px;
+  border: 1px solid #ddc9b7;
   border-radius: 18px;
-  background: var(--rb-surface-secondary, #f7f4ed);
+  background: #fff;
 }
+.rb-cartoon-image { display: block; width: 100%; max-width: 390px; height: 260px; object-fit: contain; }
 
-.rb-cartoon-picture img {
-  display: block;
-  width: min(100%, 330px);
-  height: 280px;
-  object-fit: contain;
-}
+.rb-cartoon-learning { padding: 18px 0 10px; text-align: center; }
+.rb-cartoon-question { margin: 0 0 14px; color: #49372e; font-size: 1.08rem; font-weight: 600; }
+.rb-cartoon-word { margin: 0 0 14px; color: #70243a; font-size: clamp(2rem, 7vw, 2.8rem); font-weight: 800; }
 
-/* Word reveal */
-.rb-cartoon-learning {
-  padding: 18px 0;
-  text-align: center;
-}
+.rb-cartoon-quiz { margin-top: 12px; padding: 18px; border: 1px solid #ddc9b7; border-radius: 16px; background: #fff; }
+.rb-cartoon-quiz h3 { margin: 0 0 5px; color: #70243a; font-size: 1.2rem; }
+.rb-cartoon-quiz > p { margin: 0 0 14px; color: #49372e; }
+.rb-cartoon-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rb-cartoon-option { min-height: 48px; padding: 10px; border: 1px solid #9b806d; border-radius: 11px; background: #fffaf2; color: #30231f; font: inherit; font-weight: 700; overflow-wrap: anywhere; cursor: pointer; }
+.rb-cartoon-option:disabled { cursor: default; }
+.rb-cartoon-option.is-correct { border: 2px solid #236b43; background: #e7f5eb; color: #185b34; }
+.rb-cartoon-option.is-wrong { border: 2px solid #a33b35; background: #fbe9e7; color: #842a25; }
 
-.rb-cartoon-word {
-  margin: 0 0 14px;
-  font-size: clamp(2rem, 6vw, 2.7rem);
-  font-weight: 800;
-  line-height: 1.5;
-  color: var(--rb-text, #28231e);
-}
+.rb-cartoon-feedback { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; font-weight: 700; text-align: center; }
+.rb-cartoon-feedback.is-correct { background: #e7f5eb; color: #185b34; }
+.rb-cartoon-feedback.is-wrong { background: #fbe9e7; color: #842a25; }
 
-.rb-cartoon-question {
-  margin: 0 0 14px;
-  font-size: clamp(1.25rem, 4vw, 1.7rem);
-  font-weight: 700;
-}
+.rb-cartoon-navigation { margin-top: 18px; }
+.rb-cartoon-nav-button { flex: 1; }
+.rb-cartoon-hint { margin: 14px 0 0; color: #59483e; font-size: .78rem; text-align: center; }
+.rb-cartoon-status { margin: 8px 0; color: #842a25; font-size: .9rem; text-align: center; }
 
-/* Main action button */
-.rb-cartoon-primary {
-  min-height: 44px;
-  padding: 11px 22px;
-  border: 0;
-  border-radius: 12px;
-  background: #176b49;
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 160ms ease, transform 160ms ease;
-}
-
-.rb-cartoon-primary:hover {
-  background: #125638;
-  transform: translateY(-1px);
-}
-
-.rb-cartoon-next {
-  margin-top: 12px;
-}
-
-/* Quiz */
-.rb-cartoon-quiz {
-  padding: 18px;
-  border: 1px solid var(--rb-border, #ded5c5);
-  border-radius: 16px;
-  background: var(--rb-surface-secondary, #faf8f2);
-  text-align: center;
-}
-
-.rb-cartoon-quiz h3 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 800;
-}
-
-.rb-cartoon-quiz > p {
-  margin: 8px 0 15px;
-  color: var(--rb-muted, #71685e);
-}
-
-.rb-cartoon-options {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.rb-cartoon-option {
-  min-height: 48px;
-  padding: 10px 6px;
-  border: 1px solid var(--rb-border, #ded5c5);
-  border-radius: 12px;
-  background: var(--rb-surface, #fff);
-  color: var(--rb-text, #28231e);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.rb-cartoon-option:disabled {
-  cursor: default;
-  opacity: 1;
-}
-
-.rb-cartoon-option.is-correct {
-  border-color: #23865b;
-  background: #e3f4e9;
-  color: #155c3e;
-}
-
-.rb-cartoon-option.is-wrong {
-  border-color: #b45353;
-  background: #fbe9e9;
-  color: #922e2e;
-}
-
-.rb-cartoon-feedback {
-  margin: 14px 0 0;
-  font-weight: 700;
-  line-height: 1.6;
-}
-
-.rb-cartoon-feedback.is-correct {
-  color: #176b49;
-}
-
-.rb-cartoon-feedback.is-wrong {
-  color: #922e2e;
-}
-
-/* Previous / next navigation */
-.rb-cartoon-navigation {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 18px;
-}
-
-.rb-cartoon-navigation button {
-  min-height: 44px;
-  padding: 9px 16px;
-  border: 1px solid var(--rb-border, #ded5c5);
-  border-radius: 10px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.rb-cartoon-navigation button:hover {
-  background: var(--rb-surface-secondary, #f1eee8);
-}
-
-/* Loading / error */
-.rb-cartoon-status {
-  padding: 40px 12px;
-  text-align: center;
-  line-height: 1.7;
-}
-
-/* Keyboard focus */
-.rb-cartoon-dialog button:focus-visible {
-  outline: 3px solid #d99b28;
+.rb-cartoon-dialog button:focus-visible,
+.rb-cartoon-launch:focus-visible,
+.rb-cartoon-download-all:focus-visible {
+  outline: 3px solid #155f9a;
   outline-offset: 3px;
 }
 
-/* Mobile */
-@media (max-width: 480px) {
-  .rb-cartoon-overlay {
-    padding: 8px;
-  }
-
-  .rb-cartoon-dialog {
-    padding: 16px;
-    border-radius: 16px;
-  }
-
-  .rb-cartoon-header h2 {
-    font-size: 1.08rem;
-  }
-
-  .rb-cartoon-picture {
-    min-height: 190px;
-  }
-
-  .rb-cartoon-picture img {
-    height: 210px;
-  }
-
-  .rb-cartoon-options {
-    grid-template-columns: 1fr;
-  }
-
-  .rb-cartoon-navigation button {
-    flex: 1;
-    padding: 8px;
-  }
+@media (max-width: 520px) {
+  .rb-cartoon-overlay { align-items: flex-start; padding: 10px; }
+  .rb-cartoon-dialog { max-height: 96vh; padding: 16px; border-radius: 16px; }
+  .rb-cartoon-picture { min-height: 190px; }
+  .rb-cartoon-image { height: 210px; }
+  .rb-cartoon-options { grid-template-columns: 1fr; }
+  .rb-cartoon-navigation { gap: 8px; }
+  .rb-cartoon-nav-button { padding: 10px 8px; font-size: .9rem; }
 }
 
-/* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .rb-cartoon-dialog {
-    animation: none;
-  }
-
-  .rb-cartoon-progress-value {
-    transition: none;
-  }
-
-  .rb-cartoon-primary {
-    transition: none;
-  }
+  .rb-cartoon-dialog *,
+  .rb-cartoon-dialog *::before,
+  .rb-cartoon-dialog *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
