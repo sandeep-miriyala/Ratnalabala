@@ -6,6 +6,7 @@ import {
   CacheFirst,
   NetworkFirst,
   NetworkOnly,
+  ExpirationPlugin,
 } from "serwist";
 
 declare const self: ServiceWorkerGlobalScope & {
@@ -14,7 +15,7 @@ declare const self: ServiceWorkerGlobalScope & {
     | undefined;
 };
 
-const CACHE_VERSION = "v7";
+const CACHE_VERSION = "v8";
 
 const PAGE_CACHE = `pages-cache-${CACHE_VERSION}`;
 const ASSET_CACHE = `asset-cache-${CACHE_VERSION}`;
@@ -70,18 +71,24 @@ const serwist = new Serwist({
       }),
     },
 
-    // Markdown files.
+    // Prefer current content online, but keep a bounded offline copy.
     {
       matcher: ({ url }) =>
         !isDevelopment(url) &&
         url.pathname.endsWith(".md"),
-      handler: new CacheFirst({
+      handler: new NetworkFirst({
         cacheName: MARKDOWN_CACHE,
+        networkTimeoutSeconds: 3,
         plugins: [
           {
             cacheWillUpdate: async ({ response }) =>
               response?.status === 200 ? response : null,
           },
+          new ExpirationPlugin({
+            maxEntries: 2000,
+            maxAgeSeconds: 60 * 60 * 24 * 30,
+            purgeOnQuotaError: true,
+          }),
         ],
       }),
     },

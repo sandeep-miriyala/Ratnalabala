@@ -1,67 +1,26 @@
 import { NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
-import matter from "gray-matter";
-
-const POETRY_FOLDERS = [
-  "Jandhyala",
-  "Sumati",
-  "SriKalahastheeswara",
-  "KrishnaSatakam",
-  "NarayanaSatakam",
-  "Annamacharya",
-  "ShivanandaLahari",
-  "RamachandraPrabhu",
-  "YajnavalkyaSatakam",
-  "DasarathiKaruNapaYonidhi",
-  "TeaShatakam",
-];
+import { getAllPoemEntries, type PoemEntry } from "@/lib/server/poetryContent";
 
 const SAMPLE_SIZE = 8;
 
-type PoemEntry = {
-  folder: string;
-  title: string;
-  content: string;
-};
-
-/* ── TOOL 1: deterministic, no AI ──
-   Now returns BOTH the random sample AND the total poem count found
-   across ALL folders — this total is what proves the agent actually
-   scanned your full ~1140-poem corpus, not just a handful of test
-   files. Shown in the UI so you can visually confirm it. */
-function fetchPoemSample(sampleSize: number): {
+function pickPoemSample(all: PoemEntry[], sampleSize: number): {
   sample: PoemEntry[];
   totalScanned: number;
 } {
-  const all: PoemEntry[] = [];
+  const sample: PoemEntry[] = [];
 
-  for (const folder of POETRY_FOLDERS) {
-    // Scope filesystem access to the `content/` subfolder to avoid
-    // tracing the entire project during the Next/Turbopack build.
-    const dir = path.join(process.cwd(), "content", folder);
-    
-    if (!fs.existsSync(dir)) continue;
-
-    const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md"));
-
-    for (const file of files) {
-      const filePath = path.join(dir, file);
-      const raw = fs.readFileSync(filePath, "utf-8");
-      const { data, content } = matter(raw);
-      const title = (data.title || "").trim();
-      const poemText = content.trim();
-
-      if (title && poemText) {
-        all.push({ folder, title, content: poemText });
-      }
+  for (let index = 0; index < all.length; index += 1) {
+    if (index < sampleSize) {
+      sample.push(all[index]);
+      continue;
     }
+
+    const slot = Math.floor(Math.random() * (index + 1));
+    if (slot < sampleSize) sample[slot] = all[index];
   }
 
-  const shuffled = [...all].sort(() => Math.random() - 0.5);
-
   return {
-    sample: shuffled.slice(0, sampleSize),
+    sample,
     totalScanned: all.length,
   };
 }
@@ -129,7 +88,8 @@ function fakeLLMChoose(sample: PoemEntry[]): {
 /* ── THE AGENT ── */
 export async function GET() {
   try {
-    const { sample, totalScanned } = fetchPoemSample(SAMPLE_SIZE);
+    const allPoems = await getAllPoemEntries();
+    const { sample, totalScanned } = pickPoemSample(allPoems, SAMPLE_SIZE);
 
     if (sample.length === 0) {
       return NextResponse.json(

@@ -1,9 +1,13 @@
 import asyncio
 import base64
+import http.client
+import ipaddress
 import io
 import json
 import os
 import re
+import socket
+import ssl
 import time
 import traceback
 import psycopg
@@ -11,7 +15,7 @@ import psycopg
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import parse_qs, quote, urlparse
+from urllib.parse import parse_qs, quote, urljoin, urlparse
 from urllib.parse import unquote as urllib_unquote
 from psycopg.rows import dict_row
 
@@ -652,19 +656,153 @@ def extract_redbeenews_paragraphs(soup) -> list | None:
 
 
 def _check_news_url(url: str) -> None:
-    """Only public http(s) web pages — never localhost / internal addresses."""
+    """Allow public web URLs only; non-standard ports are intentionally rejected."""
+    if len(url) > 2048:
+        raise ValueError("వెబ్ లింక్ 2048 అక్షరాల కంటే చిన్నదిగా ఉండాలి.")
     parsed = urlparse(url)
-    host = (parsed.hostname or "").lower()
-    if parsed.scheme not in ("http", "https") or not host:
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if parsed.scheme not in ("http", "https") or not host or parsed.username or parsed.password:
         raise ValueError("సరైన వెబ్ లింక్ ఇవ్వండి (http:// లేదా https:// తో మొదలయ్యేది).")
-    if (
-        host in ("localhost", "0.0.0.0")
-        or host.endswith(".local")
-        or host.endswith(".internal")
-        or re.match(r"^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)", host)
-        or host.startswith("[")
-    ):
+
+    try:
+        port = parsed.port
+    except ValueError as error:
+        raise ValueError("ఈ వెబ్ లింక్‌లో పోర్ట్ సరైనది కాదు.") from error
+
+    expected_port = 443 if parsed.scheme == "https" else 80
+    if port is not None and port != expected_port:
+        raise ValueError("సాధారణ వెబ్‌సైట్ పోర్ట్‌లలోని లింక్ మాత్రమే తెరవగలం.")
+    if host in ("localhost", "0.0.0.0") or host.endswith((".local", ".internal")):
         raise ValueError("ఈ లింక్‌ను తెరవలేము. వార్తా వెబ్‌సైట్ లింక్ ఇవ్వండి.")
+
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        try:
+            host.encode("idna")
+        except UnicodeError as error:
+            raise ValueError("ఈ వెబ్ లింక్‌లోని హోస్ట్ పేరు సరైనది కాదు.") from error
+    else:
+        if not ip.is_global:
+            raise ValueError("ఈ లింక్‌ను తెరవలేము. వార్తా వెబ్‌సైట్ లింక్ ఇవ్వండి.")
+
+
+def _resolve_public_addresses(host: str, port: int) -> list[str]:
+    try:
+        records = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as error:
+        raise ValueError("ఈ వెబ్‌సైట్ చిరునామాను కనుగొనలేకపోయాము.") from error
+
+    addresses = []
+    for record in records:
+        address = record[4][0].split("%", 1)[0]
+        ip = ipaddress.ip_address(address)
+        if not ip.is_global:
+            raise ValueError("ఈ లింక్ ప్రైవేట్ లేదా అంతర్గత నెట్‌వర్క్‌కు దారి తీస్తోంది.")
+        if address not in addresses:
+            addresses.append(address)
+
+    if not addresses:
+        raise ValueError("ఈ వెబ్‌సైట్‌కు పబ్లిక్ IP చిరునామా దొరకలేదు.")
+    return addresses
+
+
+class _PinnedHTTPConnection(http.client.HTTPConnection):
+    def __init__(self, host: str, port: int, address: str):
+        super().__init__(host, port, timeout=15)
+        self.address = address
+
+    def connect(self):
+        self.sock = socket.create_connection((self.address, self.port), self.timeout)
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    def __init__(self, host: str, port: int, address: str):
+        super().__init__(host, port, timeout=15, context=ssl.create_default_context())
+        self.address = address
+
+    def connect(self):
+        raw_socket = socket.create_connection((self.address, self.port), self.timeout)
+        try:
+            self.sock = self._context.wrap_socket(raw_socket, server_hostname=self.host)
+        except Exception:
+            raw_socket.close()
+            raise
+
+
+def _fetch_public_webpage(url: str) -> tuple[int, bytes]:
+    max_redirects = 5
+    max_response_bytes = 5 * 1024 * 1024
+    current_url = url
+
+    for redirect_count in range(max_redirects + 1):
+        _check_news_url(current_url)
+        parsed = urlparse(current_url)
+        host = (parsed.hostname or "").encode("idna").decode("ascii").lower().rstrip(".")
+        port = 443 if parsed.scheme == "https" else 80
+        addresses = _resolve_public_addresses(host, port)
+        request_path = parsed.path or "/"
+        if parsed.query:
+            request_path += f"?{parsed.query}"
+        if any(ord(char) < 32 or ord(char) == 127 for char in request_path):
+            raise ValueError("ఈ వెబ్ లింక్‌లో చెల్లని అక్షరాలు ఉన్నాయి.")
+
+        connection_type = _PinnedHTTPSConnection if parsed.scheme == "https" else _PinnedHTTPConnection
+        last_error = None
+        response = None
+        connection = None
+
+        for address in addresses:
+            connection = connection_type(host, port, address)
+            host_for_header = f"[{host}]" if ":" in host else host
+            host_header = (
+                host_for_header
+                if port == (443 if parsed.scheme == "https" else 80)
+                else f"{host_for_header}:{port}"
+            )
+            try:
+                connection.request(
+                    "GET",
+                    request_path,
+                    headers={
+                        "Host": host_header,
+                        "User-Agent": (
+                            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                            "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+                        ),
+                        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                        "Accept-Language": "te-IN,te;q=0.9,en-IN;q=0.8,en;q=0.7",
+                        "Accept-Encoding": "identity",
+                        "Connection": "close",
+                    },
+                )
+                response = connection.getresponse()
+                break
+            except (OSError, ssl.SSLError, http.client.HTTPException) as error:
+                last_error = error
+                connection.close()
+
+        if response is None:
+            if last_error:
+                raise last_error
+            raise ValueError("ఈ వెబ్‌సైట్‌ను తెరవలేకపోయాము.")
+
+        try:
+            if response.status in (301, 302, 303, 307, 308):
+                location = response.getheader("Location")
+                if not location or redirect_count == max_redirects:
+                    raise ValueError("వార్తా వెబ్‌సైట్ దారి మళ్లింపుల సంఖ్యను మించింది.")
+                current_url = urljoin(current_url, location)
+                continue
+
+            body = response.read(max_response_bytes + 1)
+            if len(body) > max_response_bytes:
+                raise ValueError("వెబ్ పేజీ చాలా పెద్దది; 5 MB కంటే చిన్న పేజీని ఎంచుకోండి.")
+            return response.status, body
+        finally:
+            connection.close()
+
+    raise ValueError("వార్తా వెబ్‌సైట్ దారి మళ్లింపుల సంఖ్యను మించింది.")
 
 
 def handle_extract_news(url: str) -> str:
@@ -672,48 +810,34 @@ def handle_extract_news(url: str) -> str:
 
     _check_news_url(url)
 
-    browser_headers = {
-        "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-            "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-        ),
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-        "Accept-Language": "te-IN,te;q=0.9,en-IN;q=0.8,en;q=0.7",
-    }
-
     MAX_ATTEMPTS = 5
     RETRY_DELAYS_SECONDS = [2, 3, 4, 4]
 
-    res = None
-    last_error: httpx.HTTPStatusError | None = None
-
-    with httpx.Client(timeout=15, follow_redirects=True, headers=browser_headers) as client:
-        for attempt in range(1, MAX_ATTEMPTS + 1):
-            try:
-                res = client.get(url)
-                res.raise_for_status()
-                last_error = None
-                break
-            except httpx.HTTPStatusError as e:
-                last_error = e
-                if e.response.status_code in (403, 429) and attempt < MAX_ATTEMPTS:
-                    delay = RETRY_DELAYS_SECONDS[attempt - 1]
-                    log(f"[extract-news] {url} got {e.response.status_code} on attempt {attempt}/{MAX_ATTEMPTS}, retrying in {delay}s...")
-                    time.sleep(delay)
-                    continue
-                break
-
-    if last_error is not None:
-        if last_error.response.status_code in (403, 429):
-            raise ValueError(
-                "ఈ వెబ్‌సైట్ బాట్ డిటెక్షన్‌తో ఆటోమేటిక్ రిక్వెస్ట్‌లను బ్లాక్ చేస్తోంది "
-                f"({MAX_ATTEMPTS} ప్రయత్నాల తర్వాత కూడా) — ఇది ఈ సైట్ యొక్క పరిమితి, "
-                "మా కోడ్‌లో బగ్ కాదు. దయచేసి ఆర్టికల్ టెక్స్ట్‌ను నేరుగా కాపీ-పేస్ట్ చేయండి "
-                "లేదా కొద్దిసేపు తర్వాత మళ్లీ ప్రయత్నించండి."
+    status = 0
+    body = b""
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        status, body = _fetch_public_webpage(url)
+        if status in (403, 429) and attempt < MAX_ATTEMPTS:
+            delay = RETRY_DELAYS_SECONDS[attempt - 1]
+            log(
+                f"[extract-news] {urlparse(url).hostname} returned {status} "
+                f"on attempt {attempt}/{MAX_ATTEMPTS}; retrying in {delay}s."
             )
-        raise last_error
+            time.sleep(delay)
+            continue
+        break
 
-    soup = BeautifulSoup(res.text, "html.parser")
+    if status in (403, 429):
+        raise ValueError(
+            "ఈ వెబ్‌సైట్ బాట్ డిటెక్షన్‌తో ఆటోమేటిక్ రిక్వెస్ట్‌లను బ్లాక్ చేస్తోంది "
+            f"({MAX_ATTEMPTS} ప్రయత్నాల తర్వాత కూడా) — ఇది ఈ సైట్ యొక్క పరిమితి, "
+            "మా కోడ్‌లో బగ్ కాదు. దయచేసి ఆర్టికల్ టెక్స్ట్‌ను నేరుగా కాపీ-పేస్ట్ చేయండి "
+            "లేదా కొద్దిసేపు తర్వాత మళ్లీ ప్రయత్నించండి."
+        )
+    if status < 200 or status >= 300:
+        raise ValueError(f"వార్తా వెబ్‌సైట్ HTTP {status} లోపాన్ని ఇచ్చింది.")
+
+    soup = BeautifulSoup(body, "html.parser")
     for tag in soup(["script", "style", "nav", "header", "footer", "aside", "form"]):
         tag.decompose()
 

@@ -1,16 +1,8 @@
 import { NextResponse } from "next/server";
-
-const API_URL = process.env.PYTHON_API_URL;
+import { getPythonApiUrl } from "@/lib/server/pythonApi";
 
 export async function GET(request: Request) {
   try {
-    if (!API_URL) {
-      return NextResponse.json(
-        { error: "PYTHON_API_URL is not configured" },
-        { status: 500 }
-      );
-    }
-
     const { searchParams } = new URL(request.url);
     const poetId = searchParams.get("poet_id");
 
@@ -21,13 +13,10 @@ export async function GET(request: Request) {
       );
     }
 
-    const response = await fetch(
-      `${API_URL}?endpoint=poems&poet_id=${encodeURIComponent(poetId)}`,
-      {
-        method: "GET",
-        cache: "no-store",
-      }
-    );
+    const response = await fetch(getPythonApiUrl({ endpoint: "poems", poet_id: poetId }), {
+      method: "GET",
+      cache: "no-store",
+    });
 
     if (!response.ok) {
       const errorText = await response.text();

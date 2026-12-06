@@ -6,6 +6,7 @@ import OfflineBanner from "@/app/components/Offlinebanner";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import Script from "next/script";
+import { headers } from "next/headers";
 import type { Metadata, Viewport } from "next";
 // భావాలమాల AI (AI SDK RSC) — createAI provider. PoemCard 7 పేజీల్లో ఉంటుంది,
 // కాబట్టి provider అన్ని పేజీలను చుట్టాలి. ఇది server component.
@@ -19,6 +20,8 @@ const GA_ID = "G-WB8WHN3KRC";
 const SITE_NAME = "రత్నాలబాల – జ్ఞానమాల";
 const SITE_DESCRIPTION =
   "AI ఆధారిత తెలుగు జ్ఞానమాల | పద్యాలు, కథలు, అక్షరాలు, చిత్రాలు & సంస్కృతి";
+
+export const instant = false;
 
 // Browser chrome colour (Android address bar, iOS status bar).
 // Matches the forest-green Navbar (--secondary in globals.css).
@@ -63,11 +66,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const nonce = (await headers()).get("x-nonce");
+  if (!nonce) throw new Error("Missing request CSP nonce.");
+
   return (
     // suppressHydrationWarning: the theme script below sets data-theme
     // before React loads, avoiding a hydration mismatch.
@@ -75,6 +81,7 @@ export default function RootLayout({
       <head>
         {/* Apply saved light/dark theme before first paint */}
         <script
+          nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `try {
               var t = localStorage.getItem('theme');
@@ -90,6 +97,7 @@ export default function RootLayout({
             PwaInstallPrompt would miss it, so the button could never
             install in one tap. Stored on window for the component. */}
         <script
+          nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `window.addEventListener('beforeinstallprompt', function (e) {
               e.preventDefault();
@@ -104,7 +112,7 @@ export default function RootLayout({
         {/* Navbar, page content, WebMCP registration, the సహాయం button and
             the yuktai tools (always in the opposite corner) — all in RootClientLayout */}
         {/* YuktAI UI: component styles go out with the server HTML */}
-        <YuktaiStyleRegistry>
+        <YuktaiStyleRegistry nonce={nonce}>
           <PoemAI>
             <RootClientLayout>{children}</RootClientLayout>
           </PoemAI>
@@ -117,8 +125,8 @@ export default function RootLayout({
         <SpeedInsights />
 
         {/* Google Analytics — loads after the page is ready, so the site doesn't slow down */}
-        <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
-        <Script id="google-analytics" strategy="afterInteractive">
+        <Script nonce={nonce} src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
+        <Script id="google-analytics" nonce={nonce} strategy="afterInteractive">
           {`window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());

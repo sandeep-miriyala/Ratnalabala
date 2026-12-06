@@ -1,6 +1,6 @@
 "use client";
 
-import PageDemo from "@/app/components/PageDemo";
+import dynamic from "next/dynamic";
 import BrandBanner from "@/app/components/BrandBanner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Box, Button, CircularProgress, ClickAwayListener, Fab, IconButton, Stack, TextField, Typography } from "@yuktishaalaa/yuktai/ui";
@@ -10,8 +10,6 @@ import { TravelExploreRounded as TravelExploreRoundedIcon } from "@/lib/yuktai-i
 import { SettingsRounded as SettingsRoundedIcon, TextFieldsRounded as TextFieldsRoundedIcon } from "@/lib/yuktai-icons";
 import { SwapHorizRounded as SwapHorizRoundedIcon } from "../lib/yuktai-icons";
 import Navbar from "@/app/components/Navbar";
-import ChatbotWindow from "@/app/components/ChatbotWindow";       // check path
-import PwaInstallPrompt from "@/app/components/PwaInstallPrompt"; // check path
 import FontControlsTelugu from "@/app/components/FontSelection";
 import Footer from "@/app/components/Footer";
 import GoToTopButton from "@/app/components/GoToTopButton";
@@ -24,6 +22,10 @@ import { YuktAIWrapper } from "@yuktishaalaa/yuktai";
 import AskPageClient from "@/app/components/AskPageClient";
 import { initWebMCP, isWebMCPAvailable, searchBhavalamala, TOOL_NAME, type SearchResult } from "@/lib/webmcp";
 import yuktai from "@/yuktai.config";
+
+const PageDemo = dynamic(() => import("@/app/components/PageDemo"), { ssr: false });
+const ChatbotWindow = dynamic(() => import("@/app/components/ChatbotWindow"), { ssr: false });
+const PwaInstallPrompt = dynamic(() => import("@/app/components/PwaInstallPrompt"), { ssr: false });
 
 /* ═══════════════════════════════════════════
    Floating buttons on every page — ONE button, one group
@@ -120,8 +122,10 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
   }, []);
 
   const [chatOpen, setChatOpen] = useState(false);
+  const [chatMounted, setChatMounted] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [installPromptMounted, setInstallPromptMounted] = useState(false);
   const [side, setSide] = useState<Side>("right");
   const launcherRef = useRef<HTMLButtonElement>(null);
   const firstItemRef = useRef<HTMLButtonElement>(null);
@@ -289,6 +293,7 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
               variant="extended"
               onClick={() => {
                 closeMenu(false);
+                setChatMounted(true);
                 setChatOpen(true);
               }}
               aria-haspopup="dialog"
@@ -314,7 +319,7 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
             </Fab>
 
             {/* Shows itself only until the app is installed */}
-            <PwaInstallPrompt />
+            {installPromptMounted && <PwaInstallPrompt />}
 
             <Fab
               variant="extended"
@@ -343,7 +348,14 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
           <Fab
             ref={launcherRef}
             size="medium"
-            onClick={() => (menuOpen ? closeMenu(false) : setMenuOpen(true))}
+            onClick={() => {
+              if (menuOpen) {
+                closeMenu(false);
+              } else {
+                setInstallPromptMounted(true);
+                setMenuOpen(true);
+              }
+            }}
             aria-expanded={menuOpen}
             aria-controls="floating-group"
             aria-label={menuOpen ? "సెట్టింగ్‌లు దాచండి" : "సెట్టింగ్‌లు: అక్షరాలు, AI, శోధన, ఇన్‌స్టాల్"}
@@ -367,7 +379,7 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
         </Stack>
       </ClickAwayListener>
 
-      <ChatbotWindow open={chatOpen} onClose={() => setChatOpen(false)} />
+      {chatMounted && <ChatbotWindow open={chatOpen} onClose={() => setChatOpen(false)} />}
 
       <WebMCPPanel open={searchOpen} onClose={closeSearch} side={side} />
 

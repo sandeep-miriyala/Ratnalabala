@@ -10,6 +10,7 @@
     "dev": "yuktai dev --no-api",
     "prebuild": "node -e \"const fs=require('fs');const d='public/CarttonByLetter';if(!fs.existsSync(d))fs.mkdirSync(d,{recursive:true});const excluded=new Set(['ratnalabala-icons.png','store_icon.png']);const files=fs.readdirSync(d).filter(f=>/\\.(png|jpe?g|webp)$/i.test(f)&&!excluded.has(f.toLowerCase())).sort((a,b)=>a.localeCompare(b,'te'));fs.writeFileSync(d+'/index.json',JSON.stringify(files,null,2),'utf8');console.log('Generated cartoon manifest:',files.length,'images');\"",
     "build": "baml-cli generate && yuktai build --webpack",
+    "generate:tea": "node scripts/generate-tea-shatakam.mjs",
     "start": "next start",
     "lint": "next lint",
     "test:e2e": "playwright test",
