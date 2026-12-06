@@ -136,7 +136,7 @@ export default function WordSlideshow() {
     if (isOpen && musicEnabled) {
       void audio.play().catch(() => {
         setMusicEnabled(false);
-        setMusicError("Music ప్లే కాలేదు. public/music/telugu-learning.mp3 ఫైల్ ఉందో చూడండి.");
+        setMusicError("Music ప్లే కాలేదు. public/music/Style1.mp3 ఫైల్ ఉందో చూడండి.");
       });
     } else {
       audio.pause();
