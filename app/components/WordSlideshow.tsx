@@ -5,7 +5,7 @@ import JSZip from "jszip";
 
 const FOLDER = "/CarttonByLetter/";
 const INDEX_URL = `${FOLDER}index.json`;
-const MUSIC_URL = "/music/Style1.mp3";
+const MUSIC_URL = "/MusicPlayer/Style1.mp3";
 
 const EXCLUDED_FILES = new Set(["ratnalabala-icons.png", "store_icon.png"]);
 const IMAGE_EXTENSIONS = /\.(png|jpe?g|webp|gif|avif)$/i;
@@ -136,7 +136,7 @@ export default function WordSlideshow() {
     if (isOpen && musicEnabled) {
       void audio.play().catch(() => {
         setMusicEnabled(false);
-        setMusicError("Music ప్లే కాలేదు. public/music/Style1.mp3 ఫైల్ ఉందో చూడండి.");
+        setMusicError("Music ప్లే కాలేదు. public/MusicPlayer/Style1.mp3 ఫైల్ ఉందో చూడండి.");
       });
     } else {
       audio.pause();
