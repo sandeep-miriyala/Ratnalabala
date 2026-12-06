@@ -5,7 +5,7 @@ import JSZip from "jszip";
 
 const FOLDER = "/CarttonByLetter/";
 const INDEX_URL = `${FOLDER}index.json`;
-const MUSIC_URL = "/music/telugu-learning.mp3";
+const MUSIC_URL = "/music/Style1.mp3";
 
 const EXCLUDED_FILES = new Set(["ratnalabala-icons.png", "store_icon.png"]);
 const IMAGE_EXTENSIONS = /\.(png|jpe?g|webp|gif|avif)$/i;
