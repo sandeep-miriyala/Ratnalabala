@@ -32,17 +32,34 @@ export default function BommalamalaPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ word: cleanWord }),
       });
-
       if (!response.ok) {
-        setError(
-          response.status === 503
-            ? "బొమ్మల సేవ ఇంకా అమర్చలేదు. దయచేసి నిర్వాహకులకు తెలియజేయండి."
-            : "బొమ్మ తయారు కాలేదు. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.",
-        );
+        setError("బొమ్మల సేవను ప్రారంభించలేకపోయాం. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.");
         return;
       }
 
-      const sourceImage = await response.blob();
+      const submitted: unknown = await response.json();
+      if (!submitted || typeof submitted !== "object" || !("id" in submitted) || typeof submitted.id !== "string") {
+        throw new Error("Image service returned an invalid job");
+      }
+
+      let imageResponse: Response | null = null;
+      for (let attempt = 0; attempt < 45; attempt++) {
+        if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 3000));
+        const statusResponse = await fetch(`/api/bommalamala?id=${encodeURIComponent(submitted.id)}`, { cache: "no-store" });
+        if (statusResponse.status === 202) continue;
+        if (!statusResponse.ok) {
+          setError("బొమ్మ తయారు కాలేదు. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.");
+          return;
+        }
+        imageResponse = statusResponse;
+        break;
+      }
+      if (!imageResponse) {
+        setError("బొమ్మ తయారీలో ఆలస్యం అవుతోంది. దయచేసి తర్వాత మళ్లీ ప్రయత్నించండి.");
+        return;
+      }
+
+      const sourceImage = await imageResponse.blob();
       const bitmap = await createImageBitmap(sourceImage);
       let png: Blob;
       try {
@@ -106,7 +123,7 @@ export default function BommalamalaPage() {
       </form>
 
       <p className="rb-bommalamala__privacy">
-        మీ పదం బొమ్మ తయారీ కోసం బయటి చిత్ర సేవకు పంపబడుతుంది; మేము దాన్ని భద్రపరచము.
+        మీ పదం AI Horde సేవకు పంపబడుతుంది. అనామక అభ్యర్థనల బొమ్మలు వారి నిబంధనల ప్రకారం పంచబడవచ్చు; వ్యక్తిగత సమాచారం ఇవ్వవద్దు.
       </p>
       <p className="rb-bommalamala__note">
         గమనిక: ఈ చిత్ర మోడల్‌కు తెలుగు పదాలు కొన్నిసార్లు సరిగ్గా అర్థం కాకపోవచ్చు.
