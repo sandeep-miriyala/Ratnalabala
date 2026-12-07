@@ -50,13 +50,6 @@ function isLangchainAnswer(value: unknown): value is { success: true; answer: st
   );
 }
 
-function getApiError(value: unknown): string {
-  if (typeof value === "object" && value !== null && "error" in value && typeof value.error === "string") {
-    return value.error;
-  }
-  return "";
-}
-
 export default function WordSlideshow() {
   const [sortedFiles, setSortedFiles] = useState<string[]>([]);
   const [shuffledFiles, setShuffledFiles] = useState<string[]>([]);
@@ -323,13 +316,22 @@ export default function WordSlideshow() {
         }),
       });
       const data: unknown = await response.json();
-      if (!response.ok || !isLangchainAnswer(data)) {
-        throw new Error(getApiError(data) || "AI సమాధానం అందుబాటులో లేదు. మళ్లీ ప్రయత్నించండి.");
+      if (!response.ok) {
+        throw new Error(
+          response.status === 503
+            ? "AI సహాయం ప్రస్తుతం అందుబాటులో లేదు. కొద్దిసేపటి తర్వాత ప్రయత్నించండి."
+            : "AI సమాధానం రాలేదు. మళ్లీ ప్రయత్నించండి.",
+        );
       }
+      if (!isLangchainAnswer(data)) throw new Error("AI సమాధానం సరిగా అందలేదు. మళ్లీ ప్రయత్నించండి.");
       setAiAnswer(data.answer);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
-      setAiError(err instanceof Error ? err.message : "సమాధానం రాలేదు. మళ్లీ ప్రయత్నించండి.");
+      setAiError(
+        err instanceof Error && err.message.startsWith("AI ")
+          ? err.message
+          : "AI సేవతో అనుసంధానం కాలేదు. మళ్లీ ప్రయత్నించండి.",
+      );
     } finally {
       if (isMountedRef.current && aiAbortRef.current === controller) {
         aiAbortRef.current = null;
@@ -432,7 +434,6 @@ export default function WordSlideshow() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="rb-cartoon-title"
-            aria-busy={askingAi}
           >
             <header className="rb-cartoon-header">
               <div>
@@ -542,7 +543,11 @@ export default function WordSlideshow() {
               </button>
             </div>
 
-            <section className="rb-cartoon-ai" aria-labelledby="rb-cartoon-ai-title">
+            <section
+              className="rb-cartoon-ai"
+              aria-labelledby="rb-cartoon-ai-title"
+              aria-busy={askingAi}
+            >
               <div className="rb-cartoon-ai-heading">
                 <SparkIcon size={22} aria-hidden="true" />
                 <div>

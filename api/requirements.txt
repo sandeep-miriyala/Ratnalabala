@@ -1,7 +1,7 @@
 httpx==0.28.1                 # HTTP client
 langgraph==0.2.60             # Agent workflows
 langchain-core==0.3.28        # LangChain core
-langchain-groq==0.2.4         # Groq chat model for LangChain
+langchain-groq==0.2.2         # Compatible with langchain-core 0.3.28
 Pillow==10.4.0                # Image processing
 edge-tts==7.0.2               # Text-to-speech
 beautifulsoup4==4.12.3        # HTML parsing
