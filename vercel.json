@@ -7,6 +7,12 @@
       "excludeFiles": "{public/**,node_modules/**,.next/**,app/**,lib/**,hooks/**,types/**,icons/**,data/**,e2e/**,scripts/**,rust/**,poems/**,mirapoems/**,Ugadi108/**,DatabaseScripts/**,featured-content-agent/**,agent/**,python_services/**,pylib/**}"
     }
   },
+  "crons": [
+    {
+      "path": "/api/main?endpoint=activity_prune",
+      "schedule": "0 4 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/app-release-signed.apk",

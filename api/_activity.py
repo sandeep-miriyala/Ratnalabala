@@ -13,6 +13,7 @@
 # main.py import చేసుకుని వాడుతుంది.
 # ==================================================================
 
+import hmac
 import json
 import os
 import re
@@ -25,6 +26,7 @@ from psycopg.rows import dict_row
 DB_URL = os.environ.get("NEON_DATABASE_URL", "")
 # సారాంశం (summary) చూడటానికి రహస్య key — Vercel Environment Variables లో పెట్టండి
 ADMIN_KEY = os.environ.get("ACTIVITY_ADMIN_KEY", "")
+CRON_SECRET = os.environ.get("CRON_SECRET", "")
 
 MAX_BODY_BYTES = 64_000
 MAX_EVENTS_PER_BATCH = 50
@@ -43,6 +45,58 @@ INSERT_SQL = """
     INSERT INTO user_activity
         (session_id, event_name, page_path, letter, detail, success, device, language, client_time)
     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+"""
+
+SESSION_START_SQL = """
+    INSERT INTO user_sessions (session_id, started_at, last_seen_at, device, language)
+    VALUES (%s, %s, %s, %s, %s)
+    ON CONFLICT (session_id) DO UPDATE SET
+        started_at = LEAST(user_sessions.started_at, EXCLUDED.started_at),
+        last_seen_at = GREATEST(user_sessions.last_seen_at, EXCLUDED.last_seen_at),
+        duration_seconds = CASE
+            WHEN user_sessions.ended_at IS NULL THEN user_sessions.duration_seconds
+            ELSE GREATEST(
+                0,
+                FLOOR(EXTRACT(EPOCH FROM (
+                    user_sessions.ended_at
+                    - LEAST(user_sessions.started_at, EXCLUDED.started_at)
+                )))::INTEGER
+            )
+        END,
+        device = COALESCE(EXCLUDED.device, user_sessions.device),
+        language = COALESCE(EXCLUDED.language, user_sessions.language)
+"""
+
+PAGE_VIEW_SQL = """
+    INSERT INTO user_sessions
+        (session_id, started_at, last_seen_at, page_views, first_page, last_page, device, language)
+    VALUES (%s, %s, %s, 1, %s, %s, %s, %s)
+    ON CONFLICT (session_id) DO UPDATE SET
+        started_at = LEAST(user_sessions.started_at, EXCLUDED.started_at),
+        last_seen_at = GREATEST(user_sessions.last_seen_at, EXCLUDED.last_seen_at),
+        page_views = user_sessions.page_views + 1,
+        first_page = COALESCE(user_sessions.first_page, EXCLUDED.first_page),
+        last_page = EXCLUDED.last_page,
+        device = COALESCE(EXCLUDED.device, user_sessions.device),
+        language = COALESCE(EXCLUDED.language, user_sessions.language)
+"""
+
+SESSION_END_SQL = """
+    INSERT INTO user_sessions
+        (session_id, started_at, last_seen_at, ended_at, duration_seconds, device, language)
+    VALUES (%s, %s, %s, %s, 0, %s, %s)
+    ON CONFLICT (session_id) DO UPDATE SET
+        last_seen_at = GREATEST(user_sessions.last_seen_at, EXCLUDED.last_seen_at),
+        ended_at = GREATEST(COALESCE(user_sessions.ended_at, EXCLUDED.ended_at), EXCLUDED.ended_at),
+        duration_seconds = GREATEST(
+            0,
+            FLOOR(EXTRACT(EPOCH FROM (
+                GREATEST(COALESCE(user_sessions.ended_at, EXCLUDED.ended_at), EXCLUDED.ended_at)
+                - user_sessions.started_at
+            )))::INTEGER
+        ),
+        device = COALESCE(EXCLUDED.device, user_sessions.device),
+        language = COALESCE(EXCLUDED.language, user_sessions.language)
 """
 
 
@@ -89,6 +143,24 @@ def _rate_ok(session_id: str, count: int) -> bool:
     if len(_rate) > 5000:  # memory పెరగకుండా
         _rate.clear()
     return True
+
+
+def _update_session(cursor, row: tuple) -> None:
+    session_id, event_name, page_path, _, _, _, device, language, client_time = row
+    event_time = client_time or datetime.now(timezone.utc)
+
+    if event_name == "session_start":
+        cursor.execute(SESSION_START_SQL, (session_id, event_time, event_time, device, language))
+    elif event_name == "page_view":
+        cursor.execute(
+            PAGE_VIEW_SQL,
+            (session_id, event_time, event_time, page_path, page_path, device, language),
+        )
+    elif event_name == "session_end":
+        cursor.execute(
+            SESSION_END_SQL,
+            (session_id, event_time, event_time, event_time, device, language),
+        )
 
 
 def parse_batch(raw: bytes) -> tuple[str, list[tuple]]:
@@ -152,6 +224,8 @@ def save_activity(raw: bytes) -> tuple[int, dict]:
         with psycopg.connect(DB_URL, connect_timeout=5) as conn:
             with conn.cursor() as cursor:
                 cursor.executemany(INSERT_SQL, rows)
+                for row in rows:
+                    _update_session(cursor, row)
         return 200, {"saved": len(rows)}
     except Exception as e:  # tracking విఫలమైనా సైట్ ఆగకూడదు
         _log(f"insert failed: {type(e).__name__}: {e}")
@@ -184,8 +258,18 @@ def activity_summary(query: dict, admin_key: str) -> tuple[int, dict]:
         "top_pages": """
             SELECT page_path, COUNT(*) AS count
             FROM user_activity
-            WHERE created_at >= NOW() - make_interval(days => %s) AND page_path IS NOT NULL
+            WHERE created_at >= NOW() - make_interval(days => %s)
+                AND event_name = 'page_view' AND page_path IS NOT NULL
             GROUP BY page_path ORDER BY count DESC LIMIT 20
+        """,
+        "session_metrics": """
+            SELECT COUNT(*) AS sessions,
+                COUNT(*) FILTER (WHERE ended_at IS NOT NULL) AS ended_sessions,
+                COALESCE(SUM(page_views), 0) AS page_views,
+                ROUND(AVG(EXTRACT(EPOCH FROM (ended_at - started_at)))
+                    FILTER (WHERE ended_at IS NOT NULL))::BIGINT AS average_duration_seconds
+            FROM user_sessions
+            WHERE started_at >= NOW() - make_interval(days => %s)
         """,
         "devices": """
             SELECT COALESCE(device, 'unknown') AS device, COUNT(DISTINCT session_id) AS sessions
@@ -193,7 +277,11 @@ def activity_summary(query: dict, admin_key: str) -> tuple[int, dict]:
             GROUP BY 1 ORDER BY sessions DESC
         """,
         "daily": """
-            SELECT created_at::date AS day, COUNT(*) AS events, COUNT(DISTINCT session_id) AS sessions
+            SELECT created_at::date AS day,
+                COUNT(*) AS events,
+                COUNT(DISTINCT session_id) AS sessions,
+                COUNT(*) FILTER (WHERE event_name = 'page_view') AS page_views,
+                COUNT(*) FILTER (WHERE event_name = 'session_start') AS session_starts
             FROM user_activity WHERE created_at >= NOW() - make_interval(days => %s)
             GROUP BY 1 ORDER BY 1
         """,
@@ -205,10 +293,39 @@ def activity_summary(query: dict, admin_key: str) -> tuple[int, dict]:
                 for key, q in sql.items():
                     cursor.execute(q, (days,))
                     rows = [dict(r) for r in cursor.fetchall()]
-                    result[key] = rows[0] if key == "totals" else rows
+                    result[key] = rows[0] if key in {"totals", "session_metrics"} else rows
         for row in result.get("daily", []):
             row["day"] = str(row["day"])
         return 200, result
     except Exception as e:
         _log(f"summary failed: {type(e).__name__}: {e}")
         return 500, {"error": "summary failed"}
+
+
+def prune_activity(cron_secret: str) -> tuple[int, dict]:
+    """Delete activity and session records beyond the configured 90-day retention."""
+    if not CRON_SECRET:
+        return 503, {"error": "cron secret not configured"}
+    if not hmac.compare_digest(cron_secret, CRON_SECRET):
+        return 401, {"error": "unauthorized"}
+    if not DB_URL:
+        return 503, {"error": "database not configured"}
+
+    try:
+        with psycopg.connect(DB_URL, connect_timeout=5) as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "DELETE FROM user_activity WHERE created_at < NOW() - INTERVAL '90 days'"
+                )
+                deleted_events = cursor.rowcount
+                cursor.execute(
+                    "DELETE FROM user_sessions WHERE started_at < NOW() - INTERVAL '90 days'"
+                )
+                deleted_sessions = cursor.rowcount
+        return 200, {
+            "deleted_events": deleted_events,
+            "deleted_sessions": deleted_sessions,
+        }
+    except Exception as e:
+        _log(f"retention cleanup failed: {type(e).__name__}: {e}")
+        return 500, {"error": "retention cleanup failed"}

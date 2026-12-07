@@ -1,6 +1,7 @@
 "use client";
 
 import PageDemo from "@/app/components/PageDemo";
+import PageSessionTracker from "@/app/components/PageSessionTracker";
 import BrandBanner from "@/app/components/BrandBanner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Box, Button, CircularProgress, ClickAwayListener, Fab, IconButton, Stack, TextField, Typography } from "@yuktishaalaa/yuktai/ui";
@@ -191,6 +192,7 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
       {/* రత్నాలబాల పేరు పట్టీ: అన్నింటికంటే పైన (స్క్రోల్ చేస్తే పైకి వెళ్తుంది, మెనూ పట్టీ అంటుకుని ఉంటుంది) */}
       <BrandBanner />
       <Navbar />
+      <PageSessionTracker />
 
       {/* id="main-content" = Navbar skip-link target (and where the "పైకి" button sends focus) */}
       <main id="main-content">

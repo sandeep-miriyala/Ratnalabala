@@ -41,7 +41,7 @@ except Exception as _router_error:  # router విఫలమైనా fonts, poe
 
 # వినియోగదారుల కార్యకలాపాల ఏజెంట్ (api/_activity.py) — విఫలమైనా మిగతా API నడుస్తుంది
 try:
-    from _activity import activity_summary, save_activity
+    from _activity import activity_summary, prune_activity, save_activity
 except Exception as _activity_error:
     print(f"[Ratnalabala] activity agent unavailable: {type(_activity_error).__name__}: {_activity_error}")
 
@@ -49,6 +49,9 @@ except Exception as _activity_error:
         return 503, {"saved": 0, "error": "activity agent unavailable"}
 
     def activity_summary(query, admin_key):
+        return 503, {"error": "activity agent unavailable"}
+
+    def prune_activity(cron_secret):
         return 503, {"error": "activity agent unavailable"}
 
 # ═══════════════════════════════════════════════════════════════
@@ -2526,6 +2529,12 @@ class handler(BaseHTTPRequestHandler):
                 status, payload = activity_summary(query, self.headers.get("X-Admin-Key", ""))
                 self._send_json(status, payload)
                 return
+            if endpoint == "activity_prune":
+                authorization = self.headers.get("Authorization", "")
+                cron_secret = authorization[7:] if authorization.startswith("Bearer ") else ""
+                status, payload = prune_activity(cron_secret)
+                self._send_json(status, payload)
+                return
 
             if endpoint == "font_agent":
                 status, payload = handle_font_agent(query)
@@ -2868,7 +2877,27 @@ class handler(BaseHTTPRequestHandler):
                 "error": "Context must be a string."
             })
             return
+
+        api_name = "langchain-day1"
+        api_endpoint = "/api/main?endpoint=langchain-day1"
+        try:
+            usage_id = reserve_api_call(api_name, api_endpoint, "POST", 100)
+        except Exception as e:
+            log(f"[LangChain Day 1] usage log failed: {type(e).__name__}: {e}")
+            self._send_json(503, {
+                "success": False,
+                "error": AI_UNAVAILABLE_MSG
+            })
+            return
+        if usage_id is None:
+            self._send_json(429, {
+                "success": False,
+                "error": "Daily LangChain request limit reached. Please try again tomorrow."
+            })
+            return
+
         if not GROQ_API_KEY:
+            safe_update_api_log(usage_id, 503)
             self._send_json(503, {
                 "success": False,
                 "error": "LangChain service is not configured."
@@ -2879,6 +2908,7 @@ class handler(BaseHTTPRequestHandler):
         context = context_value.strip()
         try:
             answer = langchain_day1_chat(question, context)
+            safe_update_api_log(usage_id, 200)
             self._send_json(200, {
                 "success": True,
                 "question": question,
@@ -2893,6 +2923,7 @@ class handler(BaseHTTPRequestHandler):
             })
         except Exception as e:
             log(f"[LangChain Day 1] Error: {type(e).__name__}: {e}")
+            safe_update_api_log(usage_id, 502)
             self._send_json(502, {
                 "success": False,
                 "error": "LangChain request failed."
