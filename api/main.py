@@ -1,25 +1,31 @@
+# ============================================================
+# STANDARD LIBRARY
+# ============================================================
 import asyncio
 import base64
 import io
 import json
 import os
 import re
+import sys
 import time
 import traceback
-import psycopg
 
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import parse_qs, quote, urlparse
-from urllib.parse import unquote as urllib_unquote
+from urllib.parse import parse_qs, quote, unquote as urllib_unquote, urlparse
+
+
+# ============================================================
+# THIRD-PARTY LIBRARIES
+# ============================================================
+import httpx
+import psycopg
+
 from psycopg.rows import dict_row
 
-import httpx
-import sys
 
-# ⚠️ Vercel లో api/ folder Python path లో ఉండకపోవచ్చు — పక్క files (_router, _activity,
-# _aksharamala …) దొరకాలంటే ముందు ఇది తప్పనిసరి. లేకపోతే మొత్తం API 500 తో ఆగిపోతుంది.
 _API_DIR = str(Path(__file__).resolve().parent)
 if _API_DIR not in sys.path:
     sys.path.insert(0, _API_DIR)
@@ -75,6 +81,43 @@ BHAVALAMALA_SOURCE_TABLE = "gnanamala"
 BHAVALAMALA_EMBEDDING_MODEL = "BAAI/bge-m3"
 BHAVALAMALA_EMBEDDING_DIM = 1024
 BHAVALAMALA_CHAT_MODEL = os.environ.get("GROQ_CHAT_MODEL", "openai/gpt-oss-120b")
+
+
+def langchain_day1_chat(question: str, context: str) -> str:
+    from langchain_core.prompts import ChatPromptTemplate
+    from langchain_groq import ChatGroq
+
+    prompt = ChatPromptTemplate.from_messages([
+        (
+            "system",
+            "మీరు తెలుగు విద్యా సహాయకుడు. ప్రశ్నకు స్పష్టంగా తెలుగులో సమాధానం ఇవ్వండి. "
+            "సందర్భం ఇచ్చినట్లయితే దాన్ని ఉపయోగించండి; అందులో సమాధానం లేకపోతే ఆ విషయం చెప్పండి.",
+        ),
+        ("human", "సందర్భం:\n{context}\n\nప్రశ్న:\n{question}"),
+    ])
+    model = ChatGroq(model=BHAVALAMALA_CHAT_MODEL, api_key=GROQ_API_KEY)
+    response = (prompt | model).invoke({
+        "question": question,
+        "context": context or "సందర్భం ఇవ్వలేదు.",
+    })
+
+    content = response.content
+    if isinstance(content, str):
+        answer = content.strip()
+    elif isinstance(content, list):
+        answer = "".join(
+            part.get("text", "")
+            for part in content
+            if isinstance(part, dict) and isinstance(part.get("text"), str)
+        ).strip()
+    else:
+        answer = ""
+
+    if not answer:
+        raise ValueError("LangChain returned an empty answer.")
+    return answer
+
+
 BHAVALAMALA_DEFAULT_TOP_K = 5
 BHAVALAMALA_MAX_TOP_K = 10
 BHAVALAMALA_MAX_QUESTION_LENGTH = 1000
@@ -2794,6 +2837,9 @@ class handler(BaseHTTPRequestHandler):
                     "success": False,
                     "error": "Failed to process AI request."
                 })
+        elif endpoint == "langchain-day1":
+            self._handle_langchain_day1(payload)
+            return
 
         else:
             self._send_json(400, {
@@ -2807,7 +2853,50 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Filename")
         self.end_headers()
 
+    def _handle_langchain_day1(self, payload: dict):
+        question_value = payload.get("question")
+        context_value = payload.get("context", "")
+        if not isinstance(question_value, str) or not question_value.strip():
+            self._send_json(400, {
+                "success": False,
+                "error": "Question is required."
+            })
+            return
+        if not isinstance(context_value, str):
+            self._send_json(400, {
+                "success": False,
+                "error": "Context must be a string."
+            })
+            return
+        if not GROQ_API_KEY:
+            self._send_json(503, {
+                "success": False,
+                "error": "LangChain service is not configured."
+            })
+            return
 
+        question = question_value.strip()
+        context = context_value.strip()
+        try:
+            answer = langchain_day1_chat(question, context)
+            self._send_json(200, {
+                "success": True,
+                "question": question,
+                "answer": answer,
+                "technology": "LangChain + Groq",
+                "concepts": [
+                    "Chat Model",
+                    "Prompt Template",
+                    "LCEL",
+                    "chain.invoke()"
+                ]
+            })
+        except Exception as e:
+            log(f"[LangChain Day 1] Error: {type(e).__name__}: {e}")
+            self._send_json(502, {
+                "success": False,
+                "error": "LangChain request failed."
+            })
 # ═══════════════════════════════════════════════════════════════
 # API USAGE LOGGING / DAILY LIMIT
 # ═══════════════════════════════════════════════════════════════

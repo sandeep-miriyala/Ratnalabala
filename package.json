@@ -22,6 +22,8 @@
     "@andresaya/edge-tts": "^1.9.1",
     "@boundaryml/baml": "^0.226.3",
     "@huggingface/transformers": "^3.8.1",
+    "@langchain/core": "^1.5.2",
+    "@langchain/google-genai": "^2.3.8",
     "@serwist/next": "^9.6.0",
     "@tanstack/react-query": "^5.108.4",
     "@vercel/analytics": "^1.6.1",
