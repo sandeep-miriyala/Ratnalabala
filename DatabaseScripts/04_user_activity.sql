@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 CREATE INDEX IF NOT EXISTS ix_user_sessions_started ON user_sessions (started_at);
 
 -- Daily Vercel Cron calls /api/main?endpoint=activity_prune with Authorization: Bearer CRON_SECRET.
--- The endpoint deletes activity and sessions older than 90 days.
+-- It deletes activity and sessions older than 90 days, and expired admin sessions after 30 days.
 -- Manual cleanup, if needed:
 -- DELETE FROM user_activity WHERE created_at < NOW() - INTERVAL '90 days';
 -- DELETE FROM user_sessions WHERE started_at < NOW() - INTERVAL '90 days';

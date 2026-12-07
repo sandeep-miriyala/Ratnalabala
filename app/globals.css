@@ -2772,3 +2772,96 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
   height: auto;
   border-radius: 10px;
 }
+
+.rb-admin-login-page {
+  display: grid;
+  min-height: 65vh;
+  place-items: center;
+  padding: 32px 16px;
+}
+
+.rb-admin-login-card {
+  width: min(100%, 460px);
+  padding: clamp(22px, 5vw, 36px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface-elevated);
+  color: var(--foreground);
+}
+
+.rb-admin-login-icon {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 30px;
+}
+
+.rb-admin-title { color: var(--foreground); }
+.rb-admin-login-form { width: 100%; }
+.rb-admin-loading { display: grid; min-height: 50vh; place-content: center; justify-items: center; gap: 16px; }
+
+.rb-admin-page {
+  width: min(100% - 32px, 1480px);
+  margin: 0 auto;
+  padding: 28px 0 56px;
+}
+
+.rb-admin-header {
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.rb-admin-alert { margin: 12px 0 20px; }
+.rb-admin-stats { margin-bottom: 22px; }
+.rb-admin-stat-card,
+.rb-admin-section,
+.rb-admin-table-summary {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-elevated);
+  color: var(--foreground);
+}
+
+.rb-admin-stat-card { height: 100%; }
+.rb-admin-stat-value { margin-top: 8px; color: var(--primary); }
+.rb-admin-section { margin: 22px 0; padding: 4px; }
+.rb-admin-section > h2 { margin: 12px 12px 4px; }
+.rb-admin-section > h3 { margin: 20px 12px 8px; }
+.rb-admin-subheading { margin-top: 24px !important; }
+.rb-admin-section-heading { align-items: center; justify-content: space-between; padding: 12px; }
+.rb-admin-summary-grid { margin-bottom: 20px; }
+
+.rb-admin-rank-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rb-admin-rank-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.rb-admin-rank-list li:last-child { border-bottom: 0; }
+.rb-admin-external-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--primary); }
+.rb-admin-job-details { display: block; min-width: 220px; white-space: pre-line; }
+.rb-admin-table-summary { margin-top: 24px; }
+.rb-admin-table-summary .MuiCardContent-root { display: grid; gap: 14px; }
+
+@media (max-width: 700px) {
+  .rb-admin-page { width: min(100% - 20px, 1480px); padding-top: 20px; }
+  .rb-admin-header > .MuiStack-root { flex-wrap: wrap; }
+  .rb-admin-header > .MuiStack-root > * { flex: 1 1 auto; }
+  .rb-admin-section { padding: 0; }
+}

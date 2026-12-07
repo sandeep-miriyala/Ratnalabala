@@ -111,7 +111,8 @@ function sendEvents(sessionId: string, events: SessionEvent[], useBeacon = false
 }
 
 function isLocalOnlyPath(path: string): boolean {
-  return path === "/tithulu" || path.startsWith("/tithulu/");
+  return path === "/tithulu" || path.startsWith("/tithulu/") ||
+    path === "/admin" || path.startsWith("/admin/");
 }
 
 export default function PageSessionTracker() {

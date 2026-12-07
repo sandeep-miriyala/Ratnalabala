@@ -3,17 +3,23 @@
 # ============================================================
 import asyncio
 import base64
+import hashlib
+import hmac
 import io
 import json
 import os
 import re
+import secrets
 import sys
 import time
 import traceback
 
-from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, quote, unquote as urllib_unquote, urlparse
 
 
@@ -2338,6 +2344,503 @@ def handle_pdf_delete(doc_id: str) -> dict:
 
 
 # ═══════════════════════════════════════════════════════════════
+# PRIVATE ADMIN DASHBOARD — KEEP THIS IN THE SINGLE API FUNCTION
+# ═══════════════════════════════════════════════════════════════
+
+ADMIN_PASSWORD_ITERATIONS = 600_000
+ADMIN_SESSION_HOURS = 8
+ADMIN_SESSION_COOKIE = "rb_admin_session"
+ADMIN_MAX_LOGIN_BODY_BYTES = 4096
+ADMIN_USERNAME_PATTERN = re.compile(r"^[a-z0-9._-]{3,32}$")
+ADMIN_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{40,64}$")
+GITHUB_REPOSITORY_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+
+
+def _admin_log(message: str) -> None:
+    log(f"[Admin dashboard] {message}")
+
+
+def _admin_token_digest(token: str) -> str:
+    return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+
+def _admin_password_digest(password: str, salt: bytes, iterations: int) -> bytes:
+    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+
+
+def _bootstrap_admin_if_empty(cursor, username: str) -> bool:
+    configured_username = os.environ.get("ADMIN_USERNAME", "sandeep").strip().lower()
+    initial_password = os.environ.get("ADMIN_INITIAL_PASSWORD", "")
+    if username != configured_username or len(initial_password) < 14:
+        return False
+
+    salt = secrets.token_bytes(16)
+    password_hash = _admin_password_digest(
+        initial_password, salt, ADMIN_PASSWORD_ITERATIONS
+    )
+    cursor.execute(
+        """
+        INSERT INTO admin_users
+            (username, password_salt, password_hash, hash_iterations)
+        VALUES (%s, %s, %s, %s)
+        ON CONFLICT (username) DO NOTHING
+        """,
+        (configured_username, salt, password_hash, ADMIN_PASSWORD_ITERATIONS),
+    )
+    return True
+
+
+def admin_login(raw: bytes) -> tuple[int, dict[str, Any], str | None]:
+    if not RATNALABALA_DATABASE_URL:
+        return 503, {"error": "Admin database is not configured."}, None
+    if not raw or len(raw) > ADMIN_MAX_LOGIN_BODY_BYTES:
+        return 400, {"error": "Invalid login request."}, None
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return 400, {"error": "Invalid login request."}, None
+    if not isinstance(payload, dict):
+        return 400, {"error": "Invalid login request."}, None
+
+    username = payload.get("username")
+    password = payload.get("password")
+    if not isinstance(username, str) or not isinstance(password, str):
+        return 400, {"error": "Enter your username and password."}, None
+    username = username.strip().lower()
+    if not ADMIN_USERNAME_PATTERN.fullmatch(username) or not password or len(password) > 1024:
+        return 401, {"error": "Username or password is incorrect."}, None
+
+    try:
+        with psycopg.connect(
+            RATNALABALA_DATABASE_URL, connect_timeout=5, row_factory=dict_row
+        ) as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT username, password_salt, password_hash, hash_iterations,
+                           is_active, failed_attempts, locked_until
+                    FROM admin_users WHERE username = %s FOR UPDATE
+                    """,
+                    (username,),
+                )
+                user = cursor.fetchone()
+                if not user:
+                    cursor.execute("SELECT EXISTS (SELECT 1 FROM admin_users)")
+                    has_admin = cursor.fetchone()["exists"]
+                    if has_admin:
+                        return 401, {"error": "Username or password is incorrect."}, None
+                    if not _bootstrap_admin_if_empty(cursor, username):
+                        return 503, {
+                            "error": "Admin setup needs a strong ADMIN_INITIAL_PASSWORD secret."
+                        }, None
+                    cursor.execute(
+                        """
+                        SELECT username, password_salt, password_hash, hash_iterations,
+                               is_active, failed_attempts, locked_until
+                        FROM admin_users WHERE username = %s FOR UPDATE
+                        """,
+                        (username,),
+                    )
+                    user = cursor.fetchone()
+                if not user or not user["is_active"]:
+                    return 401, {"error": "Username or password is incorrect."}, None
+
+                now = datetime.now(timezone.utc)
+                locked_until = user["locked_until"]
+                failed_attempts = user["failed_attempts"]
+                if locked_until and locked_until > now:
+                    return 429, {
+                        "error": "Too many attempts. Try again in 15 minutes."
+                    }, None
+                if locked_until:
+                    failed_attempts = 0
+
+                candidate = _admin_password_digest(
+                    password, user["password_salt"], user["hash_iterations"]
+                )
+                if not hmac.compare_digest(candidate, user["password_hash"]):
+                    next_attempts = failed_attempts + 1
+                    cursor.execute(
+                        """
+                        UPDATE admin_users
+                        SET failed_attempts = %s,
+                            locked_until = CASE WHEN %s >= 5
+                                THEN NOW() + INTERVAL '15 minutes' ELSE NULL END
+                        WHERE username = %s
+                        """,
+                        (next_attempts, next_attempts, username),
+                    )
+                    if next_attempts >= 5:
+                        return 429, {
+                            "error": "Too many attempts. Try again in 15 minutes."
+                        }, None
+                    return 401, {"error": "Username or password is incorrect."}, None
+
+                token = secrets.token_urlsafe(32)
+                cursor.execute(
+                    "UPDATE admin_users SET failed_attempts = 0, locked_until = NULL WHERE username = %s",
+                    (username,),
+                )
+                cursor.execute(
+                    """
+                    INSERT INTO admin_sessions (token_hash, username, expires_at)
+                    VALUES (%s, %s, NOW() + make_interval(hours => %s))
+                    """,
+                    (_admin_token_digest(token), username, ADMIN_SESSION_HOURS),
+                )
+        return 200, {"username": username}, token
+    except psycopg.Error as error:
+        _admin_log(f"login database error: {type(error).__name__}")
+        return 500, {"error": "Login is temporarily unavailable."}, None
+
+
+def admin_logout(token: str) -> tuple[int, dict[str, Any]]:
+    if not token or not ADMIN_TOKEN_PATTERN.fullmatch(token):
+        return 200, {"ok": True}
+    if not RATNALABALA_DATABASE_URL:
+        return 503, {"error": "Admin database is not configured."}
+    try:
+        with psycopg.connect(RATNALABALA_DATABASE_URL, connect_timeout=5) as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "DELETE FROM admin_sessions WHERE token_hash = %s",
+                    (_admin_token_digest(token),),
+                )
+        return 200, {"ok": True}
+    except psycopg.Error as error:
+        _admin_log(f"logout database error: {type(error).__name__}")
+        return 500, {"error": "Logout is temporarily unavailable."}
+
+
+def prune_admin_sessions() -> tuple[int, int]:
+    try:
+        with psycopg.connect(RATNALABALA_DATABASE_URL, connect_timeout=5) as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "DELETE FROM admin_sessions WHERE expires_at < NOW() - INTERVAL '30 days'"
+                )
+                return 200, cursor.rowcount
+    except psycopg.Error as error:
+        _admin_log(f"expired login cleanup failed: {type(error).__name__}")
+        return 500, 0
+
+
+def _require_admin_session(cursor, token: str) -> str | None:
+    if not token or not ADMIN_TOKEN_PATTERN.fullmatch(token):
+        return None
+    token_hash = _admin_token_digest(token)
+    cursor.execute(
+        """
+        SELECT s.username FROM admin_sessions AS s
+        JOIN admin_users AS u ON u.username = s.username
+        WHERE s.token_hash = %s AND s.expires_at > NOW() AND u.is_active
+        """,
+        (token_hash,),
+    )
+    row = cursor.fetchone()
+    if not row:
+        return None
+    cursor.execute(
+        "UPDATE admin_sessions SET last_seen_at = NOW() WHERE token_hash = %s",
+        (token_hash,),
+    )
+    return row["username"]
+
+
+def _admin_rows(cursor) -> list[dict[str, Any]]:
+    return [dict(row) for row in cursor.fetchall()]
+
+
+def admin_dashboard(token: str, days: int) -> tuple[int, dict[str, Any]]:
+    if not RATNALABALA_DATABASE_URL:
+        return 503, {"error": "Admin database is not configured."}
+    days = max(1, min(days, 90))
+    try:
+        with psycopg.connect(
+            RATNALABALA_DATABASE_URL, connect_timeout=5, row_factory=dict_row
+        ) as conn:
+            with conn.cursor() as cursor:
+                username = _require_admin_session(cursor, token)
+                if not username:
+                    return 401, {"error": "Please sign in again."}
+
+                cursor.execute(
+                    """
+                    SELECT COUNT(*) AS events,
+                        COUNT(*) FILTER (WHERE event_name = 'page_view') AS page_views,
+                        COUNT(*) FILTER (WHERE event_name = 'session_start') AS session_starts,
+                        COUNT(DISTINCT session_id) AS sessions
+                    FROM user_activity
+                    WHERE created_at >= NOW() - make_interval(days => %s)
+                    """,
+                    (days,),
+                )
+                activity_summary = dict(cursor.fetchone())
+                cursor.execute(
+                    """
+                    SELECT COUNT(*) AS sessions,
+                        COUNT(*) FILTER (WHERE ended_at IS NULL) AS open_sessions,
+                        COALESCE(SUM(page_views), 0) AS page_views,
+                        ROUND(AVG(duration_seconds)
+                            FILTER (WHERE duration_seconds IS NOT NULL))::BIGINT
+                            AS average_duration_seconds
+                    FROM user_sessions
+                    WHERE started_at >= NOW() - make_interval(days => %s)
+                    """,
+                    (days,),
+                )
+                session_summary = dict(cursor.fetchone())
+
+                queries = {
+                    "top_events": """
+                        SELECT event_name, COUNT(*) AS count
+                        FROM user_activity
+                        WHERE created_at >= NOW() - make_interval(days => %s)
+                        GROUP BY event_name ORDER BY count DESC LIMIT 20
+                    """,
+                    "top_pages": """
+                        SELECT page_path, COUNT(*) AS count
+                        FROM user_activity
+                        WHERE created_at >= NOW() - make_interval(days => %s)
+                            AND event_name = 'page_view' AND page_path IS NOT NULL
+                        GROUP BY page_path ORDER BY count DESC LIMIT 20
+                    """,
+                    "daily": """
+                        SELECT created_at::date::text AS day,
+                            COUNT(*) AS events,
+                            COUNT(*) FILTER (WHERE event_name = 'page_view') AS page_views,
+                            COUNT(*) FILTER (WHERE event_name = 'session_start') AS sessions
+                        FROM user_activity
+                        WHERE created_at >= NOW() - make_interval(days => %s)
+                        GROUP BY 1 ORDER BY 1
+                    """,
+                    "recent_activity": """
+                        SELECT activity_id, session_id, event_name, page_path, letter, detail,
+                               success, device, language, client_time::text AS client_time,
+                               created_at::text AS created_at
+                        FROM user_activity
+                        WHERE created_at >= NOW() - make_interval(days => %s)
+                        ORDER BY created_at DESC LIMIT 100
+                    """,
+                    "recent_sessions": """
+                        SELECT session_id, started_at::text AS started_at,
+                               last_seen_at::text AS last_seen_at, ended_at::text AS ended_at,
+                               duration_seconds, page_views, first_page, last_page, device, language
+                        FROM user_sessions
+                        WHERE started_at >= NOW() - make_interval(days => %s)
+                        ORDER BY started_at DESC LIMIT 100
+                    """,
+                }
+                result: dict[str, Any] = {}
+                for key, query in queries.items():
+                    cursor.execute(query, (days,))
+                    result[key] = _admin_rows(cursor)
+
+                cursor.execute(
+                    """
+                    SELECT (SELECT COUNT(*) FROM user_activity) AS activity_rows,
+                           (SELECT COUNT(*) FROM user_sessions) AS session_rows,
+                           (SELECT COUNT(*) FROM admin_users WHERE is_active) AS admin_accounts,
+                           (SELECT COUNT(*) FROM admin_sessions WHERE expires_at > NOW()) AS active_logins
+                    """
+                )
+                table_counts = dict(cursor.fetchone())
+
+        return 200, {
+            "username": username,
+            "days": days,
+            "activity_summary": activity_summary,
+            "session_summary": session_summary,
+            "table_counts": table_counts,
+            **result,
+        }
+    except psycopg.Error as error:
+        _admin_log(f"dashboard query error: {type(error).__name__}")
+        return 500, {"error": "Dashboard data is temporarily unavailable."}
+
+
+def _github_request(resource: str, url: str, headers: dict[str, str]):
+    try:
+        response = httpx.get(url, headers=headers, timeout=8.0)
+    except httpx.HTTPError as error:
+        return resource, None, f"Could not load {resource}: {type(error).__name__}."
+    if response.status_code != 200:
+        message = (
+            "GitHub denied access. Configure GITHUB_TOKEN with read access to repository and Actions."
+            if response.status_code in {401, 403}
+            else f"GitHub returned HTTP {response.status_code} for {resource}."
+        )
+        return resource, None, message
+    try:
+        return resource, response.json(), None
+    except ValueError:
+        return resource, None, f"GitHub returned invalid JSON for {resource}."
+
+
+def _github_activity() -> dict[str, Any]:
+    repository = os.environ.get(
+        "GITHUB_REPOSITORY", "sandeep-miriyala/Ratnalabala"
+    ).strip()
+    if not GITHUB_REPOSITORY_PATTERN.fullmatch(repository):
+        return {"repository": repository, "errors": ["GITHUB_REPOSITORY is invalid."]}
+
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "Ratnalabala-Admin-Dashboard",
+    }
+    github_token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if github_token:
+        headers["Authorization"] = f"Bearer {github_token}"
+
+    base = f"https://api.github.com/repos/{repository}"
+    resources = {
+        "commits": f"{base}/commits?per_page=10",
+        "pulls": f"{base}/pulls?state=all&sort=updated&direction=desc&per_page=10",
+        "issues": f"{base}/issues?state=all&sort=updated&direction=desc&per_page=10",
+        "workflow_runs": f"{base}/actions/runs?per_page=10",
+    }
+    results: dict[str, Any] = {}
+    errors: list[str] = []
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        futures = [
+            executor.submit(_github_request, key, url, headers)
+            for key, url in resources.items()
+        ]
+        for future in as_completed(futures):
+            name, payload, error = future.result()
+            results[name] = payload
+            if error:
+                errors.append(error)
+
+    run_payload = results.get("workflow_runs")
+    runs = run_payload.get("workflow_runs", []) if isinstance(run_payload, dict) else []
+    job_payloads: dict[int, Any] = {}
+    run_items = [
+        item for item in runs[:5]
+        if isinstance(item, dict) and isinstance(item.get("id"), int)
+    ]
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        jobs = [
+            executor.submit(
+                _github_request,
+                f"jobs_{item['id']}",
+                f"{base}/actions/runs/{item['id']}/jobs?per_page=100",
+                headers,
+            )
+            for item in run_items
+        ]
+        for future in as_completed(jobs):
+            name, payload, error = future.result()
+            run_id = int(name.removeprefix("jobs_"))
+            job_payloads[run_id] = payload
+            if error:
+                errors.append(error)
+
+    commits = []
+    for item in results.get("commits") or []:
+        if not isinstance(item, dict):
+            continue
+        commit = item.get("commit") or {}
+        commit_author = commit.get("author") or {}
+        author = item.get("author") or commit_author
+        commits.append({
+            "sha": str(item.get("sha", ""))[:12],
+            "message": str(commit.get("message", "")).splitlines()[0][:180],
+            "author": str(author.get("login") or author.get("name") or "Unknown")[:80],
+            "date": commit_author.get("date"),
+            "url": item.get("html_url"),
+        })
+
+    def work_items(items):
+        output = []
+        for item in items or []:
+            if not isinstance(item, dict):
+                continue
+            output.append({
+                "number": item.get("number"),
+                "title": str(item.get("title", ""))[:180],
+                "state": item.get("state"),
+                "author": ((item.get("user") or {}).get("login") or "Unknown"),
+                "updated_at": item.get("updated_at"),
+                "url": item.get("html_url"),
+            })
+        return output
+
+    pull_requests = work_items(results.get("pulls"))
+    issues = work_items(
+        item for item in (results.get("issues") or [])
+        if isinstance(item, dict) and not item.get("pull_request")
+    )
+
+    workflow_runs = []
+    for item in runs:
+        if not isinstance(item, dict):
+            continue
+        job_result = job_payloads.get(item.get("id"), {})
+        jobs_data = job_result.get("jobs", []) if isinstance(job_result, dict) else []
+        if not isinstance(jobs_data, list):
+            jobs_data = []
+        run_jobs = []
+        for job in jobs_data:
+            if not isinstance(job, dict):
+                continue
+            steps = [
+                {
+                    "name": str(step.get("name", ""))[:100],
+                    "status": step.get("status"),
+                    "conclusion": step.get("conclusion"),
+                }
+                for step in (job.get("steps") or [])
+                if isinstance(step, dict)
+            ]
+            run_jobs.append({
+                "name": str(job.get("name", ""))[:120],
+                "status": job.get("status"),
+                "conclusion": job.get("conclusion"),
+                "steps": steps,
+            })
+        workflow_runs.append({
+            "id": item.get("id"),
+            "name": item.get("name") or item.get("display_title") or "Workflow",
+            "run_number": item.get("run_number"),
+            "status": item.get("status"),
+            "conclusion": item.get("conclusion") or "in progress",
+            "branch": item.get("head_branch"),
+            "event": item.get("event"),
+            "actor": ((item.get("actor") or {}).get("login") or "Unknown"),
+            "updated_at": item.get("updated_at"),
+            "url": item.get("html_url"),
+            "jobs": run_jobs,
+        })
+
+    return {
+        "repository": repository,
+        "commits": commits,
+        "pull_requests": pull_requests,
+        "issues": issues,
+        "workflow_runs": workflow_runs,
+        "errors": errors,
+    }
+
+
+def admin_github_activity(token: str) -> tuple[int, dict[str, Any]]:
+    if not RATNALABALA_DATABASE_URL:
+        return 503, {"error": "Admin database is not configured."}
+    try:
+        with psycopg.connect(
+            RATNALABALA_DATABASE_URL, connect_timeout=5, row_factory=dict_row
+        ) as conn:
+            with conn.cursor() as cursor:
+                if not _require_admin_session(cursor, token):
+                    return 401, {"error": "Please sign in again."}
+        return 200, _github_activity()
+    except psycopg.Error as error:
+        _admin_log(f"GitHub dashboard auth error: {type(error).__name__}")
+        return 500, {"error": "GitHub activity is temporarily unavailable."}
+
+
+# ═══════════════════════════════════════════════════════════════
 # HANDLER
 # ═══════════════════════════════════════════════════════════════
 
@@ -2354,6 +2857,28 @@ class handler(BaseHTTPRequestHandler):
             self.send_header(key, value)
         self.end_headers()
         self.wfile.write(body)
+
+    def _admin_session_token(self) -> str:
+        cookie = SimpleCookie()
+        try:
+            cookie.load(self.headers.get("Cookie", ""))
+        except (CookieError, ValueError):
+            return ""
+        session_cookie = cookie.get(ADMIN_SESSION_COOKIE)
+        return session_cookie.value if session_cookie else ""
+
+    def _same_origin_request(self) -> bool:
+        origin = self.headers.get("Origin", "")
+        host = self.headers.get("Host", "")
+        return bool(origin and host and urlparse(origin).netloc.casefold() == host.casefold())
+
+    def _admin_cookie_headers(self, token: str, max_age: int) -> dict[str, str]:
+        secure = "; Secure" if self.headers.get("x-forwarded-proto", "").lower() == "https" else ""
+        cookie_value = (
+            f"{ADMIN_SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; "
+            f"Max-Age={max_age}{secure}"
+        )
+        return {"Set-Cookie": cookie_value}
 
     def _send_audio(self, audio_bytes: bytes, content_type: str, filename: str):
         self.send_response(200)
@@ -2533,7 +3058,25 @@ class handler(BaseHTTPRequestHandler):
                 authorization = self.headers.get("Authorization", "")
                 cron_secret = authorization[7:] if authorization.startswith("Bearer ") else ""
                 status, payload = prune_activity(cron_secret)
+                if status == 200:
+                    admin_status, deleted_admin_sessions = prune_admin_sessions()
+                    if admin_status != 200:
+                        self._send_json(admin_status, {"error": "Admin session cleanup failed."})
+                        return
+                    payload["deleted_admin_sessions"] = deleted_admin_sessions
                 self._send_json(status, payload)
+                return
+            if endpoint == "admin_dashboard":
+                try:
+                    days = int(query.get("days", ["30"])[0])
+                except ValueError:
+                    days = 30
+                status, payload = admin_dashboard(self._admin_session_token(), days)
+                self._send_json(status, payload, cache="no-store")
+                return
+            if endpoint == "admin_github":
+                status, payload = admin_github_activity(self._admin_session_token())
+                self._send_json(status, payload, cache="no-store")
                 return
 
             if endpoint == "font_agent":
@@ -2633,6 +3176,36 @@ class handler(BaseHTTPRequestHandler):
             raw = self.rfile.read(min(length, 64_000)) if length > 0 else b""
             status, result = save_activity(raw)
             self._send_json(status, result)
+            return
+
+        if endpoint in ("admin_login", "admin_logout"):
+            if not self._same_origin_request():
+                self._send_json(403, {"error": "Request origin was rejected."}, cache="no-store")
+                return
+            if endpoint == "admin_login":
+                try:
+                    length = int(self.headers.get("Content-Length", 0) or 0)
+                except ValueError:
+                    length = 0
+                if length <= 0 or length > 4096:
+                    self._send_json(400, {"error": "Invalid login request."}, cache="no-store")
+                    return
+                try:
+                    status, result, token = admin_login(self.rfile.read(length))
+                except Exception as error:
+                    log(f"[Admin login] failed: {type(error).__name__}")
+                    status, result, token = 500, {"error": "Login is temporarily unavailable."}, None
+                headers = self._admin_cookie_headers(token, 8 * 60 * 60) if token else {}
+                self._send_json(status, result, cache="no-store", extra_headers=headers)
+                return
+
+            try:
+                status, result = admin_logout(self._admin_session_token())
+            except Exception as error:
+                log(f"[Admin logout] failed: {type(error).__name__}")
+                status, result = 500, {"error": "Logout is temporarily unavailable."}
+            cookie_headers = self._admin_cookie_headers("", 0)
+            self._send_json(status, result, cache="no-store", extra_headers=cookie_headers)
             return
 
         # PDF ప్రశ్నోత్తరి: అప్‌లోడ్ JSON కాదు, PDF bytes నేరుగా
