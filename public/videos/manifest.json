@@ -14,6 +14,20 @@
       ],
       "voiced": true
     },
+    "bommalamala": {
+      "file": "/videos/bommalamala.webm",
+      "label": "బొమ్మలమాల",
+      "path": "/bommalamala",
+      "poster": "/videos/bommalamala.jpg",
+      "captions": "/videos/bommalamala.vtt",
+      "lines": [
+        "ఇది బొమ్మలమాల.",
+        "తెలుగు పదానికి కార్టూన్ బొమ్మ తయారు చేసి PNGగా దించుకోండి.",
+        "కిందకి జరిపితే మరిన్ని కనిపిస్తాయి.",
+        "పైన మెనూ నుంచి ఇతర మాలలు ఎంచుకోవచ్చు."
+      ],
+      "voiced": true
+    },
     "chitramala": {
       "file": "/videos/chitramala.webm",
       "label": "చిత్రమాల",
