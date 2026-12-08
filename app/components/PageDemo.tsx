@@ -27,6 +27,9 @@ type Entry = DemoEntry;
 type Voice = "female" | "male";
 const VOICE: Voice = "female"; // శ్రుతి గొంతు
 
+/** సహాయం బటన్ చిన్నదవడానికి / తెరిచిన వీడియో తనంతట మూసుకోవడానికి సమయం */
+const AUTO_MS = 10_000;
+
 let manifest: Promise<Record<string, Entry>> | null = null;
 export const loadManifest = () =>
   (manifest ??= fetch("/videos/manifest.json")
@@ -96,8 +99,43 @@ const hasTeluguVoice = () => {
 export default function PageDemo({ pathname, side = "left" }: { pathname: string | null; side?: "left" | "right" }) {
   const [entry, setEntry] = useState<Entry | null>(null);
   const [open, setOpen] = useState(false);
+  /** 10 సెకన్ల తర్వాత "సహాయం వీడియో" పెద్ద బటన్ చిన్న ▶ గుండ్రంగా మారుతుంది (పేజీని కప్పకుండా) */
+  const [small, setSmall] = useState(false);
   const panelId = useId();
   const btnRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    setSmall(false);
+    const t = window.setTimeout(() => setSmall(true), AUTO_MS);
+    return () => window.clearTimeout(t);
+  }, [pathname]);
+
+  // వీడియో తెరిచి 10 సెకన్లు ఆడించకపోతే / ఆట అయిపోయాక 10 సెకన్లకు తనంతట తానే మూసుకుంటుంది
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !panel) return;
+    let t = 0;
+    const arm = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => {
+        setOpen(false);
+        setSmall(true);
+      }, AUTO_MS);
+    };
+    const hold = () => window.clearTimeout(t);
+    arm();
+    // media events బుడగలా పైకి రావు: capture తో వింటాం
+    panel.addEventListener("play", hold, true);
+    panel.addEventListener("pause", arm, true);
+    panel.addEventListener("ended", arm, true);
+    return () => {
+      window.clearTimeout(t);
+      panel.removeEventListener("play", hold, true);
+      panel.removeEventListener("pause", arm, true);
+      panel.removeEventListener("ended", arm, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     setEntry(null);
@@ -132,7 +170,7 @@ export default function PageDemo({ pathname, side = "left" }: { pathname: string
   return (
     <div className={`rb-help rb-help--${side}`}>
       {open && (
-        <section id={panelId} className="rb-help__panel" aria-label="ఈ పేజీ ఎలా వాడాలి? వీడియో">
+        <section ref={panelRef} id={panelId} className="rb-help__panel" aria-label="ఈ పేజీ ఎలా వాడాలి? వీడియో">
           <header className="rb-help__head">
             <h2 className="rb-help__title">ఈ పేజీ ఎలా వాడాలి?</h2>
             <button type="button" className="rb-help__close" aria-label="వీడియో మూసేయండి" onClick={() => (setOpen(false), btnRef.current?.focus())}>
@@ -145,14 +183,15 @@ export default function PageDemo({ pathname, side = "left" }: { pathname: string
       <button
         ref={btnRef}
         type="button"
-        className={open ? "rb-help__btn is-open" : "rb-help__btn"}
+        className={`rb-help__btn${open ? " is-open" : ""}${small && !open ? " is-small" : ""}`}
         aria-expanded={open}
+        aria-label={small && !open ? "సహాయం వీడియో" : undefined}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
       >
         <span className="rb-help__play" aria-hidden="true">{open ? "✕" : "▶"}</span>
-        <span className="rb-help__label">{open ? "మూసేయండి" : "సహాయం"}</span>
-        {!open && <span className="rb-help__sub">వీడియో</span>}
+        {!(small && !open) && <span className="rb-help__label">{open ? "మూసేయండి" : "సహాయం"}</span>}
+        {!open && !small && <span className="rb-help__sub">వీడియో</span>}
       </button>
     </div>
   );

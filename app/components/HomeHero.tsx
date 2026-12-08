@@ -3,22 +3,21 @@
 /* ═══════════════════════════════════════════════════════════════
    ముంగిలి పై భాగం (మెనూ కిందే, చాట్ / క్లాసిక్ రెండింటిలోనూ)
 
-   ┌ కవి బొమ్మ ┐  రత్నాలబాల — పద్యాలవాల — భావాలమాల   ┌ కవి బొమ్మ ┐
-   │ (ఎడమ)    │  ━━━ కాషాయం ☸ తెలుపు ☸ ఆకుపచ్చ ━━━   │ (కుడి)    │
-   └──────────┘  « సంస్కృతంబులోని చక్కెర పాకంబు … »  └──────────┘
-                 🕰 తెలుగు గడియారం + పంచాంగం (మధ్యలో)
+   ┌ తాతగారు ┐  చదవండి · వినండి · నేర్చుకోండి · పంచుకోండి  [♪ సంగీతం]
+   │ (ఎడమ    │  ━━━ కాషాయం ☸ ఆకుపచ్చ ━━━
+   │  మాత్రమే)│  « సంస్కృతంబులోని చక్కెర పాకంబు … »
+   └─────────┘
+   [ బొమ్మలతో తెలుగు: కదిలే బొమ్మలు (నొక్కితే ఆట) ]
+   (త్రివర్ణ "రత్నాలబాల — పద్యాలవాల — భావాలమాల", గడియారం: పేరు పట్టీలో)
 
    • శీర్షిక మూడు మాటలు త్రివర్ణంలో (కాషాయం · నీలం చక్రం · ఆకుపచ్చ)
    • పద్యం ఎప్పుడూ కదులుతూ (marquee) — మౌస్ పెడితే / Tab తో ఆగుతుంది; కదలిక తగ్గించమన్నవారికి నిలకడగా
-   • గడియారం: తెలుగు అంకెలు (౧ ౨ ౩), కింద చిన్నగా English అంకెలు (నేర్చుకోవడానికి);
-     నొక్కితే అంకెలు మారతాయి. సూర్యోదయం నుంచి ఘడియలు · విఘడియలు, తిథి, నక్షత్రం
-   • పేజీ ఎన్ని సెకన్లలో తెరుచుకుందో చిన్నగా
-   • సమయం browser లోనే — server HTML లో ఖాళీ పలక (hydration తేడా లేదు)
    ═══════════════════════════════════════════════════════════════ */
 
-import { useEffect, useState } from "react";
-import { todayPanchang } from "@/lib/panchangam/todayCached";
-import { toTeluguDigits } from "@/lib/teluguDigits";
+import { useEffect, useRef, useState } from "react";
+import { Button, IconButton } from "@yuktishaalaa/yuktai/ui";
+import { MusicIcon, MusicOffIcon, PauseIcon, PlayIcon } from "@yuktishaalaa/yuktai/icons";
+import PictureStrip from "./PictureStrip";
 
 const POEM = [
   "సంస్కృతంబులోని చక్కెర పాకంబు",
@@ -26,8 +25,6 @@ const POEM = [
   "కన్నడంబులోని కస్తూరి వాసన",
   "కలిసిపోయె తేట తెలుగునందు !",
 ];
-
-const TE_NUMS = ["౧౨", "౧", "౨", "౩", "౪", "౫", "౬", "౭", "౮", "౯", "౧౦", "౧౧"];
 
 /** అశోక చక్రం: 24 ఆకులు */
 function Chakra({ size = 22 }: { size?: number }) {
@@ -42,160 +39,63 @@ function Chakra({ size = 22 }: { size?: number }) {
   );
 }
 
-function dayPart(h: number) {
-  if (h < 4) return "రాత్రి";
-  if (h < 12) return "ఉదయం";
-  if (h < 16) return "మధ్యాహ్నం";
-  if (h < 19) return "సాయంత్రం";
-  return "రాత్రి";
-}
+const MUSIC_URL = "/MusicPlayer/Style1.mp3";
 
-function TeluguClock() {
-  const [now, setNow] = useState<Date | null>(null);
-  const [te, setTe] = useState(true);
-
+/** నేపథ్య సంగీతం: నొక్కితేనే మొదలవుతుంది (తనంతట తాను ఎప్పుడూ కాదు), పేజీ వదిలితే ఆగుతుంది */
+function MusicButton() {
+  const ref = useRef<HTMLAudioElement>(null);
+  const [on, setOn] = useState(false);
   useEffect(() => {
-    setNow(new Date());
-    let id = 0;
-    const start = () => {
-      window.clearInterval(id);
-      if (document.visibilityState === "visible") id = window.setInterval(() => setNow(new Date()), 1000);
-    };
-    const onVis = () => {
-      setNow(new Date());
-      start();
-    };
-    start();
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener("visibilitychange", onVis);
-    };
+    const a = ref.current;
+    return () => a?.pause();
   }, []);
-
-  if (!now) return <div className="rb-clock rb-clock--wait" aria-hidden="true" />;
-
-  let p: ReturnType<typeof todayPanchang> | null = null;
-  try {
-    p = todayPanchang(now);
-  } catch {
-    p = null;
-  }
-
-  const h = now.getHours();
-  const m = now.getMinutes();
-  const s = now.getSeconds();
-  const h12 = h % 12 || 12;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const en = `${h12}:${pad(m)}:${pad(s)}`;
-  const num = (x: string) => (te ? toTeluguDigits(x) : x);
-
-  // సూర్యోదయం నుంచి ఘడియలు: 1 ఘడియ = 24 నిమిషాలు, 1 విఘడియ = 24 సెకన్లు
-  let ghadi = "";
-  if (p) {
-    const hoursNow = h + m / 60 + s / 3600;
-    let since = hoursNow - p.srH;
-    if (since < 0) since += 24; // సూర్యోదయానికి ముందు: నిన్నటి సూర్యోదయం నుంచి
-    const vig = Math.floor((since * 3600) / 24);
-    ghadi = `${num(String(Math.floor(vig / 60)))} ఘడియలు ${num(String(vig % 60))} విఘడియలు`;
-  }
-
-  const hourDeg = (h % 12) * 30 + m * 0.5;
-  const minDeg = m * 6 + s * 0.1;
-  const secDeg = s * 6;
-
+  const toggle = async () => {
+    const a = ref.current;
+    if (!a) return;
+    if (on) {
+      a.pause();
+      setOn(false);
+      return;
+    }
+    try {
+      a.volume = 0.6;
+      await a.play();
+      setOn(true);
+    } catch {
+      setOn(false);
+    }
+  };
   return (
-    <div className="rb-clock">
-      <button
-        type="button"
-        className="rb-clock__face-btn"
-        onClick={() => setTe((v) => !v)}
-        aria-label={`తెలుగు గడియారం: ${dayPart(h)} ${en}. నొక్కితే ${te ? "English" : "తెలుగు"} అంకెలు`}
-        title={te ? "నొక్కండి: English అంకెలు" : "నొక్కండి: తెలుగు అంకెలు"}
+    <>
+      <audio ref={ref} src={MUSIC_URL} loop preload="none" onEnded={() => setOn(false)} />
+      <Button
+        size="small"
+        variant={on ? "contained" : "outlined"}
+        onClick={() => void toggle()}
+        aria-pressed={on}
+        startIcon={on ? <MusicOffIcon size={18} /> : <MusicIcon size={18} />}
+        className="rb-hh__music"
       >
-        <svg viewBox="-60 -60 120 120" className="rb-clock__face" aria-hidden="true" focusable="false">
-          <circle r="57" className="rb-clock__rim" />
-          <circle r="52" className="rb-clock__dial" />
-          {TE_NUMS.map((t, i) => {
-            const a = (i * 30 * Math.PI) / 180;
-            const x = Math.sin(a) * 41;
-            const y = -Math.cos(a) * 41;
-            return (
-              <g key={i}>
-                <text x={x} y={y + 4} textAnchor="middle" className="rb-clock__te">{te ? t : String(i === 0 ? 12 : i)}</text>
-                <text x={Math.sin(a) * 29} y={-Math.cos(a) * 29 + 2.5} textAnchor="middle" className="rb-clock__en">{te ? String(i === 0 ? 12 : i) : t}</text>
-              </g>
-            );
-          })}
-          <line y2="-24" className="rb-clock__h" transform={`rotate(${hourDeg})`} />
-          <line y2="-36" className="rb-clock__m" transform={`rotate(${minDeg})`} />
-          <line y1="8" y2="-42" className="rb-clock__s" transform={`rotate(${secDeg})`} />
-          <circle r="3" className="rb-clock__pin" />
-        </svg>
-      </button>
-      <div className="rb-clock__text">
-        <p className="rb-clock__kicker">తెలుగు గడియారం</p>
-        <p className="rb-clock__time" aria-live="off">
-          {num(en)} <span className="rb-clock__part">{dayPart(h)}</span>
-        </p>
-        {te && <p className="rb-clock__en-line">({en})</p>}
-        {p && (
-          <>
-            <p className="rb-clock__ghadi">🌅 సూర్యోదయం నుంచి {ghadi}</p>
-            <p className="rb-clock__pan">
-              {p.vara} · {/అమావాస్య|పౌర్ణమి/.test(p.tithi) ? p.tithi : `${p.pakshaFull} ${p.tithi}`} · {p.nak} నక్షత్రం
-            </p>
-            <p className="rb-clock__sun">
-              సూర్యోదయం {num(p.sunrise)} · సూర్యాస్తమయం {num(p.sunset)}
-            </p>
-          </>
-        )}
-        <button type="button" className="rb-clock__toggle" onClick={() => setTe((v) => !v)} aria-pressed={!te}>
-          {te ? "English అంకెలు చూపించు (123)" : "తెలుగు అంకెలు చూపించు (౧౨౩)"}
-        </button>
-      </div>
-    </div>
+        {on ? "సంగీతం ఆపండి" : "సంగీతం వినండి"}
+      </Button>
+    </>
   );
 }
 
-/** ఈ పేజీ ఎన్ని సెకన్లలో తెరుచుకుంది (Navigation Timing; పరికరంలోనే, ఎక్కడికీ పంపం) */
-function LoadTime() {
-  const [sec, setSec] = useState<string | null>(null);
-  useEffect(() => {
-    const read = () => {
-      const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-      const ms = nav && nav.domContentLoadedEventEnd > 0 ? nav.domContentLoadedEventEnd : performance.now();
-      setSec((ms / 1000).toFixed(1));
-    };
-    if (document.readyState === "complete") read();
-    else window.addEventListener("load", read, { once: true });
-    return () => window.removeEventListener("load", read);
-  }, []);
-  if (!sec) return null;
-  return (
-    <p className="rb-hh__load">
-      ⚡ ఈ పేజీ {toTeluguDigits(sec)} ({sec}) సెకన్లలో తెరుచుకుంది
-    </p>
-  );
-}
-
-/** asH1: క్లాసిక్ రూపంలో ఇదే పేజీ శీర్షిక (h1); చాట్ రూపంలో ప్రశ్న పెట్టెకు h1 ఉంది */
+/** asH1: క్లాసిక్ రూపంలో పేజీ శీర్షిక (h1) ఇక్కడ — కనిపించేది పేరు పట్టీలో, ఇది screen reader కోసం */
 export default function HomeHero({ asH1 = false }: { asH1?: boolean }) {
-  const Title = asH1 ? "h1" : "p";
   const [paused, setPaused] = useState(false);
   return (
     <section className="rb-hh" aria-label="రత్నాలబాల పరిచయం">
+      {asH1 && <h1 className="rb-sr-only">రత్నాలబాల జ్ఞానమాల — రత్నాలబాల, పద్యాలవాల, భావాలమాల</h1>}
       <div className="rb-hh__inner">
         <img src="/kavi-hero.webp" alt="" width={240} height={360} className="rb-hh__kavi rb-hh__kavi--l" decoding="async" fetchPriority="low" />
 
         <div className="rb-hh__mid">
-          <Title className="rb-hh__title" lang="te">
-            <span className="rb-hh__w rb-hh__w--saffron">రత్నాలబాల</span>
-            <span className="rb-hh__dash" aria-hidden="true">—</span>
-            <span className="rb-hh__w rb-hh__w--navy">పద్యాలవాల</span>
-            <span className="rb-hh__dash" aria-hidden="true">—</span>
-            <span className="rb-hh__w rb-hh__w--green">భావాలమాల</span>
-          </Title>
+          <div className="rb-hh__row">
+            <p className="rb-hh__sub">చదవండి · వినండి · నేర్చుకోండి · పంచుకోండి</p>
+            <MusicButton />
+          </div>
           <div className="rb-hh__ribbon" aria-hidden="true">
             <span className="rb-hh__band rb-hh__band--saffron" />
             <Chakra />
@@ -217,17 +117,16 @@ export default function HomeHero({ asH1 = false }: { asH1?: boolean }) {
                 </span>
               ))}
             </div>
-            <button type="button" className="rb-hh__pause" onClick={() => setPaused((v) => !v)} aria-pressed={paused} aria-label={paused ? "పద్యం కదలిక మొదలుపెట్టు" : "పద్యం కదలిక ఆపు"}>
-              {paused ? "▶" : "⏸"}
-            </button>
+            <IconButton size="small" className="rb-hh__pause" onClick={() => setPaused((v) => !v)} aria-pressed={paused} aria-label={paused ? "పద్యం కదలిక మొదలుపెట్టు" : "పద్యం కదలిక ఆపు"}>
+              {paused ? <PlayIcon size={16} /> : <PauseIcon size={16} />}
+            </IconButton>
           </div>
-
-          <TeluguClock />
-          <LoadTime />
         </div>
 
-        <img src="/kavi-hero.webp" alt="" width={240} height={360} className="rb-hh__kavi rb-hh__kavi--r" decoding="async" fetchPriority="low" />
       </div>
+
+      {/* బొమ్మలతో తెలుగు: ముంగిలిలోనే, యాదృచ్ఛికంగా కదిలే బొమ్మలు */}
+      <PictureStrip />
     </section>
   );
 }

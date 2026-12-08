@@ -12,6 +12,8 @@
     "build": "baml-cli generate && yuktai build --webpack",
     "start": "next start",
     "test:e2e": "playwright test",
+    "test:py": "python -m unittest discover -s tests/python -v",
+    "test": "npm run test:py && npm run test:e2e",
     "baml:generate": "baml-cli generate",
     "baml:check": "baml-cli check"
   },

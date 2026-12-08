@@ -7,3 +7,8 @@ app/build/
 unused-report.txt
 # The APK is served from public/ (శైలిమాల → Android యాప్); only the Play Store bundle stays out
 *.aab
+
+# పరీక్షలు సైట్‌లో అక్కర్లేదు
+tests/
+playwright-report/
+test-results/

@@ -4,7 +4,7 @@
   "buildCommand": "npm run build",
   "functions": {
     "api/main.py": {
-      "excludeFiles": "{public/**,node_modules/**,.next/**,app/**,lib/**,hooks/**,types/**,icons/**,data/**,e2e/**,scripts/**,rust/**,poems/**,mirapoems/**,Ugadi108/**,DatabaseScripts/**,featured-content-agent/**,agent/**,python_services/**,pylib/**}"
+      "excludeFiles": "{tests/**,public/**,node_modules/**,.next/**,app/**,lib/**,hooks/**,types/**,icons/**,data/**,e2e/**,scripts/**,rust/**,poems/**,mirapoems/**,Ugadi108/**,DatabaseScripts/**,featured-content-agent/**,agent/**,python_services/**,pylib/**}"
     }
   },
   "crons": [

@@ -3,9 +3,9 @@
 
 import {
   Serwist,
-  CacheFirst,
   NetworkFirst,
   NetworkOnly,
+  StaleWhileRevalidate,
 } from "serwist";
 
 declare const self: ServiceWorkerGlobalScope & {
@@ -14,7 +14,8 @@ declare const self: ServiceWorkerGlobalScope & {
     | undefined;
 };
 
-const CACHE_VERSION = "v7";
+// v8: పాత icons, బొమ్మలు యాప్‌లో (PWA) ఇరుక్కుపోకుండా పాత cache లు తుడిచేస్తుంది
+const CACHE_VERSION = "v8";
 
 const PAGE_CACHE = `pages-cache-${CACHE_VERSION}`;
 const ASSET_CACHE = `asset-cache-${CACHE_VERSION}`;
@@ -50,7 +51,9 @@ const serwist = new Serwist({
       handler: new NetworkOnly(),
     },
 
-    // Static assets: production only.
+    // Static assets (బొమ్మలు, icons, ఫాంట్లు): cache నుంచి వెంటనే చూపించి, వెనకాల కొత్తది తెస్తుంది.
+    // ఇంతకు ముందు CacheFirst: ఒకసారి cache అయిన బొమ్మ / icon ఎప్పటికీ మారేది కాదు —
+    // అందుకే యాప్ (PWA) లో పాత రూపం, వెబ్‌సైట్‌లో కొత్త రూపం కనిపించేవి. ఇప్పుడు PWA = website.
     {
       matcher: ({ request, url }) =>
         !isDevelopment(url) &&
@@ -59,7 +62,7 @@ const serwist = new Serwist({
         ["style", "script", "image", "font"].includes(
           request.destination
         ),
-      handler: new CacheFirst({
+      handler: new StaleWhileRevalidate({
         cacheName: ASSET_CACHE,
         plugins: [
           {
@@ -75,7 +78,7 @@ const serwist = new Serwist({
       matcher: ({ url }) =>
         !isDevelopment(url) &&
         url.pathname.endsWith(".md"),
-      handler: new CacheFirst({
+      handler: new StaleWhileRevalidate({
         cacheName: MARKDOWN_CACHE,
         plugins: [
           {

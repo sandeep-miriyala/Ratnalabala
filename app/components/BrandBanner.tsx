@@ -5,8 +5,9 @@
 
    • పైన మామిడాకుల తోరణం: తెలుగు ఇంటి గుమ్మంలా, మొదటి చూపులోనే "తెలుగు" అనిపించాలి
    • రత్నం ఆకారంలో "ర" గుర్తు: పేజీ తెరవగానే తిరుగుతూ వచ్చి, మెరుపు మెరుస్తుంది (కదలిక తగ్గించమన్నవారికి లేదు)
-   • పెద్ద పేరు మాత్రమే (ఉప వాక్యం తీసేశాం: పట్టీ చిన్నగా, స్పష్టంగా)
-   • "ఈ రోజు" పలక: వారం · తిథి · మీ పాఠం సంఖ్య → ఈ రోజు పాఠానికి ఒక్క నొక్కు (రోజూ మారుతుంది)
+   • పెద్ద పేరు + కింద త్రివర్ణ ఉపశీర్షిక "రత్నాలబాల — పద్యాలవాల — భావాలమాల"
+   • "ఈ రోజు" పలక: తెలుగు గడియారం (వారం · తిథి; నొక్కితే పూర్తి పంచాంగం), పాఠం సంఖ్య →,
+     పేజీ ఎన్ని సెకన్లలో తెరుచుకుందో చిన్న అక్షరాల్లో. గడియారం పైన ఇక్కడ మాత్రమే.
    • పిల్లల కార్టూన్ పట్టీ అడుగున "నిలబడి" ఉంటుంది (ఫ్రేమ్ లేదు; లేత నేపథ్యంతో కలిసిపోతుంది)
    • మెనూ పట్టీ (ముదురు నీలం) కి భిన్నంగా లేత పసుపు: రెండు పట్టీలు ఒకటిగా కనిపించవు
    • తేదీ, తిథి browser లోనే (effect లో) లెక్కిస్తాం: server HTML లో ఉండవు, hydration తేడా ఉండదు
@@ -15,10 +16,26 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { todayPanchang } from "@/lib/panchangam/todayCached";
+import { BookIcon, SpeedIcon } from "@yuktishaalaa/yuktai/icons";
 import { lessonNumber } from "@/lib/today";
+import { toTeluguDigits } from "@/lib/teluguDigits";
+import TeluguClock from "./TeluguClock";
 
-type Today = { vara: string; tithi: string; lesson: number };
+/** ఈ పేజీ ఎన్ని సెకన్లలో తెరుచుకుంది (పరికరంలోనే, ఎక్కడికీ పంపం) */
+function useLoadSeconds() {
+  const [sec, setSec] = useState<string | null>(null);
+  useEffect(() => {
+    const read = () => {
+      const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      const ms = nav && nav.domContentLoadedEventEnd > 0 ? nav.domContentLoadedEventEnd : performance.now();
+      setSec((ms / 1000).toFixed(1));
+    };
+    if (document.readyState === "complete") read();
+    else window.addEventListener("load", read, { once: true });
+    return () => window.removeEventListener("load", read);
+  }, []);
+  return sec;
+}
 
 /** తోరణం: మామిడాకులు, మధ్య మధ్య బంతిపూలు (అలంకారం మాత్రమే) */
 function Toran() {
@@ -45,18 +62,9 @@ function Toran() {
 }
 
 export default function BrandBanner() {
-  const [today, setToday] = useState<Today | null>(null);
-
-  useEffect(() => {
-    try {
-      const p = todayPanchang();
-      // అమావాస్య, పౌర్ణమి కి పక్షం పేరు అక్కర్లేదు
-      const tithi = /అమావాస్య|పౌర్ణమి|పూర్ణిమ/.test(p.tithi) ? p.tithi : `${p.pakshaFull} ${p.tithi}`;
-      setToday({ vara: p.vara, tithi, lesson: lessonNumber() });
-    } catch {
-      /* పలక లేకుండానే పట్టీ */
-    }
-  }, []);
+  const [lesson, setLesson] = useState<number | null>(null);
+  const sec = useLoadSeconds();
+  useEffect(() => setLesson(lessonNumber()), []);
 
   return (
     <div className="rb-brand">
@@ -71,19 +79,27 @@ export default function BrandBanner() {
             <span className="rb-brand__name">
               రత్నాలబాల <span className="rb-brand__sub">జ్ఞానమాల</span>
             </span>
+            {/* ఉపశీర్షిక: త్రివర్ణంలో (కాషాయం · నీలం · ఆకుపచ్చ) */}
+            <span className="rb-brand__tag">
+              <span className="rb-brand__tag--s">రత్నాలబాల</span> — <span className="rb-brand__tag--n">పద్యాలవాల</span> — <span className="rb-brand__tag--g">భావాలమాల</span>
+            </span>
           </span>
         </Link>
 
-        {today && (
-          <Link href="/#today-h" prefetch={false} className="rb-brand__today">
-            <span className="rb-brand__today-top">
-              ఈ రోజు · {today.vara} · {today.tithi}
+        {/* ఈ రోజు పలక: తెలుగు గడియారం (నొక్కితే పంచాంగం) + పాఠం + పేజీ వేగం */}
+        <div className="rb-brand__today">
+          <TeluguClock />
+          {lesson !== null && (
+            <Link href="/#today-h" prefetch={false} className="rb-brand__lesson">
+              <BookIcon size={18} aria-hidden="true" /> పాఠం {lesson} <span aria-hidden="true">→</span>
+            </Link>
+          )}
+          {sec && (
+            <span className="rb-brand__speed">
+              <SpeedIcon size={14} aria-hidden="true" /> ఈ పేజీ {toTeluguDigits(sec)} ({sec}) సెకన్లలో తెరుచుకుంది
             </span>
-            <span className="rb-brand__today-go">
-              📘 పాఠం {today.lesson} మొదలుపెట్టండి <span aria-hidden="true">→</span>
-            </span>
-          </Link>
-        )}
+          )}
+        </div>
 
         <img src="/cartoonkids-banner.webp" alt="" width={240} height={119} className="rb-brand__kids" decoding="async" />
       </div>

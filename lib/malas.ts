@@ -2,7 +2,7 @@
    మాలల జాబితా — ఒకే చోట (Navbar, ముఖ పేజీ రెండూ ఇదే వాడతాయి)
 
    కొత్త మాల చేర్చాలా / పేరు మార్చాలా? ఇక్కడ మాత్రమే మార్చండి.
-   3 గుంపులు: వ్యాకరణం · సాహిత్యం · కళలు
+   6 గుంపులు, ఒక్కో గుంపులో గరిష్ఠం 5 (మెనూ సులభంగా): అక్షరాలు · వ్యాకరణం · పద్యాలు · చదువు · కళలు · పంచాంగం
    tone: "maroon" | "gold" | "ink" — globals.css లోని .is-maroon / .is-gold / .is-ink
    ═══════════════════════════════════════════════════════════════ */
 
@@ -41,37 +41,53 @@ export type MalaGroup = { label: string; emoji: string; tone: Tone; Icon: SvgIco
 
 export const MALA_GROUPS: MalaGroup[] = [
   {
+    label: "అక్షరాలు",
+    emoji: "📖",
+    tone: "gold",
+    Icon: AbcTwoToneIcon,
+    items: [
+      { label: "అక్షరమాల", path: "/aksharamala", intro: "తెలుగు అక్షరాల అభ్యాసం, అన్వేషణ", Icon: AbcTwoToneIcon },
+      { label: "గుణింతమాల", path: "/guninta", intro: "34 వ్యంజనాలు, ప్రతి అక్షరానికి 16 గుణింత రూపాలు", Icon: GraphicEqTwoToneIcon },
+      { label: "పదాలమాల", path: "/padalamala", intro: "తెలుగు అక్షరాలతో కూడిన పదాలు — వినవచ్చు", Icon: TextFieldsTwoToneIcon },
+      { label: "లిపిమాల", path: "/lipimala", intro: "తెలుగు లిపుల పరిచయం, OCR తో రూపాంతరం", Icon: TranslateTwoToneIcon },
+    ],
+  },
+  {
     label: "వ్యాకరణం",
     emoji: "📖",
     tone: "gold",
     Icon: SpellcheckTwoToneIcon,
     items: [
-      { label: "అక్షరమాల", path: "/aksharamala", intro: "తెలుగు అక్షరాల అభ్యాసం, అన్వేషణ", Icon: AbcTwoToneIcon },
-      { label: "గుణింతమాల", path: "/guninta", intro: "34 వ్యంజనాలు, ప్రతి అక్షరానికి 16 గుణింత రూపాలు", Icon: GraphicEqTwoToneIcon },
-      { label: "పదాలమాల", path: "/padalamala", intro: "తెలుగు అక్షరాలతో కూడిన పదాలు — వినవచ్చు", Icon: TextFieldsTwoToneIcon },
-      { label: "సామెతలమాల", path: "/sametalu", intro: "తెలుగు సామెతలు", Icon: FormatQuoteTwoToneIcon },
       { label: "సంధిమాల", path: "/sandhi", intro: "తెలుగు సంధుల అన్వేషణ, అభ్యాసం", Icon: JoinFullTwoToneIcon },
       { label: "సమాసముమాల", path: "/samasa", intro: "తెలుగు సమాసాల అభ్యాసం, అన్వేషణ", Icon: CallMergeTwoToneIcon },
+      { label: "సామెతలమాల", path: "/sametalu", intro: "తెలుగు సామెతలు", Icon: FormatQuoteTwoToneIcon },
+      { label: "విదురమాల", path: "/rahasyabhasha", intro: "రహస్య భాష శైలుల అన్వేషణ, అభ్యాసం", Icon: VpnKeyTwoToneIcon },
     ],
   },
   {
-    label: "సాహిత్యం",
+    label: "పద్యాలు",
     emoji: "📚",
     tone: "maroon",
-    Icon: MenuBookTwoToneIcon,
+    Icon: AutoStoriesTwoToneIcon,
     items: [
       { label: "పద్యాలమాల", path: "/poems", intro: "మిరియాల వెంకటరత్నం గారి పద్యాలు", Icon: AutoStoriesTwoToneIcon },
       { label: "మిరా", path: "/mirapoems", intro: "డాక్టర్ శ్రీ మిరియాల రామకృష్ణ గారి పద్యాలు", Icon: SelfImprovementTwoToneIcon },
       { label: "శతకాలమాల", path: "/shatakamu", intro: "ప్రసిద్ధ తెలుగు శతకాల సేకరణ", Icon: ImportContactsTwoToneIcon },
       { label: "స్మృతిమాల", path: "/smruthimala", intro: "జ్ఞాపకాలు, స్మారక పద్యాల సంకలనం", Icon: HistoryEduTwoToneIcon },
-      { label: "కథామాల", path: "/kathamala", intro: "నీతికథలు, చిన్న కథల డిజిటల్ సంగ్రహం", Icon: ChromeReaderModeTwoToneIcon },
       { label: "పరాభవమాల", path: "/parabhava", intro: "ఉగాది శతకం: పరాభవ నామ సంవత్సర స్వాగతం", Icon: WbSunnyTwoToneIcon },
+    ],
+  },
+  {
+    label: "చదువు",
+    emoji: "📚",
+    tone: "maroon",
+    Icon: MenuBookTwoToneIcon,
+    items: [
+      { label: "కథామాల", path: "/kathamala", intro: "నీతికథలు, చిన్న కథల డిజిటల్ సంగ్రహం", Icon: ChromeReaderModeTwoToneIcon },
       { label: "గీతామాల", path: "/geeta", intro: "భగవద్గీత శ్లోకాలు — చదవండి, వినండి", Icon: TempleHinduTwoToneIcon },
+      { label: "వాచకమాల", path: "/news", intro: "తెలుగు వార్తలు చదవండి, వినండి", Icon: NewspaperTwoToneIcon },
       { label: "PDF ప్రశ్నోత్తరి", path: "/prashnottari", intro: "మీ తెలుగు PDF పై ప్రశ్నలు — జవాబు పేజీ సంఖ్యతో", Icon: QuizTwoToneIcon },
-      { label: "పంచాంగం", path: "/panchangam", intro: "నెల క్యాలెండర్: తిథి, నక్షత్రం, రాహుకాలం, పండుగలు — మీ ఊరి సూర్యోదయం ప్రకారం", Icon: WbSunnyTwoToneIcon },
-      { label: "మన తిథులు", path: "/tithulu", intro: "పుట్టినరోజు, పెళ్ళిరోజు — తెలుగు తిథి ప్రకారం ఏటా ఏ తేదీకో", Icon: EventTwoToneIcon },
       { label: "నా చదువు", path: "/my-reading", intro: "మీరు చదివినవి, ఇష్టమైనవి ఒకే చోట", Icon: BookmarkTwoToneIcon },
-      { label: "జ్ఞానమాల", navLabel: "జ్ఞానమాల — అన్ని మాలలు ఒకే చోట", path: "/gnanamala", intro: "అన్ని మాలలు ఒకే చోట", Icon: AppsTwoToneIcon },
     ],
   },
   {
@@ -84,10 +100,18 @@ export const MALA_GROUPS: MalaGroup[] = [
       { label: "చిత్రమాల", path: "/chitramala", intro: "పద్యాలను చిత్రాలుగా, పోస్టర్లుగా మార్చండి", Icon: ImageTwoToneIcon },
       { label: "బొమ్మలమాల", path: "/bommalamala", intro: "తెలుగు పదానికి కార్టూన్ బొమ్మ తయారు చేసి PNGగా దించుకోండి", Icon: ImageTwoToneIcon },
       { label: "స్వరమాల", path: "/swaramala", intro: "చదవండి, వినండి — తెలుగు స్వరాల అనుభవం", Icon: MicTwoToneIcon },
-      { label: "లిపిమాల", path: "/lipimala", intro: "తెలుగు లిపుల పరిచయం, OCR తో రూపాంతరం", Icon: TranslateTwoToneIcon },
-      { label: "విదురమాల", path: "/rahasyabhasha", intro: "రహస్య భాష శైలుల అన్వేషణ, అభ్యాసం", Icon: VpnKeyTwoToneIcon },
       { label: "శైలిమాల", path: "/shailimala", intro: "ఫాంట్లు, పుస్తకాలు, యాప్, రింగ్‌టోన్లు — ఉచితం", Icon: StyleTwoToneIcon },
-      { label: "వాచకమాల", path: "/news", intro: "తెలుగు వార్తలు చదవండి, వినండి", Icon: NewspaperTwoToneIcon },
+    ],
+  },
+  {
+    label: "పంచాంగం",
+    emoji: "🌙",
+    tone: "ink",
+    Icon: EventTwoToneIcon,
+    items: [
+      { label: "పంచాంగం", path: "/panchangam", intro: "నెల క్యాలెండర్: తిథి, నక్షత్రం, రాహుకాలం, పండుగలు — మీ ఊరి సూర్యోదయం ప్రకారం", Icon: WbSunnyTwoToneIcon },
+      { label: "మన తిథులు", path: "/tithulu", intro: "పుట్టినరోజు, పెళ్ళిరోజు — తెలుగు తిథి ప్రకారం ఏటా ఏ తేదీకో", Icon: EventTwoToneIcon },
+      { label: "జ్ఞానమాల", navLabel: "జ్ఞానమాల — అన్ని మాలలు ఒకే చోట", path: "/gnanamala", intro: "అన్ని మాలలు ఒకే చోట", Icon: AppsTwoToneIcon },
     ],
   },
 ];

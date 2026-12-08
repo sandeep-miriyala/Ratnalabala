@@ -7,12 +7,16 @@ export default defineConfig({
   testDir: "./app/tests",
   timeout: 30000,
   retries: 1,
-  reporter: "html",
+  // CI లో వరుస + html రిపోర్ట్; మన కంప్యూటర్‌లో html మాత్రమే
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "html",
+  fullyParallel: true,
 
   use: {
     baseURL: process.env.TEST_BASE_URL || "http://localhost:3000",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
+    // వేరే Chrome వాడాలంటే (ఉదా: offline యంత్రం): PW_CHROMIUM_PATH=/path/to/chrome
+    launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },
 
   projects: [
@@ -24,9 +28,10 @@ export default defineConfig({
   webServer: isTestingProd
     ? undefined
     : {
-        command: "npm run dev",
+        // CI: ముందే build చేసి next start (వేగం, Vercel లాగే); మన కంప్యూటర్‌లో dev server
+        command: process.env.CI ? "npx next start -p 3000" : "npm run dev",
         url: "http://localhost:3000",
         reuseExistingServer: true,
-        timeout: 60000,
+        timeout: 120000,
       },
 });

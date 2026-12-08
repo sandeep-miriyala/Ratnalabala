@@ -5,10 +5,11 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useSiteStyle, type SiteStyle } from "@/lib/ask/style";
+import { ChatIcon, GridIcon } from "@yuktishaalaa/yuktai/icons";
 
-const OPTIONS: { id: SiteStyle; label: string; icon: string }[] = [
-  { id: "chat", label: "చాట్", icon: "💬" },
-  { id: "classic", label: "క్లాసిక్", icon: "▦" },
+const OPTIONS: { id: SiteStyle; label: string; icon: React.ReactNode }[] = [
+  { id: "chat", label: "చాట్", icon: <ChatIcon size={18} /> },
+  { id: "classic", label: "క్లాసిక్", icon: <GridIcon size={18} /> },
 ];
 
 export default function StyleToggle({ compact = false }: { compact?: boolean }) {

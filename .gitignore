@@ -48,3 +48,7 @@ build-output-*.txt
 # build output (each build changes them)
 tsconfig.tsbuildinfo
 next-env.d.ts
+
+# పరీక్షల ఫలితాలు (Playwright)
+playwright-report/
+test-results/

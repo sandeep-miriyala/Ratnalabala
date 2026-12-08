@@ -17,13 +17,11 @@ import {
   ShuffleIcon,
   SparkIcon,
 } from "@yuktishaalaa/yuktai/icons";
+import { CARTOON_FOLDER, loadCartoonFiles } from "@/lib/cartoonIndex";
 
-const FOLDER = "/CarttonByLetter/";
-const INDEX_URL = `${FOLDER}index.json`;
+const FOLDER = CARTOON_FOLDER;
 const MUSIC_URL = "/MusicPlayer/Style1.mp3";
 
-const EXCLUDED_FILES = new Set(["ratnalabala-icons.png", "store_icon.png"]);
-const IMAGE_EXTENSIONS = /\.(png|jpe?g|webp|gif|avif)$/i;
 
 function getWord(filename: string): string {
   return filename.replace(/\.[^/.]+$/, "").trim();
@@ -49,7 +47,8 @@ function isLangchainAnswer(value: unknown): value is { success: true; answer: st
   );
 }
 
-export default function WordSlideshow() {
+/** openWord: బయటి నుంచి (ముంగిలి బొమ్మల పట్టీ) ఈ పదం బొమ్మతో ఆట తెరవడానికి; తెరిచాక onOpened */
+export default function WordSlideshow({ openWord = null, onOpened }: { openWord?: string | null; onOpened?: () => void } = {}) {
   const [sortedFiles, setSortedFiles] = useState<string[]>([]);
   const [shuffledFiles, setShuffledFiles] = useState<string[]>([]);
   const [isShuffled, setIsShuffled] = useState(false);
@@ -87,46 +86,36 @@ export default function WordSlideshow() {
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadImages() {
-      try {
-        const response = await fetch(INDEX_URL, { signal: controller.signal });
-        if (!response.ok) throw new Error("Manifest request failed");
-
-        const data: unknown = await response.json();
-        if (!Array.isArray(data)) throw new Error("Invalid image manifest");
-
-        const imageFiles = data
-          .filter((item): item is string => typeof item === "string")
-          .map((item) => item.trim())
-          .filter((filename) => {
-            const lower = filename.toLowerCase();
-            return (
-              IMAGE_EXTENSIONS.test(filename) &&
-              !EXCLUDED_FILES.has(lower) &&
-              !filename.includes("/") &&
-              !filename.includes("\\")
-            );
-          })
-          .sort((a, b) => a.localeCompare(b, "te"));
-
+    let alive = true;
+    loadCartoonFiles()
+      .then((imageFiles) => {
+        if (!alive) return;
         setSortedFiles(imageFiles);
         setShuffledFiles(shuffleArray(imageFiles));
-        if (imageFiles.length === 0) {
-          setError("CarttonByLetter ఫోల్డర్‌లో బొమ్మలు కనిపించలేదు.");
-        }
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setError("బొమ్మలు లోడ్ కాలేదు. index.json ఫైల్‌ను పరిశీలించండి.");
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }
-
-    loadImages();
-    return () => controller.abort();
+        if (imageFiles.length === 0) setError("CarttonByLetter ఫోల్డర్‌లో బొమ్మలు కనిపించలేదు.");
+      })
+      .catch(() => {
+        if (alive) setError("బొమ్మలు లోడ్ కాలేదు. index.json ఫైల్‌ను పరిశీలించండి.");
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
+
+  // ముంగిలి పట్టీలో ఒక బొమ్మ నొక్కితే: ఆట అదే బొమ్మతో తెరుచుకుంటుంది
+  useEffect(() => {
+    if (!openWord || !sortedFiles.length) return;
+    const i = sortedFiles.findIndex((f) => getWord(f) === openWord);
+    if (i >= 0) {
+      setIsShuffled(false);
+      setCurrentIndex(i);
+      setIsOpen(true);
+    }
+    onOpened?.();
+  }, [openWord, sortedFiles, onOpened]);
 
   const files = isShuffled ? shuffledFiles : sortedFiles;
   const currentFile = files[currentIndex];
@@ -213,54 +202,39 @@ export default function WordSlideshow() {
     });
   }, [isOpen, currentIndex, files]);
 
+  // ఆట ఇదే పేజీలో (popup కాదు): తెరవగానే అక్కడికి జరిగి, శీర్షికకు focus.
+  // బాణం కీలు / Esc ఆట లోపల focus ఉన్నప్పుడే పని చేస్తాయి — మిగతా పేజీని కట్టేయదు.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (!isOpen || files.length === 0) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
+    if (!isOpen || files.length === 0) {
+      wasOpen.current = false;
+      return;
+    }
+    const el = dialogRef.current;
+    if (!wasOpen.current) {
+      wasOpen.current = true;
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      el?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      el?.focus({ preventScroll: true });
+    }
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target;
+      if (!(target instanceof Node) || !el?.contains(target)) return;
       if (event.key === "Escape") {
         closePopup();
         return;
       }
-
-      const target = event.target;
       const isEditing =
-        target instanceof HTMLElement &&
-        (target.isContentEditable || target.matches("input, textarea, select"));
-      if (isEditing && event.key !== "Tab") return;
-
-      if (event.key === "ArrowRight") {
-        goNext();
-      } else if (event.key === "ArrowLeft") {
-        goPrevious();
-      } else if (event.key === "Tab") {
-        const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        );
-        if (!focusable?.length) {
-          event.preventDefault();
-          return;
-        }
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
+        target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea, select"));
+      if (isEditing) return;
+      if (event.key === "ArrowRight") goNext();
+      else if (event.key === "ArrowLeft") goPrevious();
     }
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, files.length, closePopup, goNext, goPrevious]);
 
   useEffect(() => {
@@ -391,7 +365,8 @@ export default function WordSlideshow() {
           ref={launchButtonRef}
           type="button"
           className="rb-cartoon-launch"
-          onClick={() => setIsOpen(true)}
+          onClick={() => (isOpen ? closePopup() : setIsOpen(true))}
+          aria-expanded={isOpen}
           disabled={loading || files.length === 0}
         >
           <span className="rb-cartoon-launch__pics" aria-hidden="true">
@@ -399,13 +374,13 @@ export default function WordSlideshow() {
           </span>
           <span className="rb-cartoon-launch__text">
             <span className="rb-cartoon-launch__title">
-              <ImageIcon size={20} aria-hidden="true" /> బొమ్మలతో తెలుగు నేర్చుకోండి
+              <ImageIcon size={20} aria-hidden="true" /> బొమ్మల ఆట: పదం ఊహించండి
             </span>
             <span className="rb-cartoon-launch__line">
               {loading ? "బొమ్మలు సిద్ధమవుతున్నాయి..." : `బొమ్మ చూడండి → పదం ఊహించండి · ${files.length} బొమ్మలు`}
             </span>
           </span>
-          <span className="rb-cartoon-launch__go" aria-hidden="true">▶ ఆట మొదలు</span>
+          <span className="rb-cartoon-launch__go" aria-hidden="true">{isOpen ? "ఆట మూసివేయి" : "ఆట మొదలు"}</span>
         </button>
 
         <button
@@ -433,18 +408,12 @@ export default function WordSlideshow() {
       <audio ref={audioRef} src={MUSIC_URL} loop preload="none" />
 
       {isOpen && currentFile && (
-        <div
-          className="rb-cartoon-overlay"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closePopup();
-          }}
-        >
+        <div className="rb-cartoon-inline">
           <section
             ref={dialogRef}
-            className="rb-cartoon-dialog"
-            role="dialog"
-            aria-modal="true"
+            className="rb-cartoon-dialog rb-cartoon-dialog--inline"
             aria-labelledby="rb-cartoon-title"
+            tabIndex={-1}
           >
             <header className="rb-cartoon-header">
               <div>
@@ -456,7 +425,7 @@ export default function WordSlideshow() {
                 type="button"
                 className="rb-cartoon-close"
                 onClick={closePopup}
-                aria-label="మూసివేయండి"
+                aria-label="ఆట మూసివేయండి"
               >
                 <CloseIcon size={22} aria-hidden="true" />
               </button>
@@ -669,7 +638,7 @@ export default function WordSlideshow() {
 
             <p className="rb-cartoon-hint">
               <KeyboardIcon size={16} aria-hidden="true" />
-              <span>బాణం కీలతో బొమ్మలు మార్చవచ్చు · Esc నొక్కితే మూసుకుపోతుంది</span>
+              <span>బాణం కీలతో బొమ్మలు మార్చవచ్చు · Esc నొక్కితే ఆట మూసుకుంటుంది</span>
             </p>
           </section>
         </div>

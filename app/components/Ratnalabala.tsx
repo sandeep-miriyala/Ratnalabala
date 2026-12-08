@@ -11,6 +11,7 @@
 import TodayCard from "@/app/components/TodayCard";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { BookIcon, CalendarIcon, ChatIcon, GridIcon, ImageIcon, InfoIcon, QuoteIcon } from "@yuktishaalaa/yuktai/icons";
 import { Button, CircularProgress, Collapse, Tab, Tabs } from "@yuktishaalaa/yuktai/ui";
 import type { GridColumn } from "@yuktishaalaa/yuktai";
 import type { SvgIconComponent } from "@yuktishaalaa/yuktai/ui";
@@ -18,7 +19,6 @@ import { ArrowForwardRounded as ArrowForwardRoundedIcon } from "@/lib/yuktai-ico
 import { ExpandMoreRounded as ExpandMoreRoundedIcon } from "@/lib/yuktai-icons";
 import { ExpandLessRounded as ExpandLessRoundedIcon } from "@/lib/yuktai-icons";
 import { DownloadRounded as DownloadRoundedIcon } from "@/lib/yuktai-icons";
-import { ChatBubbleOutlineRounded as ChatBubbleOutlineRoundedIcon } from "@/lib/yuktai-icons";
 import { AutoStoriesTwoTone as AutoStoriesTwoToneIcon } from "@/lib/yuktai-icons";
 import { HeadphonesTwoTone as HeadphonesTwoToneIcon } from "@/lib/yuktai-icons";
 import { SchoolTwoTone as SchoolTwoToneIcon } from "../../lib/yuktai-icons";
@@ -34,7 +34,6 @@ import DownloadAllPosters from "./DownloadAllPosters";
 import DownloadAllVoices from "./DownloadAllVoices";
 import DownloadAllVideos from "./DownloadAllVideos";
 import PoemRadio from "./Poemradio";
-import WordSlideshow from "./WordSlideshow";
 interface Poem {
   title: string;
   content: string;
@@ -43,7 +42,6 @@ interface Poem {
 
 const POETRY_NAME = "రత్నాలబాల – జ్ఞానమాల";
 const AUTHORS: string | string[] = "మిరియాల వెంకటరత్నం";
-const FEEDBACK_URL = "https://forms.gle/neSAQEpdRrQZPCCQ8";
 
 const SOMANA = `అమిత యశస్క ఆద్యయన ఇద్రుచి ఈశ్వర ఉగ్ర ఊర్జిత
 క్రమ ఋషభాంక ౠజిహర ఌస్తిత ౡస్మిత ఏకరుద్ర ఐం
@@ -254,12 +252,12 @@ function CountUpStats() {
 /** hideHero: ముఖ పేజీ "చాట్" రూపంలో పైన ప్రశ్న పెట్టె ఉంటుంది, అందుకే పెద్ద శీర్షిక (h1) రెండోసారి వద్దు */
 /** ముంగిలి పైన పెద్ద బొమ్మల పలకలు: సైట్ ఏమిటో మొదటి చూపులోనే (English అక్షరాలు ఉన్న emoji వద్దు: 🔤, 📅) */
 const HERO_TILES = [
-  { icon: "అ", name: "అక్షరాలు", line: "అ నుంచి ఱ వరకు", href: "/aksharamala" },
-  { icon: "📜", name: "పద్యాలు", line: "చదవండి, వినండి", href: "/poems" },
-  { icon: "📖", name: "కథలు", line: "నీతి కథలు", href: "/kathamala" },
-  { icon: "🗣️", name: "సామెతలు", line: "అర్థంతో", href: "/sametalu" },
-  { icon: "🌙", name: "పంచాంగం", line: "తిథి, నక్షత్రం", href: "/panchangam" },
-  { icon: "🖼️", name: "రోజూ పోస్టర్", line: "WhatsApp లో పంపండి", href: "#today-h" },
+  { Icon: null, name: "అక్షరాలు", line: "అ నుంచి ఱ వరకు", href: "/aksharamala" },
+  { Icon: QuoteIcon, name: "పద్యాలు", line: "చదవండి, వినండి", href: "/poems" },
+  { Icon: BookIcon, name: "కథలు", line: "నీతి కథలు", href: "/kathamala" },
+  { Icon: ChatIcon, name: "సామెతలు", line: "అర్థంతో", href: "/sametalu" },
+  { Icon: CalendarIcon, name: "పంచాంగం", line: "తిథి, నక్షత్రం", href: "/panchangam" },
+  { Icon: ImageIcon, name: "రోజూ పోస్టర్", line: "WhatsApp లో పంపండి", href: "#today-h" },
 ] as const;
 
 export default function RatnalabalaHighlights({ poets, hideHero = false }: { poets?: React.ReactNode; hideHero?: boolean }) {
@@ -320,7 +318,9 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
             {HERO_TILES.map((t) => (
               <li key={t.href}>
                 <Link href={t.href} className="rb-hero-tile">
-                  <span className={`rb-hero-tile__icon${t.icon === "అ" ? " rb-hero-tile__icon--letter" : ""}`} aria-hidden="true">{t.icon}</span>
+                  <span className={`rb-hero-tile__icon${t.Icon ? "" : " rb-hero-tile__icon--letter"}`} aria-hidden="true">
+                    {t.Icon ? <t.Icon size={40} /> : "అ"}
+                  </span>
                   <span className="rb-hero-tile__name">{t.name}</span>
                   <span className="rb-hero-tile__line">{t.line}</span>
                 </Link>
@@ -328,14 +328,12 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
             ))}
           </ul>
 
-          <WordSlideshow />
-
           <div className="rb-row rb-row--center rb-row--stack-xs rb-hero__actions">
             <Button component="a" href="#today-h" className="rb-btn rb-btn--ink rb-btn--lg">
-              📘 ఈ రోజు పాఠం
+              <BookIcon size={20} aria-hidden="true" /> ఈ రోజు పాఠం
             </Button>
             <Button component="a" href="#malas-title" className="rb-btn rb-btn--outline rb-btn--lg">
-              📚 అన్ని మాలలు
+              <GridIcon size={20} aria-hidden="true" /> అన్ని మాలలు
             </Button>
           </div>
         </div>
@@ -396,20 +394,10 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
 
         {/* ═══════════ 4. ప్రాజెక్ట్ గురించి (ముడిచి) ═══════════ */}
         <section className="rb-about rb-section" aria-label="ప్రాజెక్ట్ గురించి">
-          <p className="rb-about__lead">తెలుగు పద్యాలు, కథలు పుస్తకాల్లో, జ్ఞాపకాల్లో మాత్రమే ఉండిపోకూడదు — తర్వాతి తరాలకు అందించడానికే ఈ ఉచిత, వాణిజ్యేతర వేదిక.</p>
-          <ul className="rb-about__links" aria-label="ఇంకా">
-            <li><Link href="/poems">🎧 పద్యాలు వినండి</Link></li>
-            <li><Link href="/mira">✍️ మా కవులు</Link></li>
-            <li><Link href="/shailimala#apk">📲 యాప్, ఫాంట్లు, రింగ్‌టోన్లు</Link></li>
-          </ul>
-          <div className="rb-row rb-row--center rb-row--stack-xs">
+          <div className="rb-row rb-row--center">
             <Toggle open={aboutOpen} onClick={() => setAboutOpen((v) => !v)} controls="about-panel">
-              {aboutOpen ? "తక్కువగా చూపించు" : "ప్రాజెక్ట్ గురించి పూర్తిగా"}
+              <InfoIcon size={18} aria-hidden="true" /> {aboutOpen ? "తక్కువగా చూపించు" : "ప్రాజెక్ట్ గురించి పూర్తిగా"}
             </Toggle>
-            <Button component="a" href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" startIcon={<ChatBubbleOutlineRoundedIcon />} className="rb-btn rb-btn--ink rb-btn--sm">
-              అభిప్రాయం చెప్పండి
-              <span className="rb-sr-only"> (కొత్త ట్యాబ్‌లో)</span>
-            </Button>
           </div>
 
           <Collapse in={aboutOpen} timeout={200} unmountOnExit>

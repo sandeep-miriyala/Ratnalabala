@@ -3,9 +3,9 @@
 /* ═══════════════════════════════════════════════════════════════
    FOOTER — ప్రతి పేజీ చివర (ఇంతకు ముందులా తెరపై అంటుకుని ఉండదు: చదివే అక్షరాలను కప్పదు)
 
-   పై భాగం : పిల్లల కార్టూన్ + రత్నాలబాల + ఒక సరళ వాక్యం
-   మధ్య    : మూడు గుంపుల లింకులు — నేర్చుకోండి · చదవండి · ఇంకా
-   కింద    : © year యుక్తిశాల AI · సందర్శనలు · ఫాంట్ రూపకర్తలకు ధన్యవాదాలు · చివరి మార్పు
+   చిన్నగా, రెండు వరుసలే (పేరు, కార్టూన్, వాక్యం పైన పేరు పట్టీలో ఇప్పటికే ఉన్నాయి):
+   వరుస 1 : ముఖ్యమైన 7 లింకులు (yuktai icons తో)
+   వరుస 2 : © year యుక్తిశాల AI · సందర్శనలు · అభిప్రాయం · ఫాంట్ రూపకర్తలకు ధన్యవాదాలు · చివరి మార్పు
 
    • తేలే బటన్లు (⚙, సహాయం) కప్పకుండా కింద ఖాళీ (bottomSpace)
    • Year, visits, deploy time effects లోనే — render లో new Date() లేదు (Cache Components)
@@ -15,6 +15,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { BookIcon, CalendarIcon, ChatIcon, ClockIcon, NamaskarIcon, PenIcon, PlayIcon, QuoteIcon, TextIcon, UsersIcon } from "@yuktishaalaa/yuktai/icons";
 
 /** Set at build time in next.config.ts → env.NEXT_PUBLIC_DEPLOYED_AT */
 const DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT ?? "";
@@ -38,10 +39,14 @@ function formatDeployed(iso: string): Deployed | null {
 
 const FEEDBACK_URL = "https://forms.gle/neSAQEpdRrQZPCCQ8";
 
-const COLUMNS: { title: string; links: [string, string][] }[] = [
-  { title: "నేర్చుకోండి", links: [["అక్షరాలు", "/aksharamala"], ["గుణింతాలు", "/guninta"], ["పదాలు", "/padalamala"], ["సంధి", "/sandhi"], ["సమాసం", "/samasa"]] },
-  { title: "చదవండి", links: [["పద్యాలు", "/poems"], ["కథలు", "/kathamala"], ["సామెతలు", "/sametalu"], ["భగవద్గీత", "/geeta"], ["శతకాలు", "/shatakamu"]] },
-  { title: "ఇంకా", links: [["పంచాంగం", "/panchangam"], ["సహాయ వీడియోలు", "/video"], ["ఫాంట్లు, యాప్", "/shailimala"], ["మా కవులు", "/mira"]] },
+const LINKS: { label: string; href: string; Icon: typeof BookIcon }[] = [
+  { label: "అక్షరాలు", href: "/aksharamala", Icon: TextIcon },
+  { label: "పద్యాలు", href: "/poems", Icon: QuoteIcon },
+  { label: "కథలు", href: "/kathamala", Icon: BookIcon },
+  { label: "సామెతలు", href: "/sametalu", Icon: ChatIcon },
+  { label: "పంచాంగం", href: "/panchangam", Icon: CalendarIcon },
+  { label: "సహాయ వీడియోలు", href: "/video", Icon: PlayIcon },
+  { label: "మా కవులు", href: "/mira", Icon: PenIcon },
 ];
 
 export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }) {
@@ -79,42 +84,36 @@ export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }
 
   return (
     <footer className="rb-foot" style={{ paddingBottom: `calc(20px + ${bottomSpace})` }}>
-      <div className="rb-foot__inner">
-        <div className="rb-foot__brand">
-          <img src="/cartoonkids-banner.webp" alt="" width={200} height={99} className="rb-foot__kids" loading="lazy" decoding="async" />
-          <p className="rb-foot__name">రత్నాలబాల <span>జ్ఞానమాల</span></p>
-          <p className="rb-foot__line">తెలుగు నేర్చుకోవడానికి ఉచిత వెబ్‌సైట్. చదవండి · వినండి · నేర్చుకోండి · పంచుకోండి.</p>
-          <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="rb-foot__feedback">
-            💬 మీ అభిప్రాయం చెప్పండి<span className="rb-sr-only"> (కొత్త ట్యాబ్‌లో)</span>
-          </a>
-        </div>
-        <nav aria-label="అడుగు భాగం లింకులు" className="rb-foot__cols">
-          {COLUMNS.map((c) => (
-            <div key={c.title} className="rb-foot__col">
-              <h2 className="rb-foot__h">{c.title}</h2>
-              <ul>
-                {c.links.map(([label, href]) => (
-                  <li key={href}>
-                    <Link href={href}>{label}</Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+      <nav aria-label="అడుగు భాగం లింకులు" className="rb-foot__nav">
+        <ul>
+          {LINKS.map(({ label, href, Icon }) => (
+            <li key={href}>
+              <Link href={href} prefetch={false}>
+                <Icon size={18} aria-hidden="true" /> {label}
+              </Link>
+            </li>
           ))}
-        </nav>
-      </div>
+        </ul>
+      </nav>
       <div className="rb-foot__bottom">
         <span>© {year ?? ""} యుక్తిశాల AI</span>
-        {views !== null && <span>{views.toLocaleString("en-IN")} సందర్శనలు</span>}
+        {views !== null && (
+          <span>
+            <UsersIcon size={16} aria-hidden="true" /> {views.toLocaleString("en-IN")} సందర్శనలు
+          </span>
+        )}
+        <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
+          <ChatIcon size={16} aria-hidden="true" /> అభిప్రాయం<span className="rb-sr-only"> (కొత్త ట్యాబ్‌లో)</span>
+        </a>
         <Link
           href="/shailimala"
           title="సిలికానాంధ్ర, FreeTeluguFonts.com, telugufonts.in, శ్రీ అప్పాజీ అంబరీష దర్భ గారు, శ్రీ పురుషోత్ కుమార్ గుత్తుల గారు మరియు ఇతర రూపకర్తలు. ఫాంట్లన్నీ శైలిమాలలో."
         >
-          🙏 తెలుగు ఫాంట్ రూపకర్తలందరికీ ధన్యవాదాలు
+          <NamaskarIcon size={16} aria-hidden="true" /> ఫాంట్ రూపకర్తలకు ధన్యవాదాలు
         </Link>
         {deployed && (
           <time dateTime={deployed.iso} title="ఈ సైట్ చివరిసారి నవీకరించిన సమయం (IST)">
-            🔄 చివరి మార్పు: {deployed.date}, {deployed.time}
+            <ClockIcon size={16} aria-hidden="true" /> చివరి మార్పు: {deployed.date}, {deployed.time}
           </time>
         )}
       </div>

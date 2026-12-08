@@ -6,6 +6,7 @@ import base64
 import hashlib
 import hmac
 import io
+import ipaddress
 import json
 import os
 import re
@@ -709,12 +710,19 @@ def _check_news_url(url: str) -> None:
     host = (parsed.hostname or "").lower()
     if parsed.scheme not in ("http", "https") or not host:
         raise ValueError("సరైన వెబ్ లింక్ ఇవ్వండి (http:// లేదా https:// తో మొదలయ్యేది).")
+    try:
+        # IPv6 ([::1]) కూడా: urlparse బ్రాకెట్లు తీసేస్తుంది, అందుకే ipaddress తో చూస్తాం
+        ip = ipaddress.ip_address(host)
+        private_ip = not ip.is_global
+    except ValueError:
+        private_ip = False
     if (
-        host in ("localhost", "0.0.0.0")
+        private_ip
+        or host in ("localhost", "0.0.0.0")
         or host.endswith(".local")
         or host.endswith(".internal")
+        or host.endswith(".localhost")
         or re.match(r"^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)", host)
-        or host.startswith("[")
     ):
         raise ValueError("ఈ లింక్‌ను తెరవలేము. వార్తా వెబ్‌సైట్ లింక్ ఇవ్వండి.")
 

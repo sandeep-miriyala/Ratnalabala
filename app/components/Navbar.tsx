@@ -29,11 +29,11 @@ import StyleToggle from "@/app/components/ask/StyleToggle";
 import { MALA_GROUPS, type MalaGroup } from "@/lib/malas";
 
 type NavItem = { label: string; path: string };
-type NavGroup = { label: string; icon: string; items: NavItem[] };
+type NavGroup = { label: string; Icon: MalaGroup["Icon"]; items: NavItem[] };
 
 const NAV_GROUPS: NavGroup[] = MALA_GROUPS.map((g: MalaGroup) => ({
   label: g.label,
-  icon: g.emoji,
+  Icon: g.Icon,
   items: g.items.map((m) => ({ label: m.navLabel ?? m.label, path: m.path })),
 }));
 
@@ -124,7 +124,13 @@ function DesktopGroup({ group, compact, pathname }: { group: NavGroup; compact: 
   const [anchor, setAnchor] = useState<null | HTMLElement>(null);
   const open = Boolean(anchor);
   const isActive = group.items.some((i) => isActivePath(i.path, pathname));
-  const text = compact ? group.label : `${group.icon} ${group.label}`;
+  const text = compact ? (
+    group.label
+  ) : (
+    <>
+      <group.Icon className="rb-nav__gicon" aria-hidden="true" /> {group.label}
+    </>
+  );
 
   if (group.items.length === 1)
     return (
@@ -196,7 +202,7 @@ function DesktopNav({ compact, pathname, withFavorite }: { compact: boolean; pat
         </Tooltip>
       ) : (
         <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" aria-label="అభిప్రాయం (కొత్త ట్యాబ్‌లో)" className="rb-nav__pill rb-nav__outline">
-          💬 అభిప్రాయం
+          <ChatBubbleOutlineRoundedIcon className="rb-nav__gicon" aria-hidden="true" /> అభిప్రాయం
         </a>
       )}
 
@@ -256,7 +262,7 @@ function NavDrawer({ open, onClose, pathname }: { open: boolean; onClose: () => 
             {groups.map((g) => (
               <li key={g.label} className="rb-drawer__group">
                 <h2 className="rb-drawer__group-title">
-                  <span aria-hidden>{g.icon}</span>
+                  <g.Icon className="rb-nav__gicon" aria-hidden="true" />
                   {g.label}
                 </h2>
                 <List disablePadding>

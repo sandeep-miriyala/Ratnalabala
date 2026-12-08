@@ -21,11 +21,11 @@ const SITE_DESCRIPTION =
   "AI ఆధారిత తెలుగు జ్ఞానమాల | పద్యాలు, కథలు, అక్షరాలు, చిత్రాలు & సంస్కృతి";
 
 // Browser chrome colour (Android address bar, iOS status bar).
-// Matches the forest-green Navbar (--secondary in globals.css).
+// Matches the navy Navbar (--secondary in globals.css).
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#1a3d2b" },
-    { media: "(prefers-color-scheme: dark)", color: "#6bbd93" },
+    { media: "(prefers-color-scheme: light)", color: "#173d6e" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f2340" },
   ],
 
   // Full iPhone screen; components add env(safe-area-inset-*) padding.
@@ -37,6 +37,15 @@ export const metadata: Metadata = {
   title: SITE_NAME,
   description: SITE_DESCRIPTION,
   manifest: "/manifest.json",
+  // రత్నాలబాల పుస్తకం బొమ్మ — tab, ఫోన్ హోమ్ స్క్రీన్, PWA అన్నింటిలో ఇదే
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
 
   // Link previews on WhatsApp, LinkedIn, Facebook, etc.
   openGraph: {
@@ -44,7 +53,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     url: "/",
     siteName: SITE_NAME,
-    images: ["/icons/icon-512x512.png"],
+    images: ["/icons/icon-512.png"],
     locale: "te_IN",
     type: "website",
   },
@@ -58,8 +67,8 @@ export const metadata: Metadata = {
   },
 
   other: {
-    "msapplication-TileColor": "#1a3d2b",
-    "msapplication-TileImage": "/icons/icon-192x192.png",
+    "msapplication-TileColor": "#173d6e",
+    "msapplication-TileImage": "/icons/icon-192.png",
   },
 };
 
