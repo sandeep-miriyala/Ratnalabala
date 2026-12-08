@@ -2,7 +2,7 @@
    Server లో తెలుగు మాట (app/api/tts, app/api/poem-video రెండూ ఇదే వాడతాయి)
 
    1. Microsoft Edge గొంతు: స్త్రీ = శ్రుతి (te-IN-ShrutiNeural), పురుషుడు = మోహన్ (te-IN-MohanNeural)
-      ఒకసారి రాకపోతే మళ్ళీ ప్రయత్నిస్తాం (Microsoft సేవ అప్పుడప్పుడు ఒక్క క్షణం ఆగుతుంది).
+      ఎక్కువసేపు ఆగం (12 సెకన్లు): Vercel లో ఒక function కి సమయ పరిమితి ఉంది.
    2. అదీ రాకపోతే: Google తెలుగు గొంతు, మాట అసలు రాకుండా ఉండకూడదు.
    ఎవరి సమాచారమూ పంపదు: సైట్ వాక్యాలు మాత్రమే.
    ═══════════════════════════════════════════════════════════════ */
@@ -26,12 +26,12 @@ export const toGender = (v: unknown): Gender => (v === "male" ? "male" : "female
 
 const MIN_AUDIO_BYTES = 200;
 
-export async function edgeTts(text: string, gender: Gender = DEFAULT_GENDER, tries = 2): Promise<Buffer> {
+export async function edgeTts(text: string, gender: Gender = DEFAULT_GENDER, tries = 1, timeout = 12_000): Promise<Buffer> {
   let last: unknown;
   for (let i = 0; i < tries; i++) {
     try {
       const tts = new EdgeTTS();
-      await tts.synthesize(text, EDGE_VOICE[gender], { timeout: 20_000 });
+      await tts.synthesize(text, EDGE_VOICE[gender], { timeout });
       const buf = await tts.toBuffer();
       if (buf.length > MIN_AUDIO_BYTES) return buf;
       last = new Error("Edge TTS returned no audio");

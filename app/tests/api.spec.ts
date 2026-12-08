@@ -2,6 +2,8 @@
 
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
 
 const MCP_HEADERS = { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18" };
 
@@ -66,6 +68,27 @@ test.describe("రోజూ పాఠం వీడియో (/api/poem-video)", 
     expect(res.headers()["x-voice"]).toMatch(/^(edge|google|mixed|no)$/);
     expect(res.headers()["x-voice-lines"]).toMatch(/^\d+\/6$/);
     expect((await res.body()).subarray(4, 8).toString()).toBe("ftyp");
+  });
+
+  test("browser పంపిన మాట ముక్కలతో: వేగంగా, మాటతో", async ({ request }) => {
+    const ff = join(process.cwd(), "node_modules", "ffmpeg-static", "ffmpeg");
+    const tone = (s: number) => execFileSync(ff, ["-v", "error", "-f", "lavfi", "-i", `sine=duration=${s}`, "-ar", "24000", "-ac", "1", "-f", "mp3", "pipe:1"]);
+    const jpeg = Buffer.from(
+      "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==",
+      "base64",
+    );
+    const form = new FormData();
+    [1, 2].forEach((n) => form.append("page", new Blob([jpeg], { type: "image/jpeg" }), `p${n}.jpg`));
+    [[1, 0], [1.5, 0], [2, 1]].forEach(([s, p], i) => {
+      form.append("voice", new Blob([tone(s)], { type: "audio/mpeg" }), `l${i}-edge.mp3`);
+      form.append("voicePage", String(p));
+    });
+    const t = Date.now();
+    const res = await request.post("/api/poem-video", { multipart: form, timeout: 60_000 });
+    expect(res.status()).toBe(200);
+    expect(res.headers()["x-voice"]).toBe("edge");
+    expect(res.headers()["x-voice-lines"]).toBe("3/3");
+    expect(Date.now() - t).toBeLessThan(20_000);
   });
 
   test("తప్పు ఫైల్ తిరస్కరిస్తుంది", async ({ request }) => {

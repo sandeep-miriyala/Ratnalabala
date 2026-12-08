@@ -3,12 +3,13 @@
 
    Browser పంపేది (multipart/form-data):
      • page — పోస్టర్ పేజీలు (JPEG, 1080×1920), 1 నుంచి 4 వరకు
-     • text — ప్రతి page కి ఒక text (అదే వరుసలో). ఒక్కో వరుస (line) = పోస్టర్‌లో ఒక భాగం
-              (1 అక్షరం … 18 ఆయనం). ఒకే text పంపితే అన్ని పేజీలకు కలిపి.
+     • voice + voicePage — (మంచి దారి) browser ముందే /api/tts తో తెచ్చుకున్న మాట ముక్కలు (MP3),
+              ఒక్కోదానికి అది ఏ పేజీదో. అప్పుడు server కేవలం కలిపి వీడియో చేస్తుంది: వేగం, timeout ఉండదు.
+     • text — (పాత దారి) ప్రతి page కి ఒక text; ఒక్కో వరుస = పోస్టర్‌లో ఒక భాగం (1 అక్షరం … 18 ఆయనం).
+              voice రాకపోతే server నే మాట తెస్తుంది: Microsoft శ్రుతి; ఒకసారి విఫలమైతే మిగతావి
+              నేరుగా Google (ప్రతి వరుసకూ ఆగి సమయం వృథా కాకుండా).
    Server చేసేది:
-     1. ప్రతి వరుసకూ విడిగా మాట: Microsoft శ్రుతి గొంతు (te-IN-ShrutiNeural);
-        రాకపోతే మళ్ళీ, అదీ రాకపోతే Google తెలుగు గొంతు (lib/ttsServer.ts). ఒక్క వరుస
-        విఫలమైనా మిగతా మాట ఆగదు.
+     1. మాట ముక్కలు (పై రెండు దారుల్లో ఏదో ఒకటి).
      2. ప్రతి పేజీ, దాని భాగాల మాట పూర్తయ్యేంత సేపు తెరపై ఉంటుంది (బొమ్మ, మాట కలిసి).
      3. ffmpeg: MP4 (H.264 + AAC) — WhatsApp Status, Instagram Reels కి సరిపడా.
    తిరిగి ఇచ్చేది: video/mp4. X-Voice header: edge / google / mixed / no.
@@ -30,7 +31,9 @@ const MAX_LINES = 30;
 const MAX_LINE = 400;
 const GAP = 0.35; // వాక్యాల మధ్య చిన్న విరామం (సెకన్లు)
 const MAX_TOTAL = 240; // వీడియో గరిష్ఠ నిడివి (సెకన్లు)
-const TTS_PARALLEL = 4;
+const TTS_PARALLEL = 6;
+const MAX_VOICE_BYTES = 600_000; // ఒక్కో మాట ముక్క
+const isMp3 = (b: Buffer) => b.length > 3 && ((b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0));
 
 function run(args: string[], timeoutMs = 50_000): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -92,8 +95,10 @@ export async function POST(req: NextRequest) {
     const form = await req.formData();
     const pages = form.getAll("page").filter((p): p is File => p instanceof File).slice(0, MAX_PAGES);
     const texts = form.getAll("text").map((t) => String(t ?? ""));
+    const voices = form.getAll("voice").filter((v): v is File => v instanceof File).slice(0, MAX_LINES);
+    const voicePage = form.getAll("voicePage").map((v) => Number(v));
     if (!pages.length) return NextResponse.json({ error: "పోస్టర్ పేజీలు రాలేదు." }, { status: 400 });
-    if (!texts.join("").trim()) return NextResponse.json({ error: "చదవాల్సిన వాక్యాలు రాలేదు." }, { status: 400 });
+    if (!voices.length && !texts.join("").trim()) return NextResponse.json({ error: "చదవాల్సిన వాక్యాలు రాలేదు." }, { status: 400 });
 
     // ఒక్కో పేజీకి దాని వాక్యాలు. ఒకే text వస్తే: వాక్యాలను పేజీలకు సమానంగా పంచుతాం.
     let budget = MAX_TEXT;
@@ -128,20 +133,38 @@ export async function POST(req: NextRequest) {
       imgs.push(f);
     }
 
-    // 1. ప్రతి వాక్యానికీ మాట (శ్రుతి → Google). విఫలమైన వాక్యం: నిశ్శబ్దం, కానీ పేజీ కనిపిస్తుంది.
-    const flat = perPage.flatMap((lines, page) => lines.map((text) => ({ page, text })));
-    const said = await pool(flat, TTS_PARALLEL, async ({ text }, i) => {
-      try {
-        const { audio, source } = await teluguSpeech(text, "female");
-        const f = join(dir, `l${i}.mp3`);
-        await writeFile(f, audio);
-        const d = await durationOf(f);
-        return d > 0.2 ? { file: f, dur: d, source } : null;
-      } catch (e) {
-        console.warn("[poem-video] line without voice:", (e as Error).message);
-        return null;
-      }
-    });
+    // 1. మాట ముక్కలు: browser పంపినవి, లేకపోతే server లోనే (శ్రుతి → ఒకసారి విఫలమైతే మిగతావి Google)
+    let flat: { page: number; text: string }[];
+    let said: ({ file: string; dur: number; source: TtsSource } | null)[];
+    if (voices.length) {
+      flat = voices.map((_, i) => ({ page: Math.min(Math.max(voicePage[i] || 0, 0), imgs.length - 1), text: "" }));
+      said = await Promise.all(
+        voices.map(async (v, i) => {
+          const buf = Buffer.from(await v.arrayBuffer());
+          if (buf.length > MAX_VOICE_BYTES || !isMp3(buf)) return null;
+          const f = join(dir, `l${i}.mp3`);
+          await writeFile(f, buf);
+          const d = await durationOf(f);
+          return d > 0.2 ? { file: f, dur: d, source: (v.name.includes("google") ? "google" : "edge") as TtsSource } : null;
+        }),
+      );
+    } else {
+      flat = perPage.flatMap((lines, page) => lines.map((text) => ({ page, text })));
+      let edgeDown = false;
+      said = await pool(flat, TTS_PARALLEL, async ({ text }, i) => {
+        try {
+          const { audio, source } = await teluguSpeech(text, "female", edgeDown ? "google" : "edge");
+          if (source === "google") edgeDown = true;
+          const f = join(dir, `l${i}.mp3`);
+          await writeFile(f, audio);
+          const d = await durationOf(f);
+          return d > 0.2 ? { file: f, dur: d, source } : null;
+        } catch (e) {
+          console.warn("[poem-video] line without voice:", (e as Error).message);
+          return null;
+        }
+      });
+    }
     const sources = new Set(said.filter(Boolean).map((s) => s!.source as TtsSource));
     const voiced = said.filter(Boolean).length;
 
@@ -198,7 +221,7 @@ export async function POST(req: NextRequest) {
       "-filter_complex", vf,
       "-map", "[v]", "-map", `${imgs.length}:a`,
       "-r", "2",
-      "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-crf", "30",
+      "-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage", "-crf", "30",
       "-c:a", "aac", "-b:a", "96k",
       "-t", total.toFixed(2),
       "-movflags", "+faststart",

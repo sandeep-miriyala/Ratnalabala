@@ -314,9 +314,44 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
         ctx.drawImage(bmp, (c.width - bmp.width * k) / 2, (c.height - bmp.height * k) / 2, bmp.width * k, bmp.height * k);
         const jpg = await new Promise<Blob>((ok, bad) => c.toBlob((x) => (x ? ok(x) : bad(new Error("jpeg"))), "image/jpeg", 0.82));
         form.append("page", jpg, `p${i + 1}.jpg`);
-        // ఈ పేజీలోని భాగాల మాట (పేజీ, మాట కలిసి కదులుతాయి)
-        form.append("text", texts[i] ?? "");
       }
+      // మాట: ప్రతి భాగానికి విడిగా /api/tts (ఒకేసారి 4). ఒక్కో పిలుపు చిన్నది కాబట్టి server సమయం మించదు.
+      // Microsoft గొంతు ఒకసారి రాక Google వస్తే, మిగతావి నేరుగా Google (ఆగి సమయం వృథా కాకుండా).
+      const lines = texts.flatMap((t, page) => (page < blobs.length ? t.split("\n").filter(Boolean).map((text) => ({ page, text })) : []));
+      let source: "edge" | "google" = "edge";
+      let doneLines = 0;
+      const clips: ({ blob: Blob; src: string } | null)[] = new Array(lines.length).fill(null);
+      let next = 0;
+      await Promise.all(
+        Array.from({ length: 4 }, async () => {
+          while (next < lines.length) {
+            const i = next++;
+            try {
+              const r = await fetch("/api/tts", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ text: lines[i].text, source, voice: "female" }),
+              });
+              const b = r.ok ? await r.blob() : null;
+              const src = r.headers.get("X-TTS-Source") ?? source;
+              if (src === "google") source = "google";
+              if (b && b.size > 200) clips[i] = { blob: b, src };
+            } catch {
+              /* ఈ ఒక్క భాగం మాట లేకుండా */
+            }
+            doneLines++;
+            setMsg(`మాట తయారవుతోంది… ${doneLines}/${lines.length}`);
+          }
+        }),
+      );
+      clips.forEach((c, i) => {
+        if (!c) return;
+        form.append("voice", c.blob, `l${i}-${c.src}.mp3`);
+        form.append("voicePage", String(lines[i].page));
+      });
+      // మాట ఒక్కటీ రాకపోతే: server నే ప్రయత్నిస్తుంది (వాక్యాలు పంపుతాం)
+      if (!clips.some(Boolean)) texts.forEach((t) => form.append("text", t));
+      setMsg("వీడియో కలుపుతున్నాం…");
       const res = await fetch("/api/poem-video", { method: "POST", body: form });
       if (!res.ok) throw new Error(String(res.status));
       const v = res.headers.get("X-Voice");
