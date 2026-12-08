@@ -21,12 +21,14 @@ import { ExpandLessRounded as ExpandLessRoundedIcon } from "@/lib/yuktai-icons";
 import { LightModeRounded as LightModeRoundedIcon } from "@/lib/yuktai-icons";
 import { DarkModeRounded as DarkModeRoundedIcon } from "@/lib/yuktai-icons";
 import { ChatBubbleOutlineRounded as ChatBubbleOutlineRoundedIcon } from "@/lib/yuktai-icons";
+import { ChevronRightRounded as ChevronRightRoundedIcon } from "@/lib/yuktai-icons";
+import { ArrowForwardRounded as ArrowForwardRoundedIcon } from "@/lib/yuktai-icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ModuleFavoriteButton from "@/app/components/ModuleFavoriteButton";
 import StyleToggle from "@/app/components/ask/StyleToggle";
-import { MALA_GROUPS, type MalaGroup } from "@/lib/malas";
+import { MALA_GROUPS, type Mala, type MalaGroup } from "@/lib/malas";
 
 type NavItem = { label: string; path: string };
 type NavGroup = { label: string; Icon: MalaGroup["Icon"]; items: NavItem[] };
@@ -160,12 +162,27 @@ function DesktopGroup({ group, compact, pathname }: { group: NavGroup; compact: 
   );
 }
 
-/* ─── పెద్ద మెనూ (mega menu): ఏ గుంపు నొక్కినా అన్ని గుంపులూ ఒకేసారి, వివరణతో ───
-   ఒక్కో గుంపులో చిన్న dropdown లు వెతకాల్సిన పని లేదు: అన్ని మాలలూ ఒకే చూపులో.
-   నొక్కిన గుంపు రంగుతో వెలుగుతుంది, focus దాని మొదటి మాల మీద. */
+/* ─── పెద్ద మెనూ (mega menu): ఏ గుంపు నొక్కినా అన్ని గుంపులూ ఒకేసారి ───
+   • ప్రతి గుంపుకు ఒక రంగు; నొక్కిన గుంపు ఆ రంగుతో వెలుగుతుంది, focus దాని మొదటి మాల మీద.
+   • మాలల పేర్లు మాత్రమే (సగం తెగిన వివరణలు లేవు). ఏ మాల మీద mouse / focus ఉంటే
+     దాని పూర్తి వివరణ కింది పట్టీలో కనిపిస్తుంది.
+   • మెల్లగా జారి వస్తుంది, వెనుక పేజీ కొంచెం మసకబారుతుంది (కదలిక వద్దన్న వారికి కదలిక లేదు). */
+const GROUP_COLORS = ["#c25e00", "#0b5cad", "#0f7a1f", "#8a2846", "#6b3fa0", "#00707a"];
+const menuName = (m: Mala) => m.label;
+
 function MegaMenu({ anchor, onClose, focusGroup, pathname }: { anchor: HTMLElement | null; onClose: () => void; focusGroup: number; pathname: string | null }) {
   const open = Boolean(anchor);
   const top = anchor?.closest("header")?.getBoundingClientRect().bottom ?? 0;
+  const first = MALA_GROUPS[focusGroup]?.items[0] ?? MALA_GROUPS[0].items[0];
+  const [peek, setPeek] = useState<{ m: Mala; gi: number }>({ m: first, gi: focusGroup });
+  useEffect(() => {
+    if (open) setPeek({ m: first, gi: focusGroup });
+  }, [open, first, focusGroup]);
+  // మసక తెర menu bar కింద నుంచే మొదలవ్వాలి (bar మసకబారకూడదు)
+  useEffect(() => {
+    if (open) document.documentElement.style.setProperty("--rb-mega-top", `${Math.round(top)}px`);
+  }, [open, top]);
+  const peekColor = GROUP_COLORS[peek.gi % GROUP_COLORS.length];
   return (
     <Popover
       open={open}
@@ -173,25 +190,43 @@ function MegaMenu({ anchor, onClose, focusGroup, pathname }: { anchor: HTMLEleme
       anchorReference="anchorPosition"
       anchorPosition={{ top, left: 0 }}
       marginThreshold={0}
+      transitionDuration={{ enter: 200, exit: 120 }}
       slotProps={{ paper: { className: "rb-mega" } }}
     >
       <nav aria-label="అన్ని మాలలు" className="rb-mega__in">
         {MALA_GROUPS.map((g, gi) => (
-          <section key={g.label} className={cx("rb-mega__col", gi === focusGroup && "is-focus")} aria-labelledby={`mega-${gi}`}>
+          <section
+            key={g.label}
+            className={cx("rb-mega__col", gi === focusGroup && "is-focus")}
+            aria-labelledby={`mega-${gi}`}
+            style={{ "--g": GROUP_COLORS[gi % GROUP_COLORS.length], "--i": gi } as React.CSSProperties}
+          >
             <h2 id={`mega-${gi}`} className="rb-mega__h">
-              <g.Icon className="rb-mega__hicon" aria-hidden="true" /> {g.label}
+              <span className="rb-mega__hbadge" aria-hidden="true">
+                <g.Icon className="rb-mega__hicon" />
+              </span>
+              {g.label}
+              <span className="rb-mega__count" aria-label={`${g.items.length} మాలలు`}>{g.items.length}</span>
             </h2>
             <ul>
               {g.items.map((m, mi) => {
                 const active = isActivePath(m.path, pathname);
+                const show = () => setPeek({ m, gi });
                 return (
                   <li key={m.path}>
-                    <Link href={m.path} onClick={onClose} aria-current={active ? "page" : undefined} className={cx("rb-mega__link", active && "is-active")} autoFocus={gi === focusGroup && mi === 0}>
+                    <Link
+                      href={m.path}
+                      onClick={onClose}
+                      onMouseEnter={show}
+                      onFocus={show}
+                      aria-current={active ? "page" : undefined}
+                      aria-describedby="rb-mega-peek"
+                      className={cx("rb-mega__link", active && "is-active", peek.m === m && "is-peek")}
+                      autoFocus={gi === focusGroup && mi === 0}
+                    >
                       <m.Icon className="rb-mega__icon" aria-hidden="true" />
-                      <span>
-                        <span className="rb-mega__name">{m.navLabel ?? m.label}</span>
-                        <span className="rb-mega__intro">{m.intro}</span>
-                      </span>
+                      <span className="rb-mega__name">{menuName(m)}</span>
+                      <ChevronRightRoundedIcon className="rb-mega__go" aria-hidden="true" />
                     </Link>
                   </li>
                 );
@@ -200,6 +235,18 @@ function MegaMenu({ anchor, onClose, focusGroup, pathname }: { anchor: HTMLEleme
           </section>
         ))}
       </nav>
+      <div className="rb-mega__peek" style={{ "--g": peekColor } as React.CSSProperties}>
+        <span className="rb-mega__peekicon" aria-hidden="true">
+          <peek.m.Icon />
+        </span>
+        <p id="rb-mega-peek" className="rb-mega__peektext" aria-live="polite">
+          <b>{menuName(peek.m)}</b>
+          <span>{peek.m.intro}</span>
+        </p>
+        <Link href={peek.m.path} onClick={onClose} className="rb-mega__open" tabIndex={-1}>
+          తెరవండి <ArrowForwardRoundedIcon aria-hidden="true" />
+        </Link>
+      </div>
     </Popover>
   );
 }

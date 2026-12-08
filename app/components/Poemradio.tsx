@@ -33,8 +33,8 @@ type VoiceOption = "mohan" | "shruti" | "google" | "svara-male" | "svara-female"
 type MusicOption = "none" | "guitar" | "tabla" | "drums" | "flute" | "veena";
 
 const VOICE_LABELS: Record<VoiceOption, string> = {
-  mohan: "🎙️ మగ స్వరం (Mohan)",
-  shruti: "👩 స్త్రీ స్వరం (Shruti)",
+  shruti: "స్త్రీ స్వరం (Microsoft శ్రుతి)",
+  mohan: "మగ స్వరం (Microsoft మోహన్)",
   google: "🔊 Google TTS",
   "svara-male": "🤖 Svara మగ",
   "svara-female": "🤖 Svara స్త్రీ",
@@ -88,7 +88,7 @@ export default function PoemRadio({ poems, startIndex = 0 }: Props) {
   const [index, setIndex] = useState(Math.min(startIndex, Math.max(poems.length - 1, 0)));
   const [playing, setPlaying] = useState(false);
   const [loadingVoice, setLoadingVoice] = useState(false);
-  const [voiceChoice, setVoiceChoice] = useState<VoiceOption>("mohan");
+  const [voiceChoice, setVoiceChoice] = useState<VoiceOption>("shruti");
   const [musicChoice, setMusicChoice] = useState<MusicOption>("guitar");
   const [bgVolume, setBgVolume] = useState(BG_VOLUME_DEFAULT);
   const [shuffle, setShuffle] = useState(false);

@@ -30,8 +30,8 @@ interface Poem {
 type VoiceOption = "mohan" | "shruti" | "google";
 
 const VOICE_LABELS: Record<VoiceOption, string> = {
-  mohan: "🎙️ మగ స్వరం (Mohan)",
-  shruti: "👩 స్త్రీ స్వరం (Shruti)",
+  shruti: "స్త్రీ స్వరం (Microsoft శ్రుతి)",
+  mohan: "మగ స్వరం (Microsoft మోహన్)",
   google: "🔊 Google TTS",
 };
 
@@ -189,7 +189,7 @@ async function mixWithBackgroundMusic(
 export default function DownloadAllVoices({ poems }: Props) {
   const cancelRef = useRef(false);
 
-  const [voiceChoice, setVoiceChoice] = useState<VoiceOption>("mohan");
+  const [voiceChoice, setVoiceChoice] = useState<VoiceOption>("shruti");
   const [includeBgMusic, setIncludeBgMusic] = useState(true);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [exporting, setExporting] = useState(false);

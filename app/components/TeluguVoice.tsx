@@ -28,8 +28,8 @@ const VIDEO = { W: 720, H: 1280, fps: 30 } as const;
 // PoemCard.tsx and PoemRadio.tsx, so behavior is consistent app-wide.
 type VoiceOption = "mohan" | "shruti" | "google";
 const VOICE_LABELS: Record<VoiceOption, string> = {
-  mohan: "🎙️ మగ స్వరం",
   shruti: "👩 స్త్రీ స్వరం",
+  mohan: "🎙️ మగ స్వరం",
   google: "🔊 Google TTS",
 };
 
@@ -609,7 +609,7 @@ export default function TeluguVoice({ initialText }: TeluguVoiceProps) {
   const [loading, setLoading] = useState(false);
   const [pct, setPct] = useState(0);
   const [statusMsg, setStatusMsg] = useState("");
-  const [voiceChoice, setVoiceChoice] = useState<VoiceOption>("mohan");
+  const [voiceChoice, setVoiceChoice] = useState<VoiceOption>("shruti");
   const [musicChoice, setMusicChoice] = useState<MusicOption>("guitar");
   const [mounted, setMounted] = useState(false);
   const [audioUrl, setAudioUrl_] = useState<string|null>(null);

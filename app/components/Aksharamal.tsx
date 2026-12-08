@@ -651,7 +651,7 @@ export default function AksharamalaParent() {
   // List / filters
   const [page, setPage] = useState(1);
   const [typeFilter, setTypeFilter] = useState<"all" | "swaralu" | "vyanjanalu">("all");
-  const [voiceGender, setVoiceGender] = useState<VoiceGender>("male");
+  const [voiceGender, setVoiceGender] = useState<VoiceGender>("female");
 
   // కార్డులు / యుక్తి AI పట్టిక
   const [viewMode, setViewMode] = useState<ViewMode>("cards");
@@ -747,7 +747,7 @@ export default function AksharamalaParent() {
 
   // If every recording was deleted, switch back to a computer voice
   useEffect(() => {
-    if (familyCount === 0 && voiceGender === "family") setVoiceGender("male");
+    if (familyCount === 0 && voiceGender === "family") setVoiceGender("female");
   }, [familyCount, voiceGender]);
 
   // Close the mobile sheet if the screen becomes wide (rotation, resize)

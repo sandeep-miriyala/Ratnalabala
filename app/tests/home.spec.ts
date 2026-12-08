@@ -195,6 +195,9 @@ test.describe("మెనూ, సహాయం బటన్", () => {
     }).toPass({ timeout: 10_000 });
     await expect(mega.locator("section")).toHaveCount(6);
     await expect(mega.locator("section.is-focus h2")).toContainText("పద్యాలు");
+    // మాల మీద mouse ఉంచితే దాని పూర్తి వివరణ కింది పట్టీలో
+    await mega.getByRole("link", { name: /కథామాల/ }).hover();
+    await expect(page.locator("#rb-mega-peek")).toContainText("కథామాల");
     await mega.getByRole("link", { name: /సామెతలమాల/ }).click();
     await expect(page).toHaveURL(/\/sametalu/);
   });

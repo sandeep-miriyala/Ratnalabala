@@ -259,28 +259,48 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
   const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const fileName = (i: number) => `telugu-today-${stamp}-${i + 1}.png`;
 
-  /** మాటగా చదివే వాక్యాలు (వీడియో కోసం): ఈ రోజు అక్షరం, పదం, అంకె, సామెత, పద్యం */
-  const narration = (l: Learning) =>
-    [
-      `ఈ రోజు తెలుగు నేర్చుకుందాం. ${dateLine}.`,
-      `ఈ రోజు అక్షరం ${l.letter.letter}.`,
-      `ఈ రోజు పదం ${l.word}.`,
-      `ఈ రోజు అంకె ${l.number.word}.`,
-      l.sameta ? `సామెత: ${l.sameta.text}. అర్థం: ${l.sameta.meaning}` : "",
-      poem ? `పద్యం, ${poem.title}. ${poem.content}` : "",
+  /** మాటగా చదివే వాక్యాలు (వీడియో కోసం): పోస్టర్‌లోని ప్రతి భాగం (1 అక్షరం … 18 ఆయనం) ఒక వరుస,
+   *  పోస్టర్ పేజీల వారీగా — ఏ పేజీ తెరపై ఉందో అదే భాగాలు వినిపిస్తాయి. */
+  const narration = (l: Learning, d: TodayPoster): string[] => {
+    const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, "")}.` : t);
+    const page1 = [
+      `ఈ రోజు తెలుగు నేర్చుకుందాం. ${d.dateLine}.`,
+      `ఒకటి. ఈ రోజు అక్షరం ${l.letter.letter}. ఇది ${l.letter.kind}.`,
+      `రెండు. ఈ రోజు అంకె ${l.number.n}, ${l.number.word}.`,
+      `మూడు. గుణింతం: ${l.guninta.forms.slice(0, 12).join(", ")}.`,
+      `నాలుగు. ఈ రోజు పదం ${l.word}.${l.related.length ? ` ఇంకా: ${l.related.slice(0, 5).join(", ")}.` : ""}`,
+    ];
+    const page2 = [
+      l.sameta ? `అయిదు. సామెత: ${l.sameta.text}. అర్థం: ${l.sameta.meaning}` : "",
+      l.story ? `ఆరు. కథ, ${l.story.title}.${l.story.moral ? ` నీతి: ${l.story.moral}` : ""}` : "",
+      d.poem ? `ఏడు. పద్యం, ${d.poem.title}. ${cut(d.poem.text, 380)}` : "",
+      l.gita ? `ఎనిమిది. గీత, ${l.gita.ref}. ${cut(l.gita.sloka, 220)}${l.gita.meaning ? ` భావం: ${cut(l.gita.meaning, 220)}` : ""}` : "",
+    ];
+    const page3 = [
+      `తొమ్మిది. సంధి, ${l.sandhi.name}. ${l.sandhi.before} అంటే ${l.sandhi.after}.${l.sandhi.meaning ? ` అర్థం: ${l.sandhi.meaning}` : ""}`,
+      `పది. సమాసం, ${l.samasa.name}. ${l.samasa.samasa}. విగ్రహం: ${l.samasa.vigraha}.`,
+      `పదకొండు. పంచాంగం${d.city ? `, ${d.city}` : ""}. ${d.panchangLines.join(". ")}.${d.festival ? ` ఈ రోజు ${d.festival}.` : ""}`,
+      `పన్నెండు. తిథి ${d.day.tithi}, ${d.day.paksha}.`,
+      `పదమూడు. నక్షత్రం ${d.day.nak}.`,
+      `పద్నాలుగు. ${d.day.vara}.`,
+      `పదిహేను. శ్రీ ${d.day.samvatsara} నామ సంవత్సరం.`,
+      `పదహారు. ${d.day.masa} మాసం.`,
+      `పదిహేడు. ${d.day.ritu} ఋతువు.`,
+      `పద్దెనిమిది. ${d.day.ayana}.`,
       "రత్నాలబాల. చదవండి, వినండి, నేర్చుకోండి.",
-    ]
-      .filter(Boolean)
-      .join("\n")
-      .slice(0, 1500);
+    ];
+    return [page1, page2, page3].map((lines) => lines.filter(Boolean).join("\n"));
+  };
 
   /** 🎬 పోస్టర్ పేజీలు + శ్రుతి గొంతు → MP4 (server లో FFmpeg) */
   const makeVideo = async () => {
     if (!L) return;
     setBusy("video");
-    setMsg("వీడియో తయారవుతోంది… (సుమారు 20 సెకన్లు)");
+    setMsg("వీడియో తయారవుతోంది… (సుమారు 30 సెకన్లు)");
     try {
-      const blobs = await drawTodayPosters(poster(L));
+      const data = poster(L);
+      const blobs = await drawTodayPosters(data);
+      const texts = narration(L, data);
       const form = new FormData();
       for (const [i, b] of blobs.entries()) {
         const bmp = await createImageBitmap(b);
@@ -294,11 +314,14 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
         ctx.drawImage(bmp, (c.width - bmp.width * k) / 2, (c.height - bmp.height * k) / 2, bmp.width * k, bmp.height * k);
         const jpg = await new Promise<Blob>((ok, bad) => c.toBlob((x) => (x ? ok(x) : bad(new Error("jpeg"))), "image/jpeg", 0.82));
         form.append("page", jpg, `p${i + 1}.jpg`);
+        // ఈ పేజీలోని భాగాల మాట (పేజీ, మాట కలిసి కదులుతాయి)
+        form.append("text", texts[i] ?? "");
       }
-      form.append("text", narration(L));
       const res = await fetch("/api/poem-video", { method: "POST", body: form });
       if (!res.ok) throw new Error(String(res.status));
-      const silent = res.headers.get("X-Voice") === "no" ? " (ఈసారి మాట రాలేదు, బొమ్మలు మాత్రమే)" : "";
+      const v = res.headers.get("X-Voice");
+      const silent =
+        v === "no" ? " (ఈసారి మాట రాలేదు, బొమ్మలు మాత్రమే. కొద్దిసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి)" : v === "google" ? " (Microsoft గొంతు అందలేదు, Google గొంతుతో)" : "";
       const mp4 = new File([await res.blob()], `telugu-today-${stamp}.mp4`, { type: "video/mp4" });
       if (navigator.canShare?.({ files: [mp4] })) {
         try {

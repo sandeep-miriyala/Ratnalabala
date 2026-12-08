@@ -1,13 +1,18 @@
 /* ═══════════════════════════════════════════════════════════════
-   రోజూ పద్యం / పాఠం వీడియో — FFmpeg on Vercel (vercel-labs/ffmpeg-on-vercel పద్ధతి)
+   రోజూ పాఠం వీడియో (Reel) — FFmpeg on Vercel (vercel-labs/ffmpeg-on-vercel పద్ధతి)
 
    Browser పంపేది (multipart/form-data):
-     • page  — పోస్టర్ పేజీలు (JPEG, 1080×1920), 1 నుంచి 4 వరకు
-     • text  — మాటగా చదవాల్సిన తెలుగు వాక్యాలు (గరిష్ఠం 1500 అక్షరాలు)
+     • page — పోస్టర్ పేజీలు (JPEG, 1080×1920), 1 నుంచి 4 వరకు
+     • text — ప్రతి page కి ఒక text (అదే వరుసలో). ఒక్కో వరుస (line) = పోస్టర్‌లో ఒక భాగం
+              (1 అక్షరం … 18 ఆయనం). ఒకే text పంపితే అన్ని పేజీలకు కలిపి.
    Server చేసేది:
-     1. text → Edge TTS (శ్రుతి గొంతు) MP3
-     2. ffmpeg: పేజీలను మాట నిడివికి సరిపడా వరుసగా చూపిస్తూ, మాటతో MP4 (H.264 + AAC, WhatsApp Status కి సరిపడా)
-   తిరిగి ఇచ్చేది: video/mp4. ఏదీ దాచుకోదు (tmp లో పని అయ్యాక తుడిచేస్తాం), వాడుకరి సమాచారం లేదు.
+     1. ప్రతి వరుసకూ విడిగా మాట: Microsoft శ్రుతి గొంతు (te-IN-ShrutiNeural);
+        రాకపోతే మళ్ళీ, అదీ రాకపోతే Google తెలుగు గొంతు (lib/ttsServer.ts). ఒక్క వరుస
+        విఫలమైనా మిగతా మాట ఆగదు.
+     2. ప్రతి పేజీ, దాని భాగాల మాట పూర్తయ్యేంత సేపు తెరపై ఉంటుంది (బొమ్మ, మాట కలిసి).
+     3. ffmpeg: MP4 (H.264 + AAC) — WhatsApp Status, Instagram Reels కి సరిపడా.
+   తిరిగి ఇచ్చేది: video/mp4. X-Voice header: edge / google / mixed / no.
+   ఏదీ దాచుకోదు (tmp లో పని అయ్యాక తుడిచేస్తాం), వాడుకరి సమాచారం లేదు.
    ═══════════════════════════════════════════════════════════════ */
 
 import { spawn } from "node:child_process";
@@ -15,12 +20,17 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NextResponse, type NextRequest } from "next/server";
-import { EdgeTTS } from "@andresaya/edge-tts";
+import { teluguSpeech, type TtsSource } from "@/lib/ttsServer";
 
 const FFMPEG = join(process.cwd(), "node_modules", "ffmpeg-static", "ffmpeg");
 const MAX_PAGES = 4;
 const MAX_PAGE_BYTES = 1_500_000;
-const MAX_TEXT = 1500;
+const MAX_TEXT = 4000; // అన్ని పేజీల వాక్యాలు కలిపి
+const MAX_LINES = 30;
+const MAX_LINE = 400;
+const GAP = 0.35; // వాక్యాల మధ్య చిన్న విరామం (సెకన్లు)
+const MAX_TOTAL = 240; // వీడియో గరిష్ఠ నిడివి (సెకన్లు)
+const TTS_PARALLEL = 4;
 
 function run(args: string[], timeoutMs = 50_000): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -42,23 +52,71 @@ function run(args: string[], timeoutMs = 50_000): Promise<string> {
   });
 }
 
-/** MP3 నిడివి (సెకన్లు) — ffmpeg stderr లోని "Duration: 00:00:12.34" నుంచి */
+/** ఆడియో నిడివి (సెకన్లు) — ffmpeg stderr లోని "Duration: 00:00:12.34" నుంచి */
 async function durationOf(file: string): Promise<number> {
   const out = await run(["-hide_banner", "-i", file, "-f", "null", "-"]).catch((e: Error) => e.message);
   const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(out);
-  return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 20;
+  return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
 }
 
 const isJpeg = (b: Buffer) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+
+/** చదవడానికి వీలుగా: గుర్తులు తీసి, ఖాళీలు సరిచేసి */
+const clean = (s: string) =>
+  s
+    .replace(/[·•|✨]/g, ", ")
+    .replace(/\s*[—–]\s*/g, ", ")
+    .replace(/\s+/g, " ")
+    .replace(/(,\s*)+/g, ", ")
+    .replace(/^[,\s]+|[,\s]+$/g, "")
+    .slice(0, MAX_LINE);
+
+/** ఒకేసారి కొన్ని (n) పనులు మాత్రమే — Microsoft సేవ మీద భారం పడకుండా */
+async function pool<T, R>(items: T[], n: number, fn: (x: T, i: number) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i], i);
+      }
+    }),
+  );
+  return out;
+}
 
 export async function POST(req: NextRequest) {
   let dir = "";
   try {
     const form = await req.formData();
-    const text = String(form.get("text") ?? "").trim().slice(0, MAX_TEXT);
     const pages = form.getAll("page").filter((p): p is File => p instanceof File).slice(0, MAX_PAGES);
+    const texts = form.getAll("text").map((t) => String(t ?? ""));
     if (!pages.length) return NextResponse.json({ error: "పోస్టర్ పేజీలు రాలేదు." }, { status: 400 });
-    if (!text) return NextResponse.json({ error: "చదవాల్సిన వాక్యాలు రాలేదు." }, { status: 400 });
+    if (!texts.join("").trim()) return NextResponse.json({ error: "చదవాల్సిన వాక్యాలు రాలేదు." }, { status: 400 });
+
+    // ఒక్కో పేజీకి దాని వాక్యాలు. ఒకే text వస్తే: వాక్యాలను పేజీలకు సమానంగా పంచుతాం.
+    let budget = MAX_TEXT;
+    const take = (t: string) => {
+      const lines = t.split(/\n+/).map(clean).filter(Boolean);
+      const kept: string[] = [];
+      for (const l of lines) {
+        if (budget - l.length < 0) break;
+        budget -= l.length;
+        kept.push(l);
+      }
+      return kept;
+    };
+    let perPage: string[][];
+    if (texts.length === pages.length) {
+      perPage = texts.map(take);
+    } else {
+      const all = take(texts.join("\n"));
+      const size = Math.ceil(all.length / pages.length) || 1;
+      perPage = pages.map((_, i) => all.slice(i * size, (i + 1) * size));
+    }
+    let count = 0;
+    perPage = perPage.map((lines) => lines.filter(() => count++ < MAX_LINES));
 
     dir = await mkdtemp(join(tmpdir(), "rb-video-"));
     const imgs: string[] = [];
@@ -70,45 +128,93 @@ export async function POST(req: NextRequest) {
       imgs.push(f);
     }
 
-    // 1. మాట (శ్రుతి గొంతు). Edge TTS అందకపోతే: మాట లేకుండా, పేజీకి 6 సెకన్లు (వీడియో మాత్రం వస్తుంది)
-    let voice: string | null = join(dir, "voice.mp3");
-    try {
-      const tts = new EdgeTTS();
-      await tts.synthesize(text, "te-IN-ShrutiNeural");
-      await writeFile(voice, await tts.toBuffer());
-    } catch (e) {
-      console.warn("[poem-video] TTS unavailable, making a silent video:", (e as Error).message);
-      voice = null;
-    }
-    const total = voice ? Math.min(Math.max(await durationOf(voice), 6) + 1.5, 150) : imgs.length * 6;
-    const each = (total / imgs.length).toFixed(2);
+    // 1. ప్రతి వాక్యానికీ మాట (శ్రుతి → Google). విఫలమైన వాక్యం: నిశ్శబ్దం, కానీ పేజీ కనిపిస్తుంది.
+    const flat = perPage.flatMap((lines, page) => lines.map((text) => ({ page, text })));
+    const said = await pool(flat, TTS_PARALLEL, async ({ text }, i) => {
+      try {
+        const { audio, source } = await teluguSpeech(text, "female");
+        const f = join(dir, `l${i}.mp3`);
+        await writeFile(f, audio);
+        const d = await durationOf(f);
+        return d > 0.2 ? { file: f, dur: d, source } : null;
+      } catch (e) {
+        console.warn("[poem-video] line without voice:", (e as Error).message);
+        return null;
+      }
+    });
+    const sources = new Set(said.filter(Boolean).map((s) => s!.source as TtsSource));
+    const voiced = said.filter(Boolean).length;
 
-    // 2. పేజీలు వరుసగా + మాట → MP4 (బొమ్మలు కదలవు: తక్కువ fps, stillimage — చిన్న ఫైల్)
-    const list = join(dir, "pages.txt");
-    await writeFile(list, [...imgs.map((f) => `file '${f}'\nduration ${each}`), `file '${imgs[imgs.length - 1]}'`].join("\n"));
+    // ఒక్కో పేజీ ఎంతసేపు: దాని వాక్యాల మాట + విరామాలు (మాట లేకపోతే 6 సెకన్లు)
+    const pageDur = imgs.map((_, page) => {
+      const mine = flat.map((x, i) => (x.page === page ? said[i] : undefined)).filter((x) => x !== undefined);
+      const talk = mine.reduce((s, x) => s + (x ? x.dur + GAP : 0), 0);
+      return talk > 0 ? Math.max(talk + 0.6, 3) : 6;
+    });
+    let total = pageDur.reduce((a, b) => a + b, 0);
+    if (total > MAX_TOTAL) {
+      const k = MAX_TOTAL / total;
+      pageDur.forEach((d, i) => (pageDur[i] = d * k));
+      total = MAX_TOTAL;
+    }
+
+    // 2. మాట: అన్ని వాక్యాలు వరుసగా (ప్రతి వాక్యం తర్వాత చిన్న విరామం), పేజీ చివర మిగిలిన సమయం నిశ్శబ్దం
+    const voice = join(dir, "voice.m4a");
+    if (voiced > 0) {
+      const inputs: string[] = [];
+      const parts: string[] = [];
+      let n = 0;
+      imgs.forEach((_, page) => {
+        let used = 0;
+        flat.forEach((x, i) => {
+          const s = said[i];
+          if (x.page !== page || !s) return;
+          inputs.push("-i", s.file);
+          parts.push(`[${n}:a]aresample=24000,aformat=channel_layouts=mono,apad=pad_dur=${GAP}[a${n}]`);
+          n++;
+          used += s.dur + GAP;
+        });
+        const rest = pageDur[page] - used;
+        if (rest > 0.05) {
+          inputs.push("-f", "lavfi", "-t", rest.toFixed(2), "-i", "anullsrc=channel_layout=mono:sample_rate=24000");
+          parts.push(`[${n}:a]anull[a${n}]`);
+          n++;
+        }
+      });
+      const filter = `${parts.join(";")};${Array.from({ length: n }, (_, i) => `[a${i}]`).join("")}concat=n=${n}:v=0:a=1[out]`;
+      await run(["-hide_banner", "-y", ...inputs, "-filter_complex", filter, "-map", "[out]", "-t", total.toFixed(2), "-c:a", "aac", "-b:a", "96k", voice]);
+    }
+
+    // 3. పేజీలు వరుసగా (ఒక్కో పేజీ దాని మాట అయ్యేంత సేపు) + మాట → MP4
     const out = join(dir, "today.mp4");
-    const audioIn = voice ? ["-i", voice] : ["-f", "lavfi", "-i", "anullsrc=channel_layout=mono:sample_rate=24000"];
+    const pageIn = imgs.flatMap((f, i) => ["-loop", "1", "-framerate", "2", "-t", pageDur[i].toFixed(2), "-i", f]);
+    const audioIn = voiced > 0 ? ["-i", voice] : ["-f", "lavfi", "-t", total.toFixed(2), "-i", "anullsrc=channel_layout=mono:sample_rate=24000"];
+    const fit = "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=white,setsar=1,format=yuv420p";
+    const vf = `${imgs.map((_, i) => `[${i}:v]${fit}[v${i}]`).join(";")};${imgs.map((_, i) => `[v${i}]`).join("")}concat=n=${imgs.length}:v=1:a=0[v]`;
     await run([
       "-hide_banner", "-y",
-      "-f", "concat", "-safe", "0", "-i", list,
+      ...pageIn,
       ...audioIn,
-      "-vf", "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=white,format=yuv420p",
-      "-r", "6",
+      "-filter_complex", vf,
+      "-map", "[v]", "-map", `${imgs.length}:a`,
+      "-r", "2",
       "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-crf", "30",
       "-c:a", "aac", "-b:a", "96k",
-      "-t", String(total),
+      "-t", total.toFixed(2),
       "-movflags", "+faststart",
       out,
     ]);
     const mp4 = await readFile(out);
+    const xVoice = voiced === 0 ? "no" : sources.size > 1 ? "mixed" : [...sources][0];
     return new NextResponse(new Uint8Array(mp4), {
       headers: {
         "Content-Type": "video/mp4",
         "Content-Length": String(mp4.length),
         "Content-Disposition": 'attachment; filename="ratnalabala-today.mp4"',
         "Cache-Control": "no-store",
-        // మాట వచ్చిందో లేదో browser కి చెప్పడానికి
-        "X-Voice": voice ? "yes" : "no",
+        // మాట వచ్చిందో, ఏ గొంతో browser కి చెప్పడానికి
+        "X-Voice": xVoice,
+        "X-Voice-Lines": `${voiced}/${flat.length}`,
       },
     });
   } catch (e) {

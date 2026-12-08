@@ -103,7 +103,7 @@ export default function PwaInstallPrompt() {
       const res = await fetch('/api/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: WELCOME_TEXT, source: 'edge', voice: 'male' }),
+        body: JSON.stringify({ text: WELCOME_TEXT, source: 'edge', voice: 'female' }),
       });
       if (!res.ok) return;
       const url = URL.createObjectURL(await res.blob());

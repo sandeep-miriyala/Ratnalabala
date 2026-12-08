@@ -193,8 +193,8 @@ const SITE_URL = "https://ratnalabala.vercel.app";
 type VoiceOption = "mohan" | "shruti" | "google" | "svara-male" | "svara-female";
 
 const VOICE_LABELS: Record<VoiceOption, string> = {
-  mohan: "🎙️ మగ స్వరం (Mohan)",
-  shruti: "👩 స్త్రీ స్వరం (Shruti)",
+  shruti: "స్త్రీ స్వరం (Microsoft శ్రుతి)",
+  mohan: "మగ స్వరం (Microsoft మోహన్)",
   google: "🔊 Google TTS",
   "svara-male": "🤖 Svara మగ",
   "svara-female": "🤖 Svara స్త్రీ",
@@ -202,8 +202,8 @@ const VOICE_LABELS: Record<VoiceOption, string> = {
 
 // Short names for the one-line settings summary.
 const VOICE_SHORT: Record<VoiceOption, string> = {
-  mohan: "మగ స్వరం",
   shruti: "స్త్రీ స్వరం",
+  mohan: "మగ స్వరం",
   google: "Google",
   "svara-male": "Svara మగ",
   "svara-female": "Svara స్త్రీ",
@@ -917,7 +917,7 @@ export default function PoemCard({
   const [isSpeaking,   setIsSpeaking]   = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [speakingTarget, setSpeakingTarget] = useState<SpeakTarget | null>(null);
-  const [voiceChoice,  setVoiceChoice]  = useState<VoiceOption>("mohan");
+  const [voiceChoice,  setVoiceChoice]  = useState<VoiceOption>("shruti");
   const [musicChoice,  setMusicChoice]  = useState<MusicOption>("guitar");
   const [musicVolume,  setMusicVolume]  = useState(BG_MUSIC_VOLUME_DEFAULT);
 

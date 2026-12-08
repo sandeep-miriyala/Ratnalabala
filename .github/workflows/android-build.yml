@@ -5,7 +5,7 @@
 # ఒక్కసారి: Settings → Secrets and variables → Actions → New repository secret (మీరే టైప్ చేయండి):
 #   KEYSTORE_BASE64   = android.keystore ఫైల్ base64 గా
 #   KEYSTORE_PASSWORD = keystore password
-#   KEY_PASSWORD      = key password (చాలాసార్లు keystore password తోనే సమానం)
+#   KEY_PASSWORD      = key password (ఐచ్ఛికం: లేకపోతే keystore password నే వాడతాం)
 # ఇదే keystore వాడాలి: పాత యాప్ ఉన్న phone లలో update గా వెళ్ళాలంటే, site లోని
 # public/.well-known/assetlinks.json లో ఉన్న fingerprint తో సరిపోవాలి.
 #
@@ -45,17 +45,70 @@ jobs:
           miss=""
           [ -n "$KEYSTORE_BASE64" ] || miss="$miss KEYSTORE_BASE64"
           [ -n "$KEYSTORE_PASSWORD" ] || miss="$miss KEYSTORE_PASSWORD"
-          [ -n "$KEY_PASSWORD" ] || miss="$miss KEY_PASSWORD"
           if [ -n "$miss" ]; then
             echo "::error::ఈ secrets లేవు:$miss — Settings → Secrets and variables → Actions లో జోడించండి."
             exit 1
           fi
 
+      # keystore సరైనదేనా? (base64, password, alias) — తప్పుంటే ఇక్కడే స్పష్టంగా చెబుతాం,
+      # Gradle లోపల 10 నిమిషాల తర్వాత అర్థం కాని error రాకుండా.
+      - name: Keystore check
+        id: ks
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/android.keystore"
+          # Windows certutil తో చేసిన base64 లో "-----BEGIN/END-----" వరుసలు, \r ఉంటాయి: తీసేస్తాం
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r' | grep -v -- '-----' | tr -d ' \n' | base64 -d > "$KS" 2>/dev/null || true
+          if [ ! -s "$KS" ]; then
+            echo "::error::KEYSTORE_BASE64 ను base64 నుంచి మార్చలేకపోయాం. android.keystore ను మళ్ళీ base64 చేసి secret గా పెట్టండి."
+            exit 1
+          fi
+          LIST=$(keytool -list -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" 2>&1) || {
+            echo "$LIST" | grep -v -i pass | tail -3
+            echo "::error::KEYSTORE_PASSWORD తప్పు, లేదా ఇది keystore ఫైల్ కాదు. secret ను సరిచేయండి."
+            exit 1
+          }
+          ALIASES=$(keytool -list -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" -v 2>/dev/null | sed -n 's/^Alias name: //p')
+          WANT=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).signingKey?.alias||"android")' "$GITHUB_WORKSPACE/twa-manifest.json")
+          if printf '%s\n' "$ALIASES" | grep -qx "$WANT"; then ALIAS="$WANT"; else ALIAS=$(printf '%s\n' "$ALIASES" | head -1); fi
+          if [ -z "$ALIAS" ]; then
+            echo "::error::keystore లో ఏ key (alias) కూడా లేదు."
+            exit 1
+          fi
+          [ "$ALIAS" = "$WANT" ] || echo "::notice::twa-manifest లో alias '$WANT', keystore లో '$ALIAS' ఉంది: '$ALIAS' నే వాడుతున్నాం."
+          KP="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          TYPE=$(printf '%s\n' "$LIST" | sed -n 's/^Keystore type: //p' | head -1)
+          if [ "$TYPE" = "PKCS12" ]; then
+            # PKCS12 లో key password = keystore password. వేరే KEY_PASSWORD పెడితే సంతకం విఫలమవుతుంది.
+            [ "$KP" = "$KEYSTORE_PASSWORD" ] || echo "::notice::ఈ keystore PKCS12: key కి keystore password నే వాడుతున్నాం (KEY_PASSWORD వదిలేశాం)."
+            KP="$KEYSTORE_PASSWORD"
+          elif ! keytool -certreq -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" -alias "$ALIAS" -keypass "$KP" > /dev/null 2>&1; then
+            # JKS: key password సరైనదేనా? (చిన్న పరీక్ష సంతకం)
+            if keytool -certreq -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" -alias "$ALIAS" -keypass "$KEYSTORE_PASSWORD" > /dev/null 2>&1; then
+              echo "::notice::KEY_PASSWORD పని చేయలేదు; keystore password తో key తెరుచుకుంది, అదే వాడుతున్నాం."
+              KP="$KEYSTORE_PASSWORD"
+            else
+              echo "::error::KEY_PASSWORD తప్పు (alias '$ALIAS' తెరుచుకోలేదు). secret ను సరిచేయండి."
+              exit 1
+            fi
+          fi
+          echo "::add-mask::$KP"
+          echo "alias=$ALIAS" >> "$GITHUB_OUTPUT"
+          echo "BUBBLEWRAP_KEY_PASSWORD=$KP" >> "$GITHUB_ENV"
+          echo "KEYSTORE_FILE=$KS" >> "$GITHUB_ENV"
+          echo "keystore సరైనదే · రకం: ${TYPE:-?} · alias: $ALIAS"
+
       # Bubblewrap కి కావలసినవి: build-tools 36.1.0, Android 36; JDK, SDK దారి config లో
       - name: Android SDK
         run: |
           SDK="$ANDROID_HOME"
-          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.1.0" "platforms;android-36" > /dev/null
+          # licenses ముందే ఒప్పుకుంటాం: లేకపోతే sdkmanager ప్రశ్న అడిగి ఆగిపోతుంది
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.1.0" "platforms;android-36" | tail -3
+          test -x "$SDK/build-tools/36.1.0/apksigner" || { echo "::error::build-tools 36.1.0 install కాలేదు."; exit 1; }
           # Bubblewrap SDK ను "bin" లేదా "tools" ఫోల్డర్ చూసి గుర్తిస్తుంది
           [ -d "$SDK/bin" ] || [ -d "$SDK/tools" ] || mkdir -p "$SDK/bin" || sudo mkdir -p "$SDK/bin"
           mkdir -p ~/.bubblewrap
@@ -64,9 +117,8 @@ jobs:
 
       - name: Build APK
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ steps.ks.outputs.alias }}
           RUN: ${{ github.run_number }}
         run: |
           mkdir -p "$RUNNER_TEMP/twa"
@@ -78,14 +130,15 @@ jobs:
             const code = Math.max(Number(m.appVersionCode) || 1, 1) + Number(process.env.RUN);
             m.appVersionCode = code;
             m.appVersionName = m.appVersion = `2.${process.env.RUN}`;
-            m.signingKey = { path: "./android.keystore", alias: m.signingKey?.alias || "android" };
+            m.signingKey = { path: "./android.keystore", alias: process.env.KEY_ALIAS || m.signingKey?.alias || "android" };
             fs.writeFileSync("twa-manifest.json", JSON.stringify(m, null, 2));
             console.log("version", m.appVersionName, "code", code);
           ' "$GITHUB_WORKSPACE/twa-manifest.json"
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > android.keystore
-          npx --yes @bubblewrap/cli@1.28.1 update --skipVersionUpgrade --manifest=./twa-manifest.json
-          npx --yes @bubblewrap/cli@1.28.1 build --skipPwaValidation --manifest=./twa-manifest.json
-          rm -f android.keystore
+          cp "$KEYSTORE_FILE" android.keystore
+          # < /dev/null: Bubblewrap ఏదైనా ప్రశ్న అడిగితే ఆగిపోకుండా వెంటనే విఫలమై, కారణం log లో కనిపిస్తుంది
+          npx --yes @bubblewrap/cli@1.28.1 update --skipVersionUpgrade --manifest=./twa-manifest.json < /dev/null
+          npx --yes @bubblewrap/cli@1.28.1 build --skipPwaValidation --manifest=./twa-manifest.json < /dev/null
+          rm -f android.keystore "$KEYSTORE_FILE"
           ls -la *.apk *.aab
           # సంతకం సరైన keystore దేనా? (assetlinks.json లోని fingerprint తో పోలిక)
           WANT=$(node -e 'console.log(require(process.argv[1])[0].target.sha256_cert_fingerprints[0])' "$GITHUB_WORKSPACE/public/.well-known/assetlinks.json")

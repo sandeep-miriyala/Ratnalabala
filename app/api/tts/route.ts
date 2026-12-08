@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { EdgeTTS } from "@andresaya/edge-tts";
-import * as googleTTS from "google-tts-api";
+import { teluguSpeech, toGender } from "@/lib/ttsServer";
 
 /* No `export const runtime = "nodejs"`: with cacheComponents it fails the build
    ("Route segment config runtime is not compatible"). Node.js is already the
@@ -8,22 +7,8 @@ import * as googleTTS from "google-tts-api";
 
 const MAX_TEXT_LENGTH = 5000; // sanity cap against abuse via giant payloads
 
-async function generateEdge(text: string, voiceChoice: string): Promise<Buffer> {
-  const voice = voiceChoice === "female" ? "te-IN-ShrutiNeural" : "te-IN-MohanNeural";
-  const tts = new EdgeTTS();
-  await tts.synthesize(text, voice);
-  return tts.toBuffer(); // NOT getAudioData() — that method doesn't exist on this class
-}
-
-async function generateGoogle(text: string): Promise<Buffer> {
-  const chunks = await googleTTS.getAllAudioBase64(text, {
-    lang: "te",
-    slow: false,
-  });
-
-  const buffers = chunks.map((chunk) => Buffer.from(chunk.base64, "base64"));
-  return Buffer.concat(buffers);
-}
+// గొంతు: ఏదీ చెప్పకపోతే Microsoft శ్రుతి (స్త్రీ). Edge రాకపోతే Google: మాట ఎప్పుడూ వస్తుంది.
+// ఏ గొంతు వచ్చిందో X-TTS-Source header లో (edge / google / svara).
 
 // ── Svara: handled entirely in Python (api/main), which calls
 // kenpath/svara-tts-v1's free Hugging Face Space via gradio_client.
@@ -55,7 +40,7 @@ export async function POST(req: NextRequest) {
 
   const text = (payload.text ?? "").trim();
   const source = payload.source ?? "edge";
-  const voiceChoice = payload.voice ?? "male";
+  const voiceChoice = toGender(payload.voice);
 
   if (!text) {
     return NextResponse.json({ error: "Missing 'text' field." }, { status: 400 });
@@ -70,13 +55,14 @@ export async function POST(req: NextRequest) {
 
   try {
     let audioBuffer: Buffer;
+    let used: string = source;
 
-    if (source === "google") {
-      audioBuffer = await generateGoogle(text);
-    } else if (source === "svara") {
+    if (source === "svara") {
       audioBuffer = await generateSvara(text, voiceChoice, req.nextUrl.origin);
     } else {
-      audioBuffer = await generateEdge(text, voiceChoice);
+      const r = await teluguSpeech(text, voiceChoice, source === "google" ? "google" : "edge");
+      audioBuffer = r.audio;
+      used = r.source;
     }
 
     return new NextResponse(new Uint8Array(audioBuffer), {
@@ -84,6 +70,7 @@ export async function POST(req: NextRequest) {
       headers: {
         "Content-Type": "audio/mpeg",
         "Cache-Control": "no-store",
+        "X-TTS-Source": used,
       },
     });
   } catch (err) {

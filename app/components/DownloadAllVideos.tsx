@@ -33,8 +33,8 @@ interface Poem {
 type VoiceOption = "mohan" | "shruti" | "google";
 
 const VOICE_LABELS: Record<VoiceOption, string> = {
-  mohan: "🎙️ మగ స్వరం (Mohan)",
-  shruti: "👩 స్త్రీ స్వరం (Shruti)",
+  shruti: "స్త్రీ స్వరం (Microsoft శ్రుతి)",
+  mohan: "మగ స్వరం (Microsoft మోహన్)",
   google: "🔊 Google TTS",
 };
 
@@ -157,6 +157,7 @@ async function recordPosterVideo(
     recorder.onstop = () => resolve(new Blob(chunks, { type: "video/webm" }));
   });
 
+  if (audioCtx.state !== "running") await audioCtx.resume().catch(() => {});
   recorder.start();
   voiceSource.start(0);
   bgSource?.start(0);
@@ -185,7 +186,7 @@ export default function DownloadAllVideos({ poems, authors, poetryName }: Props)
   const hiddenContainerRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef(false);
 
-  const [voiceChoice, setVoiceChoice] = useState<VoiceOption>("mohan");
+  const [voiceChoice, setVoiceChoice] = useState<VoiceOption>("shruti");
   const [includeBgMusic, setIncludeBgMusic] = useState(true);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -212,6 +213,8 @@ export default function DownloadAllVideos({ poems, authors, poetryName }: Props)
     setProgress({ done: 0, total: poems.length });
 
     const audioCtx = new AudioContext();
+    // కొన్ని browsers AudioContext ను "suspended" గా మొదలుపెడతాయి: అప్పుడు రికార్డైన వీడియోలో మాట ఉండదు
+    await audioCtx.resume().catch(() => {});
     let bgBuffer: AudioBuffer | null = null;
 
     if (includeBgMusic) {

@@ -73,8 +73,8 @@ const SITE_URL = "https://ratnalabala.vercel.app/";
 type VoiceOption = "mohan" | "shruti" | "google";
 
 const VOICE_LABELS: Record<VoiceOption, string> = {
-  mohan: "🎙️ మగ స్వరం (Mohan)",
-  shruti: "👩 స్త్రీ స్వరం (Shruti)",
+  shruti: "స్త్రీ స్వరం (Microsoft శ్రుతి)",
+  mohan: "మగ స్వరం (Microsoft మోహన్)",
   google: "🔊 Google TTS",
 };
 
@@ -188,7 +188,7 @@ export default function GeetaCard({
 
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [voiceChoice, setVoiceChoice] = useState<VoiceOption>("mohan");
+  const [voiceChoice, setVoiceChoice] = useState<VoiceOption>("shruti");
   const [musicChoice, setMusicChoice] = useState<MusicOption>("guitar");
   const [musicVolume, setMusicVolume] = useState(BG_MUSIC_VOLUME_DEFAULT);
 

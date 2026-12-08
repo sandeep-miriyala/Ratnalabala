@@ -51,6 +51,23 @@ test.describe("రోజూ పాఠం వీడియో (/api/poem-video)", 
     expect(body.subarray(4, 8).toString()).toBe("ftyp");
   });
 
+  test("ప్రతి పేజీకి దాని భాగాల మాట (3 పేజీలు, 6 వాక్యాలు)", async ({ request }) => {
+    const jpeg = Buffer.from(
+      "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==",
+      "base64",
+    );
+    const page = (n: number) => ({ name: `p${n}.jpg`, mimeType: "image/jpeg", buffer: jpeg });
+    // Playwright multipart లో ఒకే పేరుతో చాలా fields కోసం FormData
+    const form = new FormData();
+    [1, 2, 3].forEach((n) => form.append("page", new Blob([page(n).buffer], { type: "image/jpeg" }), `p${n}.jpg`));
+    ["ఒకటి. అక్షరం అ.\nరెండు. అంకె ఒకటి.", "అయిదు. సామెత.", "తొమ్మిది. సంధి.\nపది. సమాసం.\nపన్నెండు. తిథి."].forEach((t) => form.append("text", t));
+    const res = await request.post("/api/poem-video", { multipart: form, timeout: 90_000 });
+    expect(res.status()).toBe(200);
+    expect(res.headers()["x-voice"]).toMatch(/^(edge|google|mixed|no)$/);
+    expect(res.headers()["x-voice-lines"]).toMatch(/^\d+\/6$/);
+    expect((await res.body()).subarray(4, 8).toString()).toBe("ftyp");
+  });
+
   test("తప్పు ఫైల్ తిరస్కరిస్తుంది", async ({ request }) => {
     const res = await request.post("/api/poem-video", {
       multipart: { page: { name: "x.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not a jpeg") }, text: "అ" },

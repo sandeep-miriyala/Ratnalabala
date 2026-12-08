@@ -93,7 +93,7 @@ const roundBtn = (bg: string, hover: string) => ({
   "&.Mui-disabled": { bgcolor: "action.disabledBackground", color: "action.disabled" },
 });
 
-const AksharaPosterCard: React.FC<Props> = ({ akshara, enableRead = true, voiceGender = "male" }) => {
+const AksharaPosterCard: React.FC<Props> = ({ akshara, enableRead = true, voiceGender = "female" }) => {
   const owner = useId(); // this card's name in the "one voice at a time" channel
 
   const [isTracing, setIsTracing] = useState(false);

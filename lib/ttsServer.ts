@@ -1,0 +1,71 @@
+/* ═══════════════════════════════════════════════════════════════
+   Server లో తెలుగు మాట (app/api/tts, app/api/poem-video రెండూ ఇదే వాడతాయి)
+
+   1. Microsoft Edge గొంతు: స్త్రీ = శ్రుతి (te-IN-ShrutiNeural), పురుషుడు = మోహన్ (te-IN-MohanNeural)
+      ఒకసారి రాకపోతే మళ్ళీ ప్రయత్నిస్తాం (Microsoft సేవ అప్పుడప్పుడు ఒక్క క్షణం ఆగుతుంది).
+   2. అదీ రాకపోతే: Google తెలుగు గొంతు, మాట అసలు రాకుండా ఉండకూడదు.
+   ఎవరి సమాచారమూ పంపదు: సైట్ వాక్యాలు మాత్రమే.
+   ═══════════════════════════════════════════════════════════════ */
+
+import { EdgeTTS } from "@andresaya/edge-tts";
+import * as googleTTS from "google-tts-api";
+
+export type Gender = "female" | "male";
+export type TtsSource = "edge" | "google";
+
+/** Microsoft Edge తెలుగు గొంతులు */
+export const EDGE_VOICE: Record<Gender, string> = {
+  female: "te-IN-ShrutiNeural",
+  male: "te-IN-MohanNeural",
+};
+
+/** ఏ గొంతూ చెప్పకపోతే: Microsoft శ్రుతి (స్త్రీ) */
+export const DEFAULT_GENDER: Gender = "female";
+
+export const toGender = (v: unknown): Gender => (v === "male" ? "male" : "female");
+
+const MIN_AUDIO_BYTES = 200;
+
+export async function edgeTts(text: string, gender: Gender = DEFAULT_GENDER, tries = 2): Promise<Buffer> {
+  let last: unknown;
+  for (let i = 0; i < tries; i++) {
+    try {
+      const tts = new EdgeTTS();
+      await tts.synthesize(text, EDGE_VOICE[gender], { timeout: 20_000 });
+      const buf = await tts.toBuffer();
+      if (buf.length > MIN_AUDIO_BYTES) return buf;
+      last = new Error("Edge TTS returned no audio");
+    } catch (e) {
+      last = e;
+    }
+    if (i + 1 < tries) await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+  }
+  throw last instanceof Error ? last : new Error(String(last));
+}
+
+export async function googleTts(text: string): Promise<Buffer> {
+  const chunks = await googleTTS.getAllAudioBase64(text, { lang: "te", slow: false, timeout: 15_000 });
+  const buf = Buffer.concat(chunks.map((c) => Buffer.from(c.base64, "base64")));
+  if (buf.length <= MIN_AUDIO_BYTES) throw new Error("Google TTS returned no audio");
+  return buf;
+}
+
+/** ముందు Microsoft Edge (శ్రుతి/మోహన్), రాకపోతే Google. ఏది వచ్చిందో కూడా చెబుతుంది. */
+export async function teluguSpeech(
+  text: string,
+  gender: Gender = DEFAULT_GENDER,
+  prefer: TtsSource = "edge",
+): Promise<{ audio: Buffer; source: TtsSource }> {
+  const order: TtsSource[] = prefer === "google" ? ["google", "edge"] : ["edge", "google"];
+  let last: unknown;
+  for (const source of order) {
+    try {
+      const audio = source === "edge" ? await edgeTts(text, gender) : await googleTts(text);
+      return { audio, source };
+    } catch (e) {
+      last = e;
+      console.warn(`[tts] ${source} failed:`, e instanceof Error ? e.message : e);
+    }
+  }
+  throw last instanceof Error ? last : new Error("TTS failed");
+}
