@@ -132,6 +132,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$(git status --porcelain public/videos)" ]; then echo "కొత్త మార్పులు లేవు"; exit 0; fi
+          # ఇంతకు ముందు తీసిన వీడియోల branch ఇంకా merge కాలేదా? మళ్ళీ మళ్ళీ కొత్త branch తెరవం
+          OLD=$(git ls-remote --heads origin 'demo-videos-*' | wc -l)
+          if [ "$OLD" -gt 0 ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            echo "::notice::ఇంతకు ముందు తీసిన demo-videos branch ($OLD) ఇంకా merge కాలేదు. దాన్ని merge చేయండి లేదా తొలగించండి; అప్పటిదాకా కొత్త branch తెరవం."
+            exit 0
+          fi
           BR="demo-videos-${{ github.run_id }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
