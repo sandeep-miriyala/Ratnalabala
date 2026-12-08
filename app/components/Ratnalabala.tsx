@@ -312,10 +312,6 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
       {!hideHero && (
       <header className="rb-hero rb-hero--simple">
         <div className="rb-container rb-hero__center">
-          <span className="rb-hero__badge">🪔 ఉచిత తెలుగు సాహిత్య వేదిక</span>
-          <h1 className="rb-hero__title">
-            రత్నాలబాల<span className="rb-hero__title-sub">జ్ఞానమాల</span>
-          </h1>
           <p className="rb-hero__lead">
             <strong>తెలుగు నేర్చుకోవడానికి ఉచిత వెబ్‌సైట్</strong> — పిల్లలకూ, పెద్దలకూ. ఏది కావాలో బొమ్మ నొక్కండి.
           </p>

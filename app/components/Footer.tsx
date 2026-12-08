@@ -58,18 +58,22 @@ export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }
   /* Visits: count this visit, then read the total (a number only, nothing about the reader) */
   useEffect(() => {
     let alive = true;
-    (async () => {
+    // ఒక్క పిలుపు (లెక్కించి + మొత్తం), పేజీ తెరుచుకున్నాక తీరికగా — మొదటి లోడ్‌తో పోటీ పడకుండా
+    const run = async () => {
       try {
-        await fetch("/api/pageview", { method: "POST" });
-        const res = await fetch("/api/pageview");
+        const res = await fetch("/api/pageview", { method: "POST" });
         const data = await res.json();
         if (alive && typeof data.views === "number") setViews(data.views);
       } catch {
         /* the line just shows without the count */
       }
-    })();
+    };
+    const hasIdle = "requestIdleCallback" in window;
+    const id = hasIdle ? window.requestIdleCallback(() => void run(), { timeout: 4000 }) : window.setTimeout(() => void run(), 1500);
     return () => {
       alive = false;
+      if (hasIdle) window.cancelIdleCallback(id);
+      else window.clearTimeout(id);
     };
   }, []);
 

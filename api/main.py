@@ -2368,6 +2368,14 @@ def _admin_password_digest(password: str, salt: bytes, iterations: int) -> bytes
     return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
 
 
+def _admin_env_password_matches(username: str, password: str) -> bool:
+    configured_username = os.environ.get("ADMIN_USERNAME", "sandeep").strip().lower()
+    env_password = os.environ.get("ADMIN_INITIAL_PASSWORD", "")
+    if username != configured_username or len(env_password) < 14:
+        return False
+    return hmac.compare_digest(password.encode("utf-8"), env_password.encode("utf-8"))
+
+
 def _bootstrap_admin_if_empty(cursor, username: str) -> bool:
     configured_username = os.environ.get("ADMIN_USERNAME", "sandeep").strip().lower()
     initial_password = os.environ.get("ADMIN_INITIAL_PASSWORD", "")
@@ -2456,9 +2464,30 @@ def admin_login(raw: bytes) -> tuple[int, dict[str, Any], str | None]:
                     failed_attempts = 0
 
                 candidate = _admin_password_digest(
-                    password, user["password_salt"], user["hash_iterations"]
+                    password, bytes(user["password_salt"]), user["hash_iterations"]
                 )
-                if not hmac.compare_digest(candidate, user["password_hash"]):
+                matched = hmac.compare_digest(candidate, bytes(user["password_hash"]))
+                if not matched and _admin_env_password_matches(username, password):
+                    # Vercel లో ADMIN_INITIAL_PASSWORD మార్చితే అదే కొత్త password:
+                    # ఇంతకు ముందు మొదటి login లో DB లో పాత hash పడిపోయి, కొత్త secret ఎప్పటికీ పని చేసేది కాదు.
+                    new_salt = secrets.token_bytes(16)
+                    cursor.execute(
+                        """
+                        UPDATE admin_users
+                        SET password_salt = %s, password_hash = %s, hash_iterations = %s,
+                            updated_at = NOW()
+                        WHERE username = %s
+                        """,
+                        (
+                            new_salt,
+                            _admin_password_digest(password, new_salt, ADMIN_PASSWORD_ITERATIONS),
+                            ADMIN_PASSWORD_ITERATIONS,
+                            username,
+                        ),
+                    )
+                    _admin_log("password re-synced from ADMIN_INITIAL_PASSWORD")
+                    matched = True
+                if not matched:
                     next_attempts = failed_attempts + 1
                     cursor.execute(
                         """
@@ -2868,9 +2897,17 @@ class handler(BaseHTTPRequestHandler):
         return session_cookie.value if session_cookie else ""
 
     def _same_origin_request(self) -> bool:
+        # Vercel లో Host ఒక్కోసారి లోపలి పేరు; అసలు domain x-forwarded-host లో వస్తుంది
         origin = self.headers.get("Origin", "")
-        host = self.headers.get("Host", "")
-        return bool(origin and host and urlparse(origin).netloc.casefold() == host.casefold())
+        if not origin:
+            return False
+        netloc = urlparse(origin).netloc.casefold()
+        hosts = {
+            h.strip().casefold()
+            for h in (self.headers.get("Host", ""), *self.headers.get("x-forwarded-host", "").split(","))
+            if h.strip()
+        }
+        return netloc in hosts
 
     def _admin_cookie_headers(self, token: str, max_age: int) -> dict[str, str]:
         secure = "; Secure" if self.headers.get("x-forwarded-proto", "").lower() == "https" else ""

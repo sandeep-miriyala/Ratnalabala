@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import JSZip from "jszip";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -346,6 +345,8 @@ export default function WordSlideshow() {
     setDownloadError("");
 
     try {
+      // JSZip డౌన్‌లోడ్ నొక్కినప్పుడే (ముంగిలి మొదటి లోడ్ చిన్నగా)
+      const { default: JSZip } = await import("jszip");
       const zip = new JSZip();
       const folder = zip.folder("Ratnalabala-Cartoon-Images");
       if (!folder) throw new Error("Could not create ZIP folder");
@@ -393,8 +394,18 @@ export default function WordSlideshow() {
           onClick={() => setIsOpen(true)}
           disabled={loading || files.length === 0}
         >
-          <ImageIcon size={20} aria-hidden="true" />
-          <span>{loading ? "బొమ్మలు సిద్ధమవుతున్నాయి..." : "బొమ్మలతో తెలుగు నేర్చుకోండి"}</span>
+          <span className="rb-cartoon-launch__pics" aria-hidden="true">
+            <span>🐘</span><span>🌳</span><span>🏠</span>
+          </span>
+          <span className="rb-cartoon-launch__text">
+            <span className="rb-cartoon-launch__title">
+              <ImageIcon size={20} aria-hidden="true" /> బొమ్మలతో తెలుగు నేర్చుకోండి
+            </span>
+            <span className="rb-cartoon-launch__line">
+              {loading ? "బొమ్మలు సిద్ధమవుతున్నాయి..." : `బొమ్మ చూడండి → పదం ఊహించండి · ${files.length} బొమ్మలు`}
+            </span>
+          </span>
+          <span className="rb-cartoon-launch__go" aria-hidden="true">▶ ఆట మొదలు</span>
         </button>
 
         <button

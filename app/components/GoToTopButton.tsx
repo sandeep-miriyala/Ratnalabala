@@ -1,7 +1,8 @@
 "use client";
 
 /* ═══════════════════════════════════════════════════════════════
-   "పైకి" బటన్ — ప్రతి పేజీలో (RootClientLayout కుడి వైపు గుంపులో, పైన)
+   "పైకి" / "కిందికి" బటన్లు — ప్రతి పేజీలో (RootClientLayout కుడి వైపు గుంపులో, పైన)
+   • కిందికి: పొడవైన పేజీల్లో (3 తెరల కంటే ఎక్కువ), చివరికి ఇంకా దూరం ఉన్నప్పుడు మాత్రమే
 
    • మిగతా తేలే బటన్లలాగే 56px, మాటతో — బాణం గుర్తు మాత్రమే అయితే పెద్దవాళ్ళకు అర్థం కాకపోవచ్చు
    • ఒకటిన్నర తెర కిందికి వెళ్ళాకే కనిపిస్తుంది; కనిపించనప్పుడు DOM లో లేదు (Tab తో దొరకదు)
@@ -12,18 +13,23 @@
 import { useEffect, useState } from "react";
 import { Box, Fab, Zoom } from "@yuktishaalaa/yuktai/ui";
 import { KeyboardArrowUpRounded as KeyboardArrowUpRoundedIcon } from "@/lib/yuktai-icons";
+import { KeyboardArrowDownRounded as KeyboardArrowDownRoundedIcon } from "@/lib/yuktai-icons";
 import { fabSx } from "@/lib/floating";
 
 const MAIN_CONTENT_ID = "main-content"; // Navbar skip link తో అదే
 
 export default function GoToTopButton() {
   const [show, setShow] = useState(false);
+  const [showDown, setShowDown] = useState(false);
 
   useEffect(() => {
     let frame = 0;
     const update = () => {
       frame = 0;
-      setShow(window.scrollY > window.innerHeight * 1.5);
+      const vh = window.innerHeight;
+      const docH = document.documentElement.scrollHeight;
+      setShow(window.scrollY > vh * 1.5);
+      setShowDown(docH > vh * 3 && docH - (window.scrollY + vh) > vh * 1.5);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update); // ప్రతి frame కి ఒక్కసారే
@@ -49,7 +55,28 @@ export default function GoToTopButton() {
     }
   };
 
+  const goToBottom = () => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduce ? "auto" : "smooth" });
+  };
+
+  const sx = {
+    ...fabSx,
+    bgcolor: "var(--surface-elevated)",
+    color: "var(--foreground)",
+    border: "2px solid var(--border-strong)",
+    "&:hover": { bgcolor: "var(--surface)" },
+    "&:focus-visible": { outline: "3px solid var(--focus-ring)", outlineOffset: 3 },
+  };
+
   return (
+    <>
+    <Zoom in={showDown} unmountOnExit>
+      <Fab variant="extended" onClick={goToBottom} aria-label="పేజీ చివరికి వెళ్ళండి" sx={sx}>
+        <KeyboardArrowDownRoundedIcon />
+        <Box component="span">కిందికి</Box>
+      </Fab>
+    </Zoom>
     <Zoom in={show} unmountOnExit>
       <Fab
         variant="extended"
@@ -68,5 +95,6 @@ export default function GoToTopButton() {
         <Box component="span">పైకి</Box>
       </Fab>
     </Zoom>
+    </>
   );
 }

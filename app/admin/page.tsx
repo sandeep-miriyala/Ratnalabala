@@ -322,6 +322,18 @@ export default function AdminDashboardPage() {
     ];
   }, [data]);
 
+  /* ఒక్క చూపులో: విఫలమైన workflows, తెరిచిన PRs / issues */
+  const attention = useMemo(() => {
+    const list: string[] = [];
+    const failed = github.workflow_runs.filter((r) => r.conclusion === "failure");
+    if (failed.length) list.push(`${failed.length} workflow runs failed (${[...new Set(failed.map((r) => r.name))].slice(0, 3).join(", ")})`);
+    const prs = github.pull_requests.filter((p) => p.state === "open").length;
+    if (prs) list.push(`${prs} open pull requests`);
+    const issues = github.issues.filter((i) => i.state === "open").length;
+    if (issues) list.push(`${issues} open issues`);
+    return list;
+  }, [github]);
+
   if (loading && !data) {
     return (
       <Box className="rb-admin-loading" role="status">
@@ -368,6 +380,11 @@ export default function AdminDashboardPage() {
       </Stack>
 
       {error && <Alert severity="error" role="alert" className="rb-admin-alert">{error}</Alert>}
+      {attention.length > 0 && (
+        <Alert severity="warning" className="rb-admin-alert">
+          <strong>చూడాల్సినవి:</strong> {attention.join(" · ")}
+        </Alert>
+      )}
 
       <Grid container spacing={2} className="rb-admin-stats">
         {cards.map((card) => (

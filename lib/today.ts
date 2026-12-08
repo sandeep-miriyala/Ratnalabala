@@ -11,6 +11,8 @@
 // పోస్టర్: 3 నిలువు పేజీలు, ఒక్కొక్కటి 1620×2880 PNG (WhatsApp Status 9:16), బ్రౌజర్‌లోనే (canvas). ఏదీ server కి వెళ్ళదు.
 // ─────────────────────────────────────────────────────────────────────────────
 import { POSTER_FONTS, type PosterFont } from "./posterFonts";
+import { toTeluguDigits } from "./teluguDigits";
+export { toTeluguDigits };
 import { wordPicture, vachakamPicture, WORD_EMOJI } from "./letterWords";
 
 
@@ -94,7 +96,11 @@ export type TodayPoster = {
   learning: import("./todayLearning").Learning;
   poem?: { title: string; text: string };
   site: string;
+  /** పోస్టర్‌లో అంకెలు తెలుగులో (౧౨౩); కింద పట్టీలో ౦=0 … ౯=9 నేర్చుకునే వరుస */
+  teluguDigits?: boolean;
 };
+
+
 
 // వెడల్పు 1080; ఎత్తు కంటెంట్‌ను బట్టి (కనీసం 1920 = WhatsApp Status) — ఏ భాగమూ వదలకుండా
 const W = 1080;
@@ -198,17 +204,21 @@ export async function drawTodayPosters(p: TodayPoster): Promise<Blob[]> {
     const maxW = W - PAD * 2;
     const F = (w: 400 | 700, px: number) => `${w} ${z(px)}px ${BODY}`;
     const D = (w: 400 | 700, px: number) => `${w} ${z(px)}px ${FONT}`;
-    const text = (s: string, x: number, y: number, font: string, color: string = C.ink) => {
+    const tn = (s: string) => (p.teluguDigits ? toTeluguDigits(s) : s);
+    const text = (s: string, x: number, y: number, font: string, color: string = C.ink, raw = false) => {
+      if (!raw) s = tn(s);
       ctx.font = font;
       ctx.fillStyle = color;
       ctx.fillText(s, x, y);
     };
-    const widthOf = (s: string, font: string) => {
+    const widthOf = (s: string, font: string, raw = false) => {
       ctx.font = font;
-      return ctx.measureText(s).width;
+      return ctx.measureText(raw ? s : tn(s)).width;
     };
-    const center = (s: string, cx: number, y: number, font: string, color: string = C.ink) => text(s, cx - widthOf(s, font) / 2, y, font, color);
+    const center = (s: string, cx: number, y: number, font: string, color: string = C.ink, raw = false) =>
+      text(s, cx - widthOf(s, font, raw) / 2, y, font, color, raw);
     const wrapN = (s: string, w: number, font: string, max: number) => {
+      s = tn(s);
       ctx.font = font;
       const ls = wrap(ctx, s, w);
       const shown = ls.slice(0, max);
@@ -305,13 +315,18 @@ export async function drawTodayPosters(p: TodayPoster): Promise<Blob[]> {
     return y + 28;
   }
 
-  const FOOT = 96;
+  // తెలుగు అంకెలు అయితే కింద పట్టీలో ఇంకో వరుస: ౦=0 ౧=1 … (ఇంగ్లీష్ అంకెలతో తెలుగు అంకెలు నేర్చుకోవడానికి)
+  const FOOT = p.teluguDigits ? 158 : 96;
   function footer(ctx: CanvasRenderingContext2D, total: number, page: number) {
     const k = makeKit(ctx, 1);
     ctx.fillStyle = C.band;
     ctx.fillRect(0, total - FOOT, W, FOOT);
+    if (p.teluguDigits) {
+      const key = Array.from({ length: 10 }, (_, d) => `${toTeluguDigits(String(d))}=${d}`).join("   ");
+      k.center(`తెలుగు అంకెలు:  ${key}`, W / 2, total - FOOT + 20, k.F(700, 30), "#ffe7a8", true);
+    }
     const s = page < PAGES ? `తర్వాతి పేజీ చూడండి →  ·  ${p.site}` : `చదవండి · వినండి · నేర్చుకోండి — ${p.site}`;
-    k.center(s, W / 2, total - FOOT + 28, k.F(700, 32), "#ffffff");
+    k.center(s, W / 2, total - 68, k.F(700, 32), "#ffffff", true);
   }
 
   // ── పేజీల విషయం ──
@@ -342,7 +357,7 @@ export async function drawTodayPosters(p: TodayPoster): Promise<Blob[]> {
     ty = heading(2, "అంకె", nx, y);
     {
       const n = L.number.n;
-      center(`${L.number.te} = ${n}`, nx + half / 2, ty + z(6), F(700, 96));
+      center(`${L.number.te} = ${n}`, nx + half / 2, ty + z(6), F(700, 96), C.ink, true);
       center(L.number.word, nx + half / 2, ty + z(140), F(700, 52), C.accent);
       if (n <= 20) {
         const r = z(13);

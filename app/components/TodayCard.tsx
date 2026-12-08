@@ -48,6 +48,8 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
   const [msg, setMsg] = useState<string | null>(null);
   /** ఈ పరికరంలో పాఠం ౧ రోజు (మొదటిసారి తెరిచిన రోజు, లేదా పాఠకుడు ఎంచుకున్నది) */
   const [start, setStart] = useState<number | null>(null);
+  /** పోస్టర్ అంకెలు: తెలుగు (౧౨౩, కింద ౦=0 వరుస) లేదా English — పాఠకుడి ఎంపిక, ఈ పరికరంలో గుర్తుంటుంది */
+  const [digits, setDigits] = useState<"te" | "en">("te");
 
   useEffect(() => {
     const d = new Date();
@@ -57,7 +59,20 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
     setToday(monthDays(d.getFullYear(), d.getMonth(), loc?.lat, loc?.lng)[d.getDate() - 1] ?? null);
     setDone(doneToday());
     setStart(lessonStartDay());
+    try {
+      if (localStorage.getItem("rb-poster-digits") === "en") setDigits("en");
+    } catch {
+      /* private mode */
+    }
   }, []);
+  const chooseDigits = (d: "te" | "en") => {
+    setDigits(d);
+    try {
+      localStorage.setItem("rb-poster-digits", d);
+    } catch {
+      /* private mode */
+    }
+  };
 
   const day = now ? dayNumber(now) : 0;
   const learning = useQuery({
@@ -238,6 +253,7 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
     learning: l,
     poem: poem ? { title: poem.title, text: poem.content } : undefined,
     site: SITE,
+    teluguDigits: digits === "te",
   });
   const shareText = `ఈ రోజు తెలుగు నేర్చుకుందాం · ${dateLine}\nఅక్షరం, గుణింతం, పదం, సంధి, సమాసం, సామెత, గీత, కథ, పద్యం, పంచాంగం — రత్నాలబాల\nhttps://${SITE}`;
   const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -369,6 +385,15 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
 
         {/* ── పంపండి ── */}
         <footer className="rb-lesson__foot">
+          <div className="rb-digits" role="radiogroup" aria-label="పోస్టర్‌లో అంకెలు">
+            <span className="rb-digits__label">పోస్టర్ అంకెలు:</span>
+            <button type="button" role="radio" aria-checked={digits === "te"} className="rb-digits__opt" onClick={() => chooseDigits("te")}>
+              తెలుగు ౧ ౨ ౩
+            </button>
+            <button type="button" role="radio" aria-checked={digits === "en"} className="rb-digits__opt" onClick={() => chooseDigits("en")}>
+              English 1 2 3
+            </button>
+          </div>
           <button type="button" className="rb-today-btn rb-today-btn--wa" onClick={() => run("share")} disabled={!!busy || !L}>
             <ShareIcon size={20} aria-hidden="true" /> {busy === "share" ? "తయారవుతోంది…" : "పోస్టర్ WhatsApp లో పంపండి"}
           </button>

@@ -25,8 +25,9 @@ export async function GET() {
   return NextResponse.json({ views });
 }
 
+/** ఒక్క పిలుపులో: ఈ సందర్శన లెక్కించి, మొత్తం సంఖ్య తిరిగి ఇస్తుంది (ముందు POST + GET రెండు పిలుపులు) */
 export async function POST() {
   const r = await redis();
-  await r.incr("ratnalabala:views");
-  return NextResponse.json({ ok: true });
+  const views = await r.incr("ratnalabala:views");
+  return NextResponse.json({ ok: true, views });
 }

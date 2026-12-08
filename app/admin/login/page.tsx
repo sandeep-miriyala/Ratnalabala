@@ -7,7 +7,9 @@ import { LockTwoTone as LockIcon } from "@/lib/yuktai-icons";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [username, setUsername] = useState("sandeep");
+  const [username, setUsername] = useState("");
+  const [show, setShow] = useState(false);
+  const [caps, setCaps] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -25,7 +27,15 @@ export default function AdminLoginPage() {
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) {
-        setError(result.error || "Unable to sign in.");
+        const hint =
+          response.status === 429
+            ? " 15 నిమిషాలు ఆగి మళ్ళీ ప్రయత్నించండి."
+            : response.status === 401
+              ? " Password మర్చిపోతే: Vercel → Settings → Environment Variables లో ADMIN_INITIAL_PASSWORD (14+ అక్షరాలు) మార్చి redeploy చేసి, ఆ కొత్త password తో లోపలికి రండి."
+              : response.status === 403
+                ? " సైట్ address నుంచే తెరవండి (వేరే tab/preview link కాదు)."
+                : "";
+        setError((result.error || "Unable to sign in.") + hint);
         return;
       }
       router.replace("/admin");
@@ -66,14 +76,19 @@ export default function AdminLoginPage() {
               <TextField
                 label="Password"
                 name="password"
-                type="password"
+                type={show ? "text" : "password"}
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
+                onKeyUp={(event) => setCaps(event.getModifierState?.("CapsLock") ?? false)}
                 required
                 fullWidth
+                helperText={caps ? "⚠ Caps Lock ఆన్‌లో ఉంది" : " "}
               />
-              <Button type="submit" variant="contained" disabled={busy || !password} fullWidth>
+              <Button type="button" variant="text" onClick={() => setShow((v) => !v)} aria-pressed={show}>
+                {show ? "Password దాచు" : "Password చూపించు"}
+              </Button>
+              <Button type="submit" variant="contained" disabled={busy || !password || !username.trim()} fullWidth>
                 {busy ? <CircularProgress size={22} color="inherit" /> : "Sign in"}
               </Button>
             </Stack>
