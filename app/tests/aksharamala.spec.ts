@@ -7,15 +7,15 @@
 
 import { expect, test, type Page } from "@playwright/test";
 
-const SEARCH = "అక్షరం లేదా పదం వెతకండి...";
+const SEARCH = "అక్షరం లేదా పదం వెతకండి…";
 
 async function totalCount(page: Page): Promise<number> {
   const chip = page.getByText(/మొత్తం:\s*\d+/).first();
   await expect(chip).toBeVisible({ timeout: 15_000 });
-  // డేటా వచ్చేదాకా కొంచెం ఆగుతాం
-  await expect.poll(async () => Number((await chip.textContent())?.match(/\d+/)?.[0] ?? 0), { timeout: 8_000 }).toBeGreaterThanOrEqual(0);
-  await page.waitForTimeout(1500);
-  return Number((await chip.textContent())?.match(/\d+/)?.[0] ?? 0);
+  const read = async () => Number((await chip.textContent())?.match(/\d+/)?.[0] ?? 0);
+  // డేటా వచ్చేదాకా ఆగుతాం (API లేకపోతే 10 సెకన్ల తర్వాత 0)
+  await expect.poll(read, { timeout: 10_000 }).toBeGreaterThan(0).catch(() => {});
+  return read();
 }
 
 test.describe("అక్షరమాల", () => {
@@ -39,8 +39,9 @@ test.describe("అక్షరమాల", () => {
   });
 
   test("స్వరం ఎంపిక: స్త్రీ ⇄ మగ", async ({ page }) => {
-    const female = page.getByRole("button", { name: /స్త్రీ స్వరం/ });
-    const male = page.getByRole("button", { name: /మగ స్వరం/ });
+    // గుంపు బటన్లు మాత్రమే (కార్డులపై "అ వినండి (స్త్రీ స్వరం)" బటన్లు కాదు)
+    const female = page.getByRole("button", { name: /^\S*\s*స్త్రీ స్వరం$/ });
+    const male = page.getByRole("button", { name: /^\S*\s*మగ స్వరం$/ });
     // React లోడ్ (hydration) అయ్యేదాకా మొదటి నొక్కు పని చేయకపోవచ్చు — అందుకే toPass
     await expect(async () => {
       await female.click();

@@ -11,10 +11,11 @@
    Inline styles లేవు — globals.css §ASK (rb-ask-*)
    ═══════════════════════════════════════════════════════════════ */
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { MALA_GROUPS } from "@/lib/malas";
-import { KIND_LABEL, prepare, reply, titleFor, type Item, type Prepared } from "@/lib/ask/core";
+import { prepare, reply, titleFor, type Item, type Prepared } from "@/lib/ask/core";
+import { replyToSpec } from "@/lib/ask/cards";
+import AskCards from "./AskCards";
 import { loadChats, newId, saveChats, stamp, type Conversation, type Turn } from "@/lib/ask/store";
 
 const STARTERS = ["ఆకలి గురించి పద్యం", "స్నేహం గురించి కథ", "ఆవు సామెత", "సుమతీ శతకం", "గుణింతం ఎలా నేర్చుకోవాలి?"];
@@ -147,61 +148,20 @@ function useSpeak() {
 
 const when = (t: number) => new Date(t).toLocaleString("te-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-function Card({ item, main }: { item: Item; main: boolean }) {
-  return (
-    <div className={main ? "rb-ask-item is-main" : "rb-ask-item"}>
-      <p className="rb-ask-item__meta">
-        <span className="rb-ask-chip">{KIND_LABEL[item.k]}</span> {item.c}
-        {item.a ? ` · ${item.a}` : ""}
-      </p>
-      {item.k !== "m" && <h3 className="rb-ask-item__title">{item.t}</h3>}
-      {/* సామెతకు పేరు, పాఠం ఒకటే: "ఇంకా" లో కూడా సామెత కనిపించాలి */}
-      {(main || item.k === "m") && <p className={item.k === "p" ? "rb-ask-item__text is-verse" : "rb-ask-item__text"}>{item.x}</p>}
-      {main && item.n && <p className="rb-ask-item__moral"><strong>నీతి:</strong> {item.n}</p>}
-      <Link href={item.u} className="rb-ask-item__link">
-        {item.k === "g" ? `${item.t} తెరవండి` : `${item.c} పేజీకి వెళ్ళండి`}
-      </Link>
-    </div>
-  );
-}
-
+/** జవాబు json-render కార్డులుగా (lib/ask/cards.ts catalog) + 🔊 వినండి */
 function Answer({ turn, n, speech }: { turn: Turn; n: number; speech: ReturnType<typeof useSpeak> }) {
   const r = turn.reply;
-  if (r.kind === "none" || !r.best) {
-    return (
-      <div className="rb-ask-a is-none">
-        <p><strong>ఇది మన సైట్‌లో దొరకలేదు.</strong> నేను రత్నాలబాల లోని పద్యాలు, కథలు, సామెతలు, మాలల నుంచి మాత్రమే చెబుతాను, ఊహించి చెప్పను.</p>
-        {r.related.length > 0 && (
-          <>
-            <p>దగ్గరి మాలలు:</p>
-            <ul className="rb-ask-related">
-              {r.related.map((m) => <li key={m.u}><Link href={m.u}>{m.t}</Link></li>)}
-            </ul>
-          </>
-        )}
-        <p className="rb-ask-meta">వేరే మాటలతో అడగండి, లేదా పైన మెనూ నుంచి మాల ఎంచుకోండి.</p>
-      </div>
-    );
-  }
-  const best = r.best;
-  const spoken = [best.k === "m" ? "" : best.t, best.x, best.n ? `నీతి: ${best.n}` : ""].filter(Boolean).join(". ");
+  const spec = replyToSpec(r);
+  const best = r.kind !== "none" ? r.best : undefined;
+  const spoken = best ? [best.k === "m" ? "" : best.t, best.x, best.n ? `నీతి: ${best.n}` : ""].filter(Boolean).join(". ") : "";
   return (
-    <div className="rb-ask-a">
-      {r.otherKind && <p className="rb-ask-note">అడిగిన {KIND_LABEL[r.otherKind]} దొరకలేదు. ఈ మాటలు ఉన్నవి ఇవి:</p>}
-      {r.kind === "partial" && <p className="rb-ask-note">మీ మాటలన్నీ ఒకే చోట లేవు. దగ్గరగా ఉన్నది ఇది:</p>}
-      <Card item={best} main />
-      {speech.can && (
+    <div className={best ? "rb-ask-a" : "rb-ask-a is-none"}>
+      <AskCards spec={spec} />
+      {best && speech.can && (
         <button type="button" className="rb-ask-btn" onClick={() => speech.speak(n, spoken)} aria-pressed={speech.speaking === n}>
           {speech.speaking === n ? "⏹ ఆపండి" : "🔊 వినండి"}
         </button>
       )}
-      {r.more.length > 0 && (
-        <>
-          <p className="rb-ask-more-title">ఇంకా:</p>
-          <div className="rb-ask-more">{r.more.map((m) => <Card key={`${m.c}${m.t}`} item={m} main={false} />)}</div>
-        </>
-      )}
-      <p className="rb-ask-meta">రత్నాలబాల నుంచి, ఉన్నది ఉన్నట్టే.</p>
     </div>
   );
 }

@@ -90,7 +90,7 @@ export default function PythonSametaluChat() {
           <TextField
             fullWidth
             size="small"
-            placeholder="ఒక పదం టైప్ చేయండి..."
+            placeholder="ఒక పదం టైప్ చేయండి…"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={loading}

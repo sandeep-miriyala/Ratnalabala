@@ -1,0 +1,120 @@
+/* ═══════════════════════════════════════════════════════════════
+   రత్నాలబాల Python API కి నకిలీ (emulate — vercel-labs)
+
+   ఎందుకు: GitHub Tests లో Vercel Python function (api/main.py) నడవదు; database, Groq కూడా లేవు.
+   అందుకే అక్షరమాల లాంటి పేజీలు "మొత్తం: 0" చూపించి, ఆ పరీక్షలు skip అయ్యేవి.
+   ఈ emulator అదే దారులు (/api/main?...) అదే రూపంలో జవాబిస్తుంది — నిజమైన అక్షరాల జాబితాతో:
+   api/_aksharamala.py లోని AKSHARALU వరుసలనే చదువుతుంది (రెండు చోట్ల జాబితా పెట్టనక్కర్లేదు).
+
+   నడపడం:  node tests/emulate/ratnalabala-api.mjs          (port 4100, RB_API_EMULATOR_PORT తో మార్చవచ్చు)
+   Next.js: RB_API_EMULATOR=http://127.0.0.1:4100 తో build చేస్తే /api/main ఇక్కడికి వస్తుంది (next.config.ts).
+   Production లో ఈ env ఉండదు — అక్కడ ఏమీ మారదు.
+   ═══════════════════════════════════════════════════════════════ */
+
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createEmulator, defineEmulator } from "emulate";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+/** api/_aksharamala.py లోని {"id": ..., "type": ..., "letter": ..., ...} వరుసలు (JSON లాగే ఉంటాయి) */
+export function loadAksharalu() {
+  const src = readFileSync(join(ROOT, "api", "_aksharamala.py"), "utf8");
+  const block = src.slice(src.indexOf("AKSHARALU = ["), src.indexOf("\n]", src.indexOf("AKSHARALU = [")));
+  return block
+    .split("\n")
+    .map((l) => l.trim().replace(/,$/, ""))
+    .filter((l) => l.startsWith('{"id"'))
+    .map((l) => JSON.parse(l.replace(/\bNone\b/g, "null").replace(/\bTrue\b/g, "true").replace(/\bFalse\b/g, "false")));
+}
+
+const MAX_PAGE_SIZE = 50;
+
+/** api/_aksharamala.py → filter_and_paginate() లాగే */
+export function filterAndPaginate(all, search, type, page, pageSize) {
+  search = (search || "").trim();
+  pageSize = Math.max(1, Math.min(Number(pageSize) || 20, MAX_PAGE_SIZE));
+  const filtered = all.filter(
+    (a) => (!search || a.letter.includes(search) || (a.word && a.word.includes(search))) && (type === "all" || !type || a.type === type),
+  );
+  const total = filtered.length;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const p = Math.max(1, Math.min(Number(page) || 1, pageCount));
+  return {
+    items: filtered.slice((p - 1) * pageSize, p * pageSize),
+    total_count: total,
+    page_count: pageCount,
+    current_page: p,
+    sametalu_matches: [],
+  };
+}
+
+export const ratnalabalaApi = defineEmulator({
+  name: "ratnalabala",
+  state: () => ({ aksharalu: loadAksharalu(), tracked: 0 }),
+  setup({ app, state }) {
+    const handle = async (c) => {
+      const q = Object.fromEntries(new URL(c.req.url).searchParams);
+      const fn = q.__fn;
+      const endpoint = q.endpoint;
+
+      if (fn === "aksharamala") {
+        if (endpoint === "similar") {
+          const clicked = state.aksharalu.find((a) => a.letter === q.letter);
+          return c.json({
+            clicked: { letter: q.letter, word: q.word || "" },
+            same_type: clicked ? state.aksharalu.filter((a) => a.type === clicked.type && a.letter !== q.letter).slice(0, 5) : [],
+            related_from_json: [],
+            source: "emulator",
+          });
+        }
+        if (endpoint === "ai_words") {
+          // Groq బదులు: ఆ అక్షరంతో మొదలయ్యే మన జాబితాలోని పదాలే (నిర్ణీత జవాబు, ప్రతిసారీ ఒకటే)
+          const words = state.aksharalu
+            .filter((a) => a.word && a.word.startsWith(q.letter) && a.word !== q.word)
+            .slice(0, 6)
+            .map((a) => ({ word: a.word, meaning_en: "", emoji: "" }));
+          return c.json({ letter: q.letter, words });
+        }
+        return c.json(filterAndPaginate(state.aksharalu, q.search, q.type, q.page, q.page_size));
+      }
+
+      if (endpoint === "fonts") {
+        return c.json([
+          {
+            id: "noto-sans-telugu",
+            label: "నోటో సాన్స్ తెలుగు",
+            value: "Noto Sans Telugu",
+            src: [{ url: "/Fonts/NotoSansTelugu-Regular.woff2", format: "woff2" }],
+            weight: 400,
+            style: "normal",
+          },
+        ]);
+      }
+
+      if (endpoint === "track" || endpoint === "activity") {
+        state.tracked += 1;
+        return c.json({ ok: true, saved: 1 });
+      }
+
+      // మిగతావి (AI, database): నిజమైన API లేనప్పుడు వచ్చే జవాబే — పేజీలు తమ "అందుబాటులో లేదు" సందేశం చూపిస్తాయి
+      return c.json({ error: "ఈ సేవ పరీక్షల్లో అందుబాటులో లేదు (emulator)." }, 503);
+    };
+    app.get("/api/main", handle);
+    app.post("/api/main", handle);
+  },
+});
+
+// నేరుగా నడిపితే: server మొదలుపెట్టి ఆగకుండా ఉంటుంది (Playwright / CI కోసం)
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const port = Number(process.env.RB_API_EMULATOR_PORT || 4100);
+  const api = await createEmulator({ service: ratnalabalaApi, port });
+  console.log(`[emulate] రత్నాలబాల API: ${api.url}/api/main  (అక్షరాలు: ${loadAksharalu().length})`);
+  const stop = async () => {
+    await api.close();
+    process.exit(0);
+  };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+}

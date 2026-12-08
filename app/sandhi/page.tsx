@@ -351,7 +351,7 @@ export default function SandhiMalaPage() {
               sx={{ background: alpha("#1a5276", 0.1), color: "#1a5276", fontWeight: 700, fontFamily: "'Noto Serif Telugu', serif" }} />
           </Stack>
 
-          <TextField fullWidth placeholder="సంధి పేరు లేదా ఉదాహరణ వెతకండి..."
+          <TextField fullWidth placeholder="సంధి పేరు లేదా ఉదాహరణ వెతకండి…"
             value={search} onChange={e => setSearch(e.target.value)}
             InputProps={{
               startAdornment: <InputAdornment position="start"><SearchRoundedIcon sx={{ color: "text.secondary" }} /></InputAdornment>,
@@ -401,7 +401,7 @@ export default function SandhiMalaPage() {
                 <TextField fullWidth value={input}
                   onChange={e => { setInput(e.target.value); setTried(false); setDetectResult(null); }}
                   onKeyDown={e => e.key === "Enter" && handleDetect()}
-                  placeholder="ఉదా: మునీంద్ర, దేవేంద్ర, అత్యంత..."
+                  placeholder="ఉదా: మునీంద్ర, దేవేంద్ర, అత్యంత…"
                   InputProps={{ sx: { borderRadius: "10px", fontFamily: "'Noto Serif Telugu', serif", fontSize: 18 } }}
                 />
                 <Button variant="contained" disableElevation onClick={handleDetect} disabled={!input.trim()}

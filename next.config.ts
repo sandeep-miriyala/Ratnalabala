@@ -161,17 +161,28 @@ const nextConfig: NextConfig = {
   },
 
   async rewrites() {
+    // పరీక్షల్లో మాత్రమే: RB_API_EMULATOR=http://127.0.0.1:4100 తో build చేస్తే Python API బదులు
+    // emulate (tests/emulate/ratnalabala-api.mjs) కి వెళ్తుంది. Vercel లో ఈ env ఉండదు.
+    const api = process.env.RB_API_EMULATOR ? `${process.env.RB_API_EMULATOR.replace(/\/$/, "")}/api/main` : "/api/main";
     return [
+      ...(process.env.RB_API_EMULATOR ? [{ source: "/api/main", destination: api }] : []),
       // These use ?endpoint= (the others use ?__fn=)
-      { source: "/api/extract-news", destination: "/api/main?endpoint=extract-news" },
+      { source: "/api/extract-news", destination: `${api}?endpoint=extract-news` },
       // WebMCP search (retrieval only, no AI answer). ?query= is passed through.
-      { source: "/api/search", destination: "/api/main?endpoint=bhavalamala-search" },
+      { source: "/api/search", destination: `${api}?endpoint=bhavalamala-search` },
 
       ...API_FN_ROUTES.map((fn) => ({
         source: `/api/${fn}`,
-        destination: `/api/main?__fn=${fn}`,
+        destination: `${api}?__fn=${fn}`,
       })),
     ];
+  },
+
+  // రత్నాలబాల MCP (app/api/mcp): పద్యాలు, సామెతలు function లోనే చదువుతుంది
+  outputFileTracingIncludes: {
+    "/api/mcp": ["./poems/**/*.md", "./public/ssmetalamala/*.json"],
+    // రోజూ పాఠం వీడియో (app/api/poem-video): ffmpeg binary function తో పాటు వెళ్ళాలి
+    "/api/poem-video": ["./node_modules/ffmpeg-static/ffmpeg"],
   },
 
   experimental: {

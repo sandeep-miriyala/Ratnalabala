@@ -1,6 +1,8 @@
 # పరీక్షలు: ప్రతి push / Pull Request కీ
 #   1) Python unit tests (api/main.py) — stdlib unittest, database / internet అక్కర్లేదు
 #   2) Playwright — అన్ని పేజీలు (app/ నుంచి తనంతట తానే) + ముంగిలి, పట్టీ, footer, PWA, admin login
+#      Python API బదులు emulate (vercel-labs) నకిలీ API: tests/emulate/ratnalabala-api.mjs
+#      (RB_API_EMULATOR తో build చేస్తే /api/main దానికి వెళ్తుంది; Vercel build లో ఈ env ఉండదు)
 # Playwright రిపోర్ట్ (విఫలమైతే screenshots తో) Artifacts లో "playwright-report".
 name: Tests
 
@@ -41,6 +43,7 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: 1
       CI: "1"
+      RB_API_EMULATOR: http://127.0.0.1:4100
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

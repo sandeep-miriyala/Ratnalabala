@@ -121,7 +121,7 @@ function GunintaCell({
           borderRadius: "10px", cursor: "pointer",
           border: `1.5px solid ${alpha(color, active ? 0.9 : 0.18)}`,
           background: active ? color : alpha(color, 0.05),
-          transition: "all 0.15s",
+          transition: "transform 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s",
           "&:hover": { background: alpha(color, 0.15), transform: "scale(1.06)" },
           "&:active": { transform: "scale(0.96)" },
           px: 0.5,

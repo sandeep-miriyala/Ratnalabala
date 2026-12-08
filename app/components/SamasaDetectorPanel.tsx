@@ -233,7 +233,7 @@ export default function SamasadetectorPanel() {
               fullWidth value={input}
               onChange={e => { setInput(e.target.value); setTried(false); setResult(null); }}
               onKeyDown={e => e.key === "Enter" && handleDetect()}
-              placeholder="ఉదా: పెద్ద గుఱ్ఱము, రాజభటుడు, త్రిలోకి..."
+              placeholder="ఉదా: పెద్ద గుఱ్ఱము, రాజభటుడు, త్రిలోకి…"
               InputProps={{
                 sx: {
                   borderRadius: "10px",

@@ -75,7 +75,7 @@ export default function BrandBanner() {
             <span className="rb-brand__ra">ర</span>
             <span className="rb-brand__shine" />
           </span>
-          <span className="rb-brand__words">
+          <span className="rb-brand__words" translate="no">
             <span className="rb-brand__name">
               రత్నాలబాల <span className="rb-brand__sub">జ్ఞానమాల</span>
             </span>

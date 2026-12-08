@@ -165,7 +165,7 @@ export default function SamasaMalaPage() {
       {/* TAB 0 — LIST */}
       {tab === 0 && (
         <Box>
-          <TextField fullWidth placeholder="సమాస పేరు లేదా ఉదాహరణ వెతకండి..."
+          <TextField fullWidth placeholder="సమాస పేరు లేదా ఉదాహరణ వెతకండి…"
             value={search} onChange={e => setSearch(e.target.value)}
             InputProps={{
               startAdornment: <InputAdornment position="start"><SearchRoundedIcon sx={{ color: "text.secondary" }} /></InputAdornment>,

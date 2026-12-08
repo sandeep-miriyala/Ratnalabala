@@ -1219,7 +1219,7 @@ export default function AksharamalaParent() {
 
           <TextField
             fullWidth
-            placeholder="అక్షరం లేదా పదం వెతకండి..."
+            placeholder="అక్షరం లేదా పదం వెతకండి…"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);

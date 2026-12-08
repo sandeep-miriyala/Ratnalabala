@@ -359,7 +359,6 @@ hr {
 }
 
 
-
 /* =====================================================
    §5 MUI FONT — every MUI part uses the reader's Telugu font.
    Untouched: Box (posters/previews) and [data-telugu-font] (font samples)
@@ -1822,20 +1821,11 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-ask-a.is-none { border-style: dashed; border-color: var(--border-strong); }
 .rb-ask-a p { margin: 0; line-height: 1.8; }
 .rb-ask-note { color: var(--muted-text); font-style: italic; }
-.rb-ask-item { display: flex; flex-direction: column; gap: 6px; }
-.rb-ask-item.is-main { padding-bottom: 4px; }
-.rb-ask-item__meta { font-size: .9rem; color: var(--muted-text); }
 .rb-ask-chip { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border-strong); color: var(--foreground); font-weight: 700; }
-.rb-ask-item__title { margin: 0; font-size: 1.2rem; color: var(--foreground); }
-.rb-ask-item__text { font-family: var(--telugu-font-family, inherit); font-size: 1.15rem; }
-.rb-ask-item__text.is-verse { white-space: pre-line; line-height: 2; }
-.rb-ask-item__moral { padding: 8px 12px; border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0; }
-.rb-ask-item__link { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; color: var(--primary); font-weight: 700; }
 .rb-ask-btn { align-self: flex-start; padding: 0 16px; border: 2px solid var(--border-strong); background: var(--background); color: var(--foreground); }
 .rb-ask-btn[aria-pressed="true"] { background: var(--accent-light); color: var(--on-accent); }
 .rb-ask-more-title { font-weight: 700; }
 .rb-ask-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-.rb-ask-more .rb-ask-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--background); }
 .rb-ask-related { margin: 0; padding-left: 22px; }
 .rb-ask-meta { font-size: .9rem; color: var(--muted-text); }
 .rb-ask-end { scroll-margin-bottom: 120px; }
@@ -2522,286 +2512,6 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
    Append this section to app/globals.css
    ========================================================= */
 
-.rb-cartoon-launch-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin: 22px auto;
-}
-
-.rb-cartoon-launch,
-.rb-cartoon-download-all,
-.rb-cartoon-tool-button,
-.rb-cartoon-primary,
-.rb-cartoon-nav-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 10px 18px;
-  border-radius: 12px;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.rb-cartoon-launch,
-.rb-cartoon-primary,
-.rb-cartoon-nav-button.rb-cartoon-next {
-  border: 1px solid #70243a;
-  background: #70243a;
-  color: #fff;
-}
-
-.rb-cartoon-download-all,
-.rb-cartoon-tool-button,
-.rb-cartoon-nav-button {
-  border: 1px solid #704a35;
-  background: #fffaf2;
-  color: #4b3025;
-}
-
-.rb-cartoon-launch:disabled,
-.rb-cartoon-download-all:disabled,
-.rb-cartoon-tool-button:disabled,
-.rb-cartoon-nav-button:disabled {
-  cursor: not-allowed;
-  opacity: .6;
-}
-
-.rb-cartoon-overlay {
-  position: fixed;
-  z-index: 9999;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow-y: auto;
-  padding: 20px;
-  background: rgb(20 15 18 / 78%);
-  backdrop-filter: blur(5px);
-}
-
-.rb-cartoon-dialog {
-  width: min(100%, 620px);
-  max-height: 94vh;
-  overflow-y: auto;
-  padding: 24px;
-  border: 1px solid #ddc9b7;
-  border-radius: 22px;
-  background: #fffaf2;
-  color: #30231f;
-  box-shadow: 0 20px 70px rgb(0 0 0 / 30%);
-}
-
-.rb-cartoon-header,
-.rb-cartoon-toolbar,
-.rb-cartoon-navigation {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.rb-cartoon-header { margin-bottom: 16px; }
-.rb-cartoon-eyebrow { margin: 0 0 5px; color: #68432e; font-size: .82rem; font-weight: 700; }
-.rb-cartoon-header h2 { margin: 0; color: #70243a; font-size: clamp(1.25rem, 4vw, 1.7rem); }
-
-.rb-cartoon-close {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  min-height: 44px;
-  border: 1px solid #cbb6a4;
-  border-radius: 50%;
-  background: #fff;
-  color: #4b202d;
-  font-size: 1.8rem;
-  cursor: pointer;
-}
-
-.rb-cartoon-toolbar { flex-wrap: wrap; justify-content: center; margin-bottom: 16px; }
-.rb-cartoon-tool-button { flex: 1 1 180px; }
-
-.rb-cartoon-progress {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-bottom: 18px;
-  color: #49372e;
-  font-size: .9rem;
-  font-weight: 700;
-}
-
-.rb-cartoon-progress-bar {
-  width: 100%;
-  height: 9px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 20px;
-  background: #e7d9ca;
-  appearance: none;
-}
-.rb-cartoon-progress-bar::-webkit-progress-bar { border-radius: 20px; background: #e7d9ca; }
-.rb-cartoon-progress-bar::-webkit-progress-value { border-radius: 20px; background: #87364a; }
-.rb-cartoon-progress-bar::-moz-progress-bar { border-radius: 20px; background: #87364a; }
-
-.rb-cartoon-picture {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 230px;
-  padding: 14px;
-  border: 1px solid #ddc9b7;
-  border-radius: 18px;
-  background: #fff;
-}
-.rb-cartoon-image { display: block; width: 100%; max-width: 390px; height: 260px; object-fit: contain; }
-
-.rb-cartoon-learning { padding: 18px 0 10px; text-align: center; }
-.rb-cartoon-question { margin: 0 0 14px; color: #49372e; font-size: 1.08rem; font-weight: 600; }
-.rb-cartoon-word { margin: 0 0 14px; color: #70243a; font-size: clamp(2rem, 7vw, 2.8rem); font-weight: 800; }
-
-.rb-cartoon-ai {
-  margin-top: 12px;
-  padding: 16px;
-  border: 1px solid #ddc9b7;
-  border-radius: 16px;
-  background: #fff;
-}
-
-.rb-cartoon-ai-heading {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 12px;
-  color: #70243a;
-}
-
-.rb-cartoon-ai-heading > svg { flex: 0 0 auto; margin-top: 2px; }
-.rb-cartoon-ai-heading h3 { margin: 0 0 4px; font-size: 1.05rem; }
-.rb-cartoon-ai-heading p { margin: 0; color: #49372e; font-size: .9rem; }
-
-.rb-cartoon-ai-form { display: grid; gap: 10px; }
-.rb-cartoon-ai-form textarea {
-  width: 100%;
-  min-height: 72px;
-  padding: 11px 12px;
-  border: 1px solid #806c5d;
-  border-radius: 10px;
-  background: #fff;
-  color: #30231f;
-  font: inherit;
-  resize: vertical;
-}
-.rb-cartoon-ai-form textarea:disabled { opacity: .7; }
-
-.rb-cartoon-ai-submit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  justify-self: start;
-  min-width: 150px;
-  min-height: 48px;
-  padding: 10px 16px;
-  border: 1px solid #70243a;
-  border-radius: 11px;
-  background: #70243a;
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-.rb-cartoon-ai-submit:disabled { cursor: not-allowed; opacity: .65; }
-
-.rb-cartoon-spinner {
-  width: 17px;
-  height: 17px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: rb-cartoon-spin .75s linear infinite;
-}
-@keyframes rb-cartoon-spin { to { transform: rotate(360deg); } }
-
-.rb-cartoon-ai-error {
-  margin: 10px 0 0;
-  color: #842a25;
-  font-size: .92rem;
-}
-
-.rb-cartoon-ai-answer {
-  margin-top: 12px;
-  padding: 12px;
-  border-left: 4px solid #70243a;
-  border-radius: 8px;
-  background: #fffaf2;
-  color: #30231f;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.rb-cartoon-ai-answer p { margin: 0; }
-.rb-cartoon-ai-answer-label { margin-bottom: 6px !important; color: #70243a; font-weight: 800; }
-.rb-cartoon-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.rb-cartoon-quiz { margin-top: 12px; padding: 18px; border: 1px solid #ddc9b7; border-radius: 16px; background: #fff; }
-.rb-cartoon-quiz h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 5px; color: #70243a; font-size: 1.2rem; }
-.rb-cartoon-quiz h3 svg { flex: 0 0 auto; }
-.rb-cartoon-quiz > p { margin: 0 0 14px; color: #49372e; }
-.rb-cartoon-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.rb-cartoon-option { min-height: 48px; padding: 10px; border: 1px solid #9b806d; border-radius: 11px; background: #fffaf2; color: #30231f; font: inherit; font-weight: 700; overflow-wrap: anywhere; cursor: pointer; }
-.rb-cartoon-option:disabled { cursor: default; }
-.rb-cartoon-option.is-correct { border: 2px solid #236b43; background: #e7f5eb; color: #185b34; }
-.rb-cartoon-option.is-wrong { border: 2px solid #a33b35; background: #fbe9e7; color: #842a25; }
-
-.rb-cartoon-feedback { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; font-weight: 700; text-align: center; }
-.rb-cartoon-feedback.is-correct { background: #e7f5eb; color: #185b34; }
-.rb-cartoon-feedback.is-wrong { background: #fbe9e7; color: #842a25; }
-
-.rb-cartoon-navigation { margin-top: 18px; }
-.rb-cartoon-nav-button { flex: 1; }
-.rb-cartoon-hint { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px 0 0; color: #59483e; font-size: .78rem; text-align: center; }
-.rb-cartoon-hint svg { flex: 0 0 auto; }
-.rb-cartoon-status { margin: 8px 0; color: #842a25; font-size: .9rem; text-align: center; }
-
-.rb-cartoon-dialog button:focus-visible,
-.rb-cartoon-launch:focus-visible,
-.rb-cartoon-download-all:focus-visible,
-.rb-cartoon-ai-form textarea:focus-visible {
-  outline: 3px solid #155f9a;
-  outline-offset: 3px;
-}
-
-@media (max-width: 520px) {
-  .rb-cartoon-overlay { align-items: flex-start; padding: 10px; }
-  .rb-cartoon-dialog { max-height: 96vh; padding: 16px; border-radius: 16px; }
-  .rb-cartoon-picture { min-height: 190px; }
-  .rb-cartoon-image { height: 210px; }
-  .rb-cartoon-options { grid-template-columns: 1fr; }
-  .rb-cartoon-navigation { gap: 8px; }
-  .rb-cartoon-nav-button { padding: 10px 8px; font-size: .9rem; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rb-cartoon-dialog *,
-  .rb-cartoon-dialog *::before,
-  .rb-cartoon-dialog *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
-}
 
 .rb-bommalamala {
   width: min(100% - 32px, 680px);
@@ -2982,7 +2692,7 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
 .rb-hh__band { flex: 1; height: 5px; border-radius: 3px; }
 .rb-hh__band--saffron { background: linear-gradient(90deg, transparent, #ff9933); }
 .rb-hh__band--green { background: linear-gradient(90deg, #138808, transparent); }
-.rb-hh__chakra { flex: none; animation: rb-chakra 12s linear infinite; }
+.rb-hh__chakra { flex: none; animation: rb-chakra 2.4s ease-out 1; }
 @keyframes rb-chakra { to { transform: rotate(360deg); } }
 /* పద్యం marquee */
 .rb-hh__marquee { position: relative; width: 100%; overflow: hidden; border-radius: 999px; background: #fff; border: 2px solid #f2c14e; padding: 6px 44px 6px 0; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 88%, transparent); }
@@ -3043,17 +2753,7 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
 .rb-digits__opt:focus-visible { outline: 3px solid var(--focus-ring, #173d6e); outline-offset: 2px; }
 
 /* బొమ్మలతో తెలుగు: పెద్ద ఆట పలక */
-.rb-cartoon-launch-wrap .rb-cartoon-launch { gap: 14px; padding: 12px 18px; border-radius: 18px; min-height: 76px; background: linear-gradient(135deg, #70243a, #9a3550); box-shadow: 0 6px 18px rgba(112, 36, 58, .25); text-align: start; transition: transform .15s ease; }
-.rb-cartoon-launch-wrap .rb-cartoon-launch:hover:not(:disabled) { transform: translateY(-2px); }
-.rb-cartoon-launch__pics { display: inline-flex; }
-.rb-cartoon-launch__pics span { width: 44px; height: 44px; display: grid; place-items: center; font-size: 1.5rem; border-radius: 12px; background: #fff8e7; border: 2px solid #f2c14e; margin-inline-start: -10px; transform: rotate(-6deg); }
-.rb-cartoon-launch__pics span:first-child { margin-inline-start: 0; }
-.rb-cartoon-launch__pics span:nth-child(2) { transform: rotate(4deg) translateY(-3px); }
-.rb-cartoon-launch__text { display: flex; flex-direction: column; gap: 2px; }
-.rb-cartoon-launch__title { display: inline-flex; align-items: center; gap: 6px; font-size: 1.12rem; }
-.rb-cartoon-launch__line { font-size: .86rem; font-weight: 400; color: #ffe7ee; }
-.rb-cartoon-launch__go { padding: 6px 12px; border-radius: 999px; background: #f2c14e; color: #3a1220; font-size: .9rem; white-space: nowrap; }
-@media (max-width: 520px) { .rb-cartoon-launch__go { display: none; } }
+
 
 /* ప్రాజెక్ట్ గురించి: కింద footer కు అతుక్కోకుండా, ఒక పలకలా */
 .rb-about { max-width: 900px; margin-inline: auto; margin-top: 8px; padding: 22px 18px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); }
@@ -3074,7 +2774,7 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
 .rb-pics__card img { width: 118px; height: 118px; object-fit: contain; border-radius: 10px; background: #fffaf0; }
 .rb-pics__card span { font-size: 1.1rem; font-weight: 800; color: #70243a; }
 .rb-pics__empty { height: 170px; }
-.rb-pics .rb-cartoon-launch-wrap { margin: 10px auto 4px; }
+
 @media (max-width: 720px) {
   .rb-pics__card { width: 104px; }
   .rb-pics__card img { width: 92px; height: 92px; }
@@ -3099,12 +2799,94 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
 .rb-foot { border-top-width: 3px; }
 
 /* బొమ్మ చూడు – పదం నేర్చుకో: ఇదే పేజీలో (popup కాదు) */
-.rb-cartoon-inline { display: flex; justify-content: center; padding: 4px 0 8px; }
-.rb-cartoon-dialog--inline { width: min(100%, 760px); max-height: none; overflow: visible; box-shadow: 0 6px 24px rgb(112 36 58 / 14%); border: 2px solid #f2c14e; scroll-margin-top: 96px; animation: rb-hh-rise .35s ease-out both; }
-.rb-cartoon-dialog--inline:focus { outline: none; }
-.rb-cartoon-dialog--inline:focus-visible { outline: 3px solid var(--focus-ring, #173d6e); outline-offset: 3px; }
-@media (max-width: 720px) { .rb-cartoon-dialog--inline { max-height: none; } }
-@media (prefers-reduced-motion: reduce) { .rb-cartoon-dialog--inline { animation: none; } }
+
 
 /* మెనూ: పేరు పట్టీ పైన ఉన్నప్పుడు గుంపులు మధ్యలో, మొత్తం వెడల్పు వాడతాయి */
 @media (min-width: 900px) { .rb-brand ~ header .rb-nav__bar { justify-content: center; } }
+
+/* బొమ్మ చూడు – పదం చెప్పు (PictureGame): ఇదే పేజీలో, సరళంగా */
+.rb-pics__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; margin: 10px 0 4px; }
+.rb-pics__play { border-radius: 999px !important; font-family: inherit !important; font-weight: 800 !important; font-size: 1.05rem !important; padding: 8px 22px !important; background: #70243a !important; }
+.rb-pgame { max-width: 640px; margin: 10px auto 6px; padding: 14px 16px; border-radius: 22px; background: #fffaf2; border: 2px solid #f2c14e; box-shadow: 0 6px 24px rgb(112 36 58 / 14%); scroll-margin-top: 96px; text-align: center; animation: rb-hh-rise .35s ease-out both; }
+.rb-pgame:focus { outline: none; }
+.rb-pgame__head { display: flex; align-items: center; gap: 10px; }
+.rb-pgame__title { margin: 0; flex: 1; text-align: start; font-size: 1.2rem; color: #70243a; }
+.rb-pgame__score { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; background: #fff1c7; color: #6e4300; font-weight: 800; }
+.rb-pgame__pic { margin: 10px auto; width: min(100%, 340px); aspect-ratio: 1; border-radius: 18px; background: #fff; border: 1px solid #ecdcc4; display: grid; place-items: center; overflow: hidden; }
+.rb-pgame__pic img { width: 100%; height: 100%; object-fit: contain; }
+.rb-pgame__q { margin: 4px 0 8px; font-size: 1.2rem; font-weight: 700; }
+.rb-pgame__right { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px; margin: 4px 0 8px; color: #1f7a33; }
+.rb-pgame__word { font-size: 2.2rem; font-weight: 800; color: #70243a; line-height: 1.2; }
+.rb-pgame__say { border-radius: 999px !important; font-family: inherit !important; }
+.rb-pgame__choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rb-pgame__choice { min-height: 64px; padding: 8px; border-radius: 16px; border: 2px solid #d9c3a5; background: #fff; color: var(--foreground); font: inherit; font-size: 1.35rem; font-weight: 800; cursor: pointer; transition: transform .12s ease, background .12s ease; }
+.rb-pgame__choice:hover:not(:disabled) { transform: translateY(-2px); border-color: #70243a; }
+.rb-pgame__choice:focus-visible { outline: 3px solid var(--focus-ring, #173d6e); outline-offset: 2px; }
+.rb-pgame__choice.is-right { background: #e3f6e7; border-color: #1f7a33; color: #145224; }
+.rb-pgame__choice.is-wrong { background: #fde8e8; border-color: #b3261e; color: #8c1d18; animation: rb-shake .3s; }
+.rb-pgame__choice:disabled:not(.is-right) { opacity: .45; cursor: default; }
+@keyframes rb-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.rb-pgame__try { margin: 8px 0 0; color: #8c1d18; font-weight: 700; }
+.rb-pgame__nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.rb-pgame__nav .MuiButton-root, .rb-pgame__nav button { font-family: inherit !important; border-radius: 999px !important; }
+.rb-pgame__count { font-size: .9rem; color: var(--muted-text); }
+@media (max-width: 520px) { .rb-pgame__choices { grid-template-columns: 1fr; } .rb-pgame__choice { min-height: 54px; } .rb-pgame__word { font-size: 1.8rem; } }
+@media (prefers-reduced-motion: reduce) { .rb-pgame, .rb-pgame__choice.is-wrong { animation: none; } }
+:root[data-theme="dark"] .rb-pgame { background: #1a2333; }
+:root[data-theme="dark"] .rb-pgame__choice { background: #222d40; color: #e8eef7; }
+:root[data-theme="dark"] .rb-pgame__word, :root[data-theme="dark"] .rb-pgame__title { color: #ffb3c4; }
+
+/* పెద్ద మెనూ (mega menu): అన్ని గుంపులు ఒకే చూపులో */
+.rb-mega { width: 100vw; max-width: 100vw !important; left: 0 !important; border-radius: 0 0 20px 20px !important; border-top: 3px solid var(--accent); box-shadow: 0 18px 40px rgba(23, 61, 110, .25) !important; max-height: calc(100dvh - 140px) !important; }
+.rb-mega__in { max-width: 1240px; margin: 0 auto; padding: 16px 20px 20px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 14px; font-family: var(--telugu-font-family), var(--font-telugu-fallback), var(--font-sans); }
+.rb-mega__col { padding: 10px; border-radius: 16px; border: 1px solid transparent; }
+.rb-mega__col.is-focus { background: #fff8e7; border-color: #f2c14e; }
+.rb-mega__h { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--accent-light); font-size: 1.05rem; color: var(--primary, #173d6e); }
+.rb-mega__hicon { width: 22px !important; height: 22px !important; }
+.rb-mega__col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.rb-mega__link { display: flex; align-items: flex-start; gap: 8px; padding: 7px 8px; border-radius: 12px; color: var(--foreground); text-decoration: none; min-height: 44px; }
+.rb-mega__link:hover { background: var(--surface); }
+.rb-mega__link:focus-visible { outline: 3px solid var(--focus-ring, #173d6e); outline-offset: 1px; }
+.rb-mega__link.is-active { background: var(--accent-light); }
+.rb-mega__icon { flex: none; width: 20px !important; height: 20px !important; margin-top: 2px; color: var(--primary, #173d6e); }
+.rb-mega__name { display: block; font-weight: 800; font-size: .98rem; }
+.rb-mega__intro { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .78rem; line-height: 1.45; color: var(--muted-text); }
+@media (max-width: 1180px) { .rb-mega__in { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+:root[data-theme="dark"] .rb-mega__col.is-focus { background: #222d40; }
+
+/* ═══ Web Interface Guidelines (vercel-labs) — సైట్ మొత్తానికి ═══ */
+/* రెండుసార్లు తాకితే zoom ఆలస్యం లేకుండా; తాకినప్పుడు నీలి మచ్చ బదులు మన రంగు */
+a, button, [role="button"], input, select, textarea, label, summary { touch-action: manipulation; }
+a, button, [role="button"], summary { -webkit-tap-highlight-color: rgba(242, 193, 78, .35); }
+/* id ఉన్న శీర్షికలకు వెళ్ళినప్పుడు అంటుకునే మెనూ కింద దాగకుండా */
+h1[id], h2[id], h3[id], h4[id], section[id] { scroll-margin-top: 96px; }
+/* శీర్షికల్లో ఒంటరి పదం కింది వరుసకు రాకుండా */
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+/* Windows చీకటి మోడ్‌లో select కనిపించేలా */
+select { background-color: var(--surface-elevated, #fff); color: var(--foreground); }
+/* తెరలు / drawer / పెద్ద మెనూ లోపల జరిపితే వెనక పేజీ జరగదు */
+.rb-mega, .rb-help__panel, .MuiDrawer-paper, .rb-tclock-pop { overscroll-behavior: contain; }
+/* సంఖ్యలు ఒకే వెడల్పు (కదిలే లెక్కలు) */
+.rb-countup__n, .rb-pgame__score, .rb-pgame__count, .rb-tclock__time { font-variant-numeric: tabular-nums; }
+
+/* చాట్ జవాబు కార్డులు (json-render) — రకానికి ఒక రంగు అంచు */
+.rb-ask-cards { display: flex; flex-direction: column; gap: 10px; }
+.rb-ask-note.is-none { font-weight: 700; }
+.rb-ask-card { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 16px; background: var(--surface-elevated, #fff); border: 1px solid var(--border); border-inline-start: 6px solid var(--accent); }
+.rb-ask-card.is-p { border-inline-start-color: #c25e00; }
+.rb-ask-card.is-s { border-inline-start-color: #0b3a8c; }
+.rb-ask-card.is-m { border-inline-start-color: #0f7a1f; }
+.rb-ask-card.is-g { border-inline-start-color: #70243a; }
+.rb-ask-card.is-main { box-shadow: 0 4px 14px rgba(23, 61, 110, .08); }
+.rb-ask-card__meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .88rem; color: var(--muted-text); }
+.rb-ask-card__chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; background: var(--surface); color: var(--foreground); font-weight: 800; }
+.rb-ask-card__title { margin: 0; font-size: 1.25rem; color: var(--foreground); }
+.rb-ask-card__text { margin: 0; font-family: var(--telugu-font-family, inherit); font-size: 1.15rem; line-height: 1.9; }
+.rb-ask-card__text.is-verse { white-space: pre-line; line-height: 2; }
+.rb-ask-card__moral { margin: 0; padding: 8px 12px; border-inline-start: 4px solid var(--accent); background: var(--surface); }
+.rb-ask-card__link { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; color: var(--primary); font-weight: 700; }
+.rb-ask-card__link:focus-visible { outline: 3px solid var(--focus-ring, #173d6e); outline-offset: 2px; border-radius: 6px; }
+.rb-ask-cards__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.rb-ask-cards__grid .rb-ask-card { padding: 10px 12px; }
+.rb-ask-cards__links p { margin: 0 0 4px; }

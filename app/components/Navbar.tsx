@@ -12,7 +12,7 @@
    • Cache Components: usePathname() <Suspense> లో
    ═══════════════════════════════════════════════════════════════ */
 
-import { AppBar, Toolbar, IconButton, Drawer, List, ListItem, ListItemText, Divider, Menu, MenuItem, Button, ListItemButton, Tooltip, InputBase } from "@yuktishaalaa/yuktai/ui";
+import { AppBar, Toolbar, IconButton, Drawer, List, ListItem, ListItemText, Divider, Button, Popover, ListItemButton, Tooltip, InputBase } from "@yuktishaalaa/yuktai/ui";
 import { Menu as MenuIcon } from "@/lib/yuktai-icons";
 import { CloseRounded as CloseRoundedIcon } from "@/lib/yuktai-icons";
 import { SearchRounded as SearchRoundedIcon } from "@/lib/yuktai-icons";
@@ -143,42 +143,64 @@ function DesktopGroup({ group, compact, pathname }: { group: NavGroup; compact: 
       </Tooltip>
     );
 
+  const groupIndex = NAV_GROUPS.indexOf(group);
   return (
     <>
       <Button
         onClick={(e) => setAnchor(e.currentTarget)}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-expanded={open}
         endIcon={open ? <ExpandLessRoundedIcon /> : <ExpandMoreRoundedIcon />}
         className={cx("rb-nav__pill", compact && "is-compact", isActive && "is-active")}
       >
         {text}
       </Button>
-      <Menu
-        anchorEl={anchor}
-        open={open}
-        onClose={() => setAnchor(null)}
-        slotProps={{ paper: { className: "rb-nav-menu" } }}
-        transformOrigin={{ horizontal: "left", vertical: "top" }}
-        anchorOrigin={{ horizontal: "left", vertical: "bottom" }}
-      >
-        {group.items.map((item) => {
-          const active = isActivePath(item.path, pathname);
-          return (
-            <MenuItem
-              key={item.path}
-              component={Link}
-              href={item.path}
-              onClick={() => setAnchor(null)}
-              aria-current={active ? "page" : undefined}
-              className={cx("rb-nav-menu__item", active && "is-active")}
-            >
-              {item.label}
-            </MenuItem>
-          );
-        })}
-      </Menu>
+      <MegaMenu anchor={anchor} onClose={() => setAnchor(null)} focusGroup={groupIndex} pathname={pathname} />
     </>
+  );
+}
+
+/* ─── పెద్ద మెనూ (mega menu): ఏ గుంపు నొక్కినా అన్ని గుంపులూ ఒకేసారి, వివరణతో ───
+   ఒక్కో గుంపులో చిన్న dropdown లు వెతకాల్సిన పని లేదు: అన్ని మాలలూ ఒకే చూపులో.
+   నొక్కిన గుంపు రంగుతో వెలుగుతుంది, focus దాని మొదటి మాల మీద. */
+function MegaMenu({ anchor, onClose, focusGroup, pathname }: { anchor: HTMLElement | null; onClose: () => void; focusGroup: number; pathname: string | null }) {
+  const open = Boolean(anchor);
+  const top = anchor?.closest("header")?.getBoundingClientRect().bottom ?? 0;
+  return (
+    <Popover
+      open={open}
+      onClose={onClose}
+      anchorReference="anchorPosition"
+      anchorPosition={{ top, left: 0 }}
+      marginThreshold={0}
+      slotProps={{ paper: { className: "rb-mega" } }}
+    >
+      <nav aria-label="అన్ని మాలలు" className="rb-mega__in">
+        {MALA_GROUPS.map((g, gi) => (
+          <section key={g.label} className={cx("rb-mega__col", gi === focusGroup && "is-focus")} aria-labelledby={`mega-${gi}`}>
+            <h2 id={`mega-${gi}`} className="rb-mega__h">
+              <g.Icon className="rb-mega__hicon" aria-hidden="true" /> {g.label}
+            </h2>
+            <ul>
+              {g.items.map((m, mi) => {
+                const active = isActivePath(m.path, pathname);
+                return (
+                  <li key={m.path}>
+                    <Link href={m.path} onClick={onClose} aria-current={active ? "page" : undefined} className={cx("rb-mega__link", active && "is-active")} autoFocus={gi === focusGroup && mi === 0}>
+                      <m.Icon className="rb-mega__icon" aria-hidden="true" />
+                      <span>
+                        <span className="rb-mega__name">{m.navLabel ?? m.label}</span>
+                        <span className="rb-mega__intro">{m.intro}</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </nav>
+    </Popover>
   );
 }
 

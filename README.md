@@ -62,3 +62,19 @@ node scripts/webreel-config.mjs
 npx webreel@0.1.4 record
 node scripts/videos-manifest.mjs
 ```
+
+## రత్నాలబాల MCP server (AI apps కోసం)
+
+Claude, ChatGPT, Cursor లాంటి AI apps రత్నాలబాల నుంచే జవాబు ఇవ్వడానికి (చదవడానికి మాత్రమే, login లేదు):
+
+```json
+{ "ratnalabala": { "url": "https://ratnalabala.vercel.app/api/mcp" } }
+```
+
+Tools: `panchangam` (తేదీకి పంచాంగం), `sametalu` (పదంతో సామెతలు), `padyam` (రత్నాలబాల పద్యం), `aksharam` (అక్షరానికి పదాలు).
+Code: `app/api/mcp/route.ts` (vercel-labs `mcp-handler`).
+
+## పరీక్షలు
+
+- `npm test` — Python unit tests (`tests/python`) + Playwright (`app/tests`, అన్ని పేజీలు).
+- Python API లేకుండా పూర్తి పరీక్షలు: `node tests/emulate/ratnalabala-api.mjs` (vercel-labs `emulate`), తర్వాత `RB_API_EMULATOR=http://127.0.0.1:4100 npm run build`.

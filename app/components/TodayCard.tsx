@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { ShareIcon, DownloadIcon, CheckIcon, ChevronRightIcon } from "@yuktishaalaa/yuktai/icons";
+import { ShareIcon, DownloadIcon, CheckIcon, ChevronRightIcon, MovieIcon } from "@yuktishaalaa/yuktai/icons";
 import { MONTH_TE } from "@/lib/panchangam/engine";
 import { monthDays, type CalDay } from "@/lib/panchangam/festivals";
 import { savedLocation } from "@/lib/tithulu/tithulu";
@@ -44,7 +44,7 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
   const [today, setToday] = useState<CalDay | null>(null);
   const [city, setCity] = useState("హైదరాబాద్");
   const [done, setDone] = useState<string[]>([]);
-  const [busy, setBusy] = useState<"share" | "save" | null>(null);
+  const [busy, setBusy] = useState<"share" | "save" | "video" | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   /** ఈ పరికరంలో పాఠం ౧ రోజు (మొదటిసారి తెరిచిన రోజు, లేదా పాఠకుడు ఎంచుకున్నది) */
   const [start, setStart] = useState<number | null>(null);
@@ -259,6 +259,70 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
   const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const fileName = (i: number) => `telugu-today-${stamp}-${i + 1}.png`;
 
+  /** మాటగా చదివే వాక్యాలు (వీడియో కోసం): ఈ రోజు అక్షరం, పదం, అంకె, సామెత, పద్యం */
+  const narration = (l: Learning) =>
+    [
+      `ఈ రోజు తెలుగు నేర్చుకుందాం. ${dateLine}.`,
+      `ఈ రోజు అక్షరం ${l.letter.letter}.`,
+      `ఈ రోజు పదం ${l.word}.`,
+      `ఈ రోజు అంకె ${l.number.word}.`,
+      l.sameta ? `సామెత: ${l.sameta.text}. అర్థం: ${l.sameta.meaning}` : "",
+      poem ? `పద్యం, ${poem.title}. ${poem.content}` : "",
+      "రత్నాలబాల. చదవండి, వినండి, నేర్చుకోండి.",
+    ]
+      .filter(Boolean)
+      .join("\n")
+      .slice(0, 1500);
+
+  /** 🎬 పోస్టర్ పేజీలు + శ్రుతి గొంతు → MP4 (server లో FFmpeg) */
+  const makeVideo = async () => {
+    if (!L) return;
+    setBusy("video");
+    setMsg("వీడియో తయారవుతోంది… (సుమారు 20 సెకన్లు)");
+    try {
+      const blobs = await drawTodayPosters(poster(L));
+      const form = new FormData();
+      for (const [i, b] of blobs.entries()) {
+        const bmp = await createImageBitmap(b);
+        const c = document.createElement("canvas");
+        c.width = 1080;
+        c.height = 1920;
+        const ctx = c.getContext("2d")!;
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, c.width, c.height);
+        const k = Math.min(c.width / bmp.width, c.height / bmp.height);
+        ctx.drawImage(bmp, (c.width - bmp.width * k) / 2, (c.height - bmp.height * k) / 2, bmp.width * k, bmp.height * k);
+        const jpg = await new Promise<Blob>((ok, bad) => c.toBlob((x) => (x ? ok(x) : bad(new Error("jpeg"))), "image/jpeg", 0.82));
+        form.append("page", jpg, `p${i + 1}.jpg`);
+      }
+      form.append("text", narration(L));
+      const res = await fetch("/api/poem-video", { method: "POST", body: form });
+      if (!res.ok) throw new Error(String(res.status));
+      const silent = res.headers.get("X-Voice") === "no" ? " (ఈసారి మాట రాలేదు, బొమ్మలు మాత్రమే)" : "";
+      const mp4 = new File([await res.blob()], `telugu-today-${stamp}.mp4`, { type: "video/mp4" });
+      if (navigator.canShare?.({ files: [mp4] })) {
+        try {
+          await navigator.share({ files: [mp4], text: shareText });
+          setMsg(`వీడియో పంపారు. ధన్యవాదాలు!${silent}`);
+          return;
+        } catch {
+          /* వద్దన్నారు: డౌన్‌లోడ్ */
+        }
+      }
+      const url = URL.createObjectURL(mp4);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = mp4.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setMsg(`వీడియో డౌన్‌లోడ్ అయింది. WhatsApp Status లో పెట్టండి.${silent}`);
+    } catch {
+      setMsg("వీడియో తయారు కాలేదు. internet చూసి మళ్ళీ ప్రయత్నించండి. (పోస్టర్ మాత్రం పంపవచ్చు)");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const run = async (kind: "share" | "save") => {
     if (!L) return;
     setBusy(kind);
@@ -399,6 +463,9 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
           </button>
           <button type="button" className="rb-today-btn" onClick={() => run("save")} disabled={!!busy || !L}>
             <DownloadIcon size={20} aria-hidden="true" /> డౌన్‌లోడ్
+          </button>
+          <button type="button" className="rb-today-btn" onClick={() => void makeVideo()} disabled={!!busy || !L} aria-busy={busy === "video"}>
+            <MovieIcon size={20} aria-hidden="true" /> {busy === "video" ? "వీడియో తయారవుతోంది…" : "వీడియో (మాటతో)"}
           </button>
           <span className="rb-lesson__font">పోస్టర్ ఫాంట్: {font.label} (రోజుకొక ఫాంట్)</span>
         </footer>

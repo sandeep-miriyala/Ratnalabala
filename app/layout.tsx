@@ -21,11 +21,11 @@ const SITE_DESCRIPTION =
   "AI ఆధారిత తెలుగు జ్ఞానమాల | పద్యాలు, కథలు, అక్షరాలు, చిత్రాలు & సంస్కృతి";
 
 // Browser chrome colour (Android address bar, iOS status bar).
-// Matches the navy Navbar (--secondary in globals.css).
+// Matches the top of the page (BrandBanner background), per Web Interface Guidelines.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#173d6e" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f2340" },
+    { media: "(prefers-color-scheme: light)", color: "#fff6dc" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a2333" },
   ],
 
   // Full iPhone screen; components add env(safe-area-inset-*) padding.

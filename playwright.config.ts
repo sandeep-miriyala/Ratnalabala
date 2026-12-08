@@ -27,11 +27,24 @@ export default defineConfig({
   // no point starting `npm run dev` if we're hitting the live site.
   webServer: isTestingProd
     ? undefined
-    : {
-        // CI: ముందే build చేసి next start (వేగం, Vercel లాగే); మన కంప్యూటర్‌లో dev server
-        command: process.env.CI ? "npx next start -p 3000" : "npm run dev",
-        url: "http://localhost:3000",
-        reuseExistingServer: true,
-        timeout: 120000,
-      },
+    : [
+        // RB_API_EMULATOR ఉంటే: Python API బదులు emulate (vercel-labs) — అక్షరాల డేటాతో అన్ని పరీక్షలు
+        ...(process.env.RB_API_EMULATOR
+          ? [
+              {
+                command: "node tests/emulate/ratnalabala-api.mjs",
+                url: `${process.env.RB_API_EMULATOR}/api/main?endpoint=fonts`,
+                reuseExistingServer: true,
+                timeout: 30000,
+              },
+            ]
+          : []),
+        {
+          // CI: ముందే build చేసి next start (వేగం, Vercel లాగే); మన కంప్యూటర్‌లో dev server
+          command: process.env.CI ? "npx next start -p 3000" : "npm run dev",
+          url: "http://localhost:3000",
+          reuseExistingServer: true,
+          timeout: 120000,
+        },
+      ],
 });

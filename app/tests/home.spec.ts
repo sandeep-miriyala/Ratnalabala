@@ -67,26 +67,39 @@ test.describe("ముంగిలి", () => {
     await expect(page.getByRole("button", { name: "సంగీతం వినండి" })).toHaveAttribute("aria-pressed", "false");
   });
 
-  test("బొమ్మలతో తెలుగు: బొమ్మ నొక్కితే ఆట ఇదే పేజీలో (popup కాదు)", async ({ page }) => {
+  test("బొమ్మలతో తెలుగు: బొమ్మ నొక్కితే సరళమైన ఆట ఇదే పేజీలో", async ({ page }) => {
     await page.goto("/");
     const cards = page.locator(".rb-pics__card");
     await expect(cards.first()).toBeAttached({ timeout: 15_000 });
     expect(await cards.count()).toBeGreaterThanOrEqual(16);
-    await page.getByRole("button", { name: "బొమ్మల కదలిక ఆపు" }).click();
+    await expect(async () => {
+      await page.getByRole("button", { name: "బొమ్మల కదలిక ఆపు" }).click();
+      await expect(page.locator(".rb-pics__view")).toHaveClass(/is-paused/, { timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
     // కనిపిస్తున్న మధ్య బొమ్మ
     const word = await page.evaluate(() => {
       const v = document.querySelector(".rb-pics__view")!.getBoundingClientRect();
       const el = document.elementFromPoint(v.left + v.width / 2, v.top + v.height / 2)!.closest<HTMLButtonElement>(".rb-pics__card")!;
       el.click();
-      return el.querySelector("span")!.textContent;
+      return el.querySelector("span")!.textContent!;
     });
-    const game = page.locator(".rb-cartoon-dialog--inline");
+    const game = page.locator(".rb-pgame");
     await expect(game).toBeVisible();
-    await expect(page.locator(".rb-cartoon-overlay")).toHaveCount(0);
     await expect(page.locator('[aria-modal="true"]')).toHaveCount(0);
-    // సరైన పదం ఎంపికల్లో ఉండాలి
-    await expect(game).toContainText("బొమ్మ చూడు");
-    expect(word).toBeTruthy();
+    // Ask AI, సంగీతం లాంటి అదనపు విషయాలు లేవు
+    await expect(game.locator("textarea, input")).toHaveCount(0);
+    const choices = game.locator(".rb-pgame__choice");
+    await expect(choices).toHaveCount(3);
+    await expect(choices.filter({ hasText: word })).toHaveCount(1);
+    // తప్పు ఎంపిక → ఎరుపు; సరైనది → ఆకుపచ్చ + పదం పెద్దగా
+    const wrong = choices.filter({ hasNotText: word }).first();
+    await wrong.click();
+    await expect(wrong).toHaveClass(/is-wrong/);
+    await choices.filter({ hasText: word }).click();
+    await expect(choices.filter({ hasText: word })).toHaveClass(/is-right/);
+    await expect(game.locator(".rb-pgame__word")).toHaveText(word);
+    await game.getByRole("button", { name: "తర్వాతి బొమ్మ" }).click();
+    await expect(game.locator(".rb-pgame__count")).toContainText("2 /");
     await game.getByRole("button", { name: "ఆట మూసివేయండి" }).click();
     await expect(game).toHaveCount(0);
   });
@@ -172,6 +185,20 @@ test.describe("admin login", () => {
 });
 
 test.describe("మెనూ, సహాయం బటన్", () => {
+  test("పెద్ద మెనూ: ఏ గుంపు నొక్కినా అన్ని గుంపులు ఒకేసారి", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const mega = page.getByRole("navigation", { name: "అన్ని మాలలు" });
+    await expect(async () => {
+      await page.getByRole("button", { name: /పద్యాలు/ }).first().click();
+      await expect(mega).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
+    await expect(mega.locator("section")).toHaveCount(6);
+    await expect(mega.locator("section.is-focus h2")).toContainText("పద్యాలు");
+    await mega.getByRole("link", { name: /సామెతలమాల/ }).click();
+    await expect(page).toHaveURL(/\/sametalu/);
+  });
+
   test("ప్రతి మెనూ గుంపులో గరిష్ఠం 5", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");

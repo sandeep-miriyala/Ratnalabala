@@ -219,7 +219,7 @@ export default function PoemList() {
       <Stack spacing={2} mb={3}>
 
       <TextField
-      label="పద్యం కోసం వెతకండి..."
+      label="పద్యం కోసం వెతకండి…"
       fullWidth
       value={search}
       onChange={(e)=>setSearch(e.target.value)}

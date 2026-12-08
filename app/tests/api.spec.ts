@@ -1,0 +1,81 @@
+/* రత్నాలబాల MCP, రోజూ పాఠం వీడియో, చాట్ కార్డులు — Playwright పరీక్షలు */
+
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+const MCP_HEADERS = { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18" };
+
+async function mcp(request: APIRequestContext, method: string, params: Record<string, unknown> = {}) {
+  const res = await request.post("/api/mcp", { headers: MCP_HEADERS, data: { jsonrpc: "2.0", id: 1, method, params } });
+  expect(res.status()).toBe(200);
+  const body = await res.text();
+  const json = body.trim().startsWith("{") ? body : (body.match(/^data: (.*)$/m)?.[1] ?? "{}");
+  return JSON.parse(json) as { result?: { tools?: { name: string }[]; content?: { text: string }[] }; error?: unknown };
+}
+const toolText = async (request: APIRequestContext, name: string, args: Record<string, unknown>) =>
+  (await mcp(request, "tools/call", { name, arguments: args })).result?.content?.[0]?.text ?? "";
+
+test.describe("రత్నాలబాల MCP (/api/mcp)", () => {
+  test("4 tools ఉన్నాయి", async ({ request }) => {
+    const names = ((await mcp(request, "tools/list")).result?.tools ?? []).map((t) => t.name).sort();
+    expect(names).toEqual(["aksharam", "padyam", "panchangam", "sametalu"]);
+  });
+
+  test("పంచాంగం: తేదీకి తిథి, నక్షత్రం, సంవత్సరం", async ({ request }) => {
+    const t = await toolText(request, "panchangam", { date: "2026-01-14" });
+    for (const w of ["వారం: బుధవారం", "తిథి:", "నక్షత్రం:", "విశ్వావసు", "సూర్యోదయం"]) expect(t).toContain(w);
+  });
+
+  test("సామెతలు, పద్యం, అక్షరం", async ({ request }) => {
+    expect(await toolText(request, "sametalu", { word: "ఆవు", limit: 2 })).toMatch(/1\. .*ఆవు/);
+    expect(await toolText(request, "padyam", { topic: "ఆకలి" })).toContain("మిరియాల వెంకటరత్నం");
+    expect(await toolText(request, "aksharam", { letter: "క" })).toContain("కాకి");
+    expect(await toolText(request, "aksharam", { letter: "Z" })).toContain("దొరకలేదు");
+  });
+});
+
+test.describe("రోజూ పాఠం వీడియో (/api/poem-video)", () => {
+  test("JPEG పేజీలు + వాక్యాలు → MP4", async ({ request }) => {
+    // చిన్న JPEG (1x1) — నిజమైన పోస్టర్ కాదు, ffmpeg దారి పని చేస్తుందో చూడటానికి
+    const jpeg = Buffer.from(
+      "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==",
+      "base64",
+    );
+    const res = await request.post("/api/poem-video", {
+      multipart: { page: { name: "p1.jpg", mimeType: "image/jpeg", buffer: jpeg }, text: "ఈ రోజు తెలుగు నేర్చుకుందాం." },
+      timeout: 60_000,
+    });
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("video/mp4");
+    const body = await res.body();
+    expect(body.subarray(4, 8).toString()).toBe("ftyp");
+  });
+
+  test("తప్పు ఫైల్ తిరస్కరిస్తుంది", async ({ request }) => {
+    const res = await request.post("/api/poem-video", {
+      multipart: { page: { name: "x.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not a jpeg") }, text: "అ" },
+    });
+    expect(res.status()).toBe(400);
+  });
+});
+
+test.describe("చాట్ జవాబు కార్డులు (json-render)", () => {
+  test("ప్రశ్న అడిగితే కార్డు వస్తుంది", async ({ page }) => {
+    await page.goto("/");
+    const box = page.getByLabel("మీ ప్రశ్న");
+    await expect(box).toBeVisible({ timeout: 15_000 });
+    await expect(async () => {
+      await box.fill("ఒక సామెత చెప్పండి");
+      await box.press("Enter");
+      await expect(page.locator(".rb-ask-card").first()).toBeVisible({ timeout: 3000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(page.locator(".rb-ask-card.is-main")).toHaveCount(1);
+    await expect(page.locator(".rb-ask-card__link").first()).toHaveAttribute("href", /\//);
+  });
+});
+
+test("package.json లో vercel-labs సాధనాలు", () => {
+  const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { dependencies: Record<string, string>; devDependencies: Record<string, string> };
+  const all = { ...pkg.dependencies, ...pkg.devDependencies };
+  for (const p of ["mcp-handler", "@json-render/core", "@json-render/react", "ffmpeg-static", "emulate"]) expect(all[p], p).toBeTruthy();
+});

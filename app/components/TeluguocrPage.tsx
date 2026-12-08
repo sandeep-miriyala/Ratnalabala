@@ -175,7 +175,7 @@ export default function TeluguOcrPage() {
      model download (~280MB), cached by the browser afterward.
   ================================================================ */
   const runHTR = async (target: File | Blob): Promise<string> => {
-    setProgress("HTR మోడల్ లోడ్ అవుతోంది (మొదటిసారి మాత్రమే, ~280MB)...");
+    setProgress("HTR మోడల్ లోడ్ అవుతోంది (మొదటిసారి మాత్రమే, ~280MB)…");
     const { pipeline, env } = await import("@huggingface/transformers");
     env.allowRemoteModels = true;
     env.useBrowserCache = true;
@@ -183,7 +183,7 @@ export default function TeluguOcrPage() {
     if (!modelCache.current) {
       modelCache.current = await pipeline("image-to-text", "Xenova/trocr-base-printed");
     }
-    setProgress("HTR గుర్తింపు జరుగుతోంది...");
+    setProgress("HTR గుర్తింపు జరుగుతోంది…");
     const base64 = await toBase64(target);
     const result = await modelCache.current(base64);
     if (Array.isArray(result) && result[0]?.generated_text) return result[0].generated_text.trim();
@@ -216,7 +216,7 @@ export default function TeluguOcrPage() {
     if (!serverUrl.trim()) {
       throw new Error("PaddleOCR సర్వర్ URL ఇవ్వలేదు — క్రింద ఫీల్డ్‌లో మీ సొంత PaddleOCR సర్వర్ URL నమోదు చేయండి.");
     }
-    setProgress("PaddleOCR సర్వర్‌కు పంపుతోంది...");
+    setProgress("PaddleOCR సర్వర్‌కు పంపుతోంది…");
     const form = new FormData();
     form.append("file", target instanceof File ? target : new File([target], "image.png"));
 
@@ -238,7 +238,7 @@ export default function TeluguOcrPage() {
     startTimer();
 
     try {
-      setProgress("చిత్రాన్ని ప్రాసెస్ చేస్తోంది...");
+      setProgress("చిత్రాన్ని ప్రాసెస్ చేస్తోంది…");
       const processed = (await resizeImageFile(file, MIN_IMAGE_WIDTH, 1200)) as Blob;
 
       let text = "";

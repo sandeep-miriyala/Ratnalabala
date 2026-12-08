@@ -262,7 +262,7 @@ export default function MlechhaBhashaPage() {
             <textarea
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
-              placeholder={isEncode ? "ఇక్కడ రాయండి (ఉదా: రాముడు)..." : "ఇక్కడ రాయండి (ఉదా: కరా కము కడు)..."}
+              placeholder={isEncode ? "ఇక్కడ రాయండి (ఉదా: రాముడు)…" : "ఇక్కడ రాయండి (ఉదా: కరా కము కడు)…"}
               rows={isMobile ? 5 : 9}
               style={S.input}
             />

@@ -286,7 +286,7 @@ export default function PoemBrowser({ poetId, poetryName, authors, toolName, hea
       {/* SEARCH + VIEW MODE */}
       <TextField
         fullWidth
-        placeholder="పద్యం కోసం వెతకండి..."
+        placeholder="పద్యం కోసం వెతకండి…"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         inputProps={{ "aria-label": "పద్యం కోసం వెతకండి" }}

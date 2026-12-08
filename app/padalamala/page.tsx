@@ -140,7 +140,7 @@ function WordChip({
       borderRadius: "10px", overflow: "hidden",
       border: `1.5px solid ${alpha(color, isActive ? 0.9 : 0.25)}`,
       background: isActive ? color : alpha(color, 0.06),
-      transition: "all 0.18s",
+      transition: "transform 0.18s, background-color 0.18s, border-color 0.18s, box-shadow 0.18s",
       "&:hover": { background: alpha(color, 0.15) },
     }}>
       {/* Word label */}
@@ -168,7 +168,7 @@ function WordChip({
             color: isActive ? "#fff" : color,
             background: isActive ? alpha("#fff", 0.15) : "transparent",
             "&:hover": { background: alpha(color, 0.2) },
-            transition: "all 0.15s",
+            transition: "transform 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s",
           }}
         >
           {isActive

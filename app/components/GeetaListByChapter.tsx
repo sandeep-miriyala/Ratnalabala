@@ -206,7 +206,7 @@ const GeetaListByChapter: React.FC<Props> = ({ chapter, poetryName, authors }) =
       </Typography>
 
       <TextField
-        label="శ్లోకం కోసం వెతకండి..."
+        label="శ్లోకం కోసం వెతకండి…"
         fullWidth
         value={search}
         onChange={(e) => setSearch(e.target.value)}

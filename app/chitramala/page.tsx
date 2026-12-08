@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Box, Typography } from "@yuktishaalaa/yuktai/ui";
 import PoemInput from "@/app/components/PoemInput";
 import ChitramalaCanvaEditor from "@/app/components/ChitramalaCanvaEditor";
@@ -24,6 +24,9 @@ export default function ChitramalaPage() {
 
   /* ఫాంట్ల సంఖ్య main.py నుండి — ఇక్కడ పేర్లు రాసి ఉంచము */
   const { fonts } = useTeluguFonts();
+  // ఫాంట్ల జాబితా browser cache లో ముందే ఉండవచ్చు: సంఖ్య page లోడ్ అయ్యాకే చూపిస్తాం (hydration తేడా రాకుండా)
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   return (
     <>
@@ -55,7 +58,7 @@ export default function ChitramalaPage() {
           </li>
           <li>
             🔤 <b>తెలుగు ఫాంట్లు & ఫాంట్ సైజ్:</b> చిత్రమాలలో
-            <b> {fonts.length > 0 ? `${fonts.length} ` : ""}తెలుగు ఫాంట్లు</b> అందుబాటులో ఉన్నాయి
+            <b> {mounted && fonts.length > 0 ? `${fonts.length} ` : ""}తెలుగు ఫాంట్లు</b> అందుబాటులో ఉన్నాయి
             (ఎంపిక జాబితాలో ప్రతి పేరు ఆ ఫాంట్‌లోనే కనిపిస్తుంది).
             అవసరానికి అనుగుణంగా <b>ఫాంట్ సైజ్‌ను కూడా మార్చుకోవచ్చు</b>.
           </li>

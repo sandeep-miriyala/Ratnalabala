@@ -5,16 +5,41 @@
 
    • 170 బొమ్మల్లో యాదృచ్ఛికంగా 16, కింద పదం — మెల్లగా కదులుతూ (marquee)
    • చిన్న webp బొమ్మలు (CarttonByLetter/thumbs, ~5KB), కనిపించినప్పుడే లోడ్
-   • ఒక బొమ్మ నొక్కితే "బొమ్మ చూడు – పదం నేర్చుకో" ఆట అదే బొమ్మతో తెరుచుకుంటుంది
+   • ఒక బొమ్మ నొక్కితే "బొమ్మ చూడు – పదం చెప్పు" ఆట (PictureGame) అదే బొమ్మతో, ఇదే పేజీలో తెరుచుకుంటుంది
    • మౌస్ పెడితే / ఆపు బటన్‌తో ఆగుతుంది; కదలిక తగ్గించమన్నవారికి నిలకడగా (అడ్డంగా జరిపే వరుస)
    • యాదృచ్ఛిక ఎంపిక browser లోనే (server HTML లో ఖాళీ పట్టీ — hydration తేడా లేదు)
    ═══════════════════════════════════════════════════════════════ */
 
 import { useCallback, useEffect, useState } from "react";
-import { IconButton } from "@yuktishaalaa/yuktai/ui";
-import { ImageIcon, PauseIcon, PlayIcon, ShuffleIcon } from "@yuktishaalaa/yuktai/icons";
-import { cartoonThumb, cartoonWord, loadCartoonFiles } from "@/lib/cartoonIndex";
-import WordSlideshow from "./WordSlideshow";
+import { Button, IconButton } from "@yuktishaalaa/yuktai/ui";
+import { DownloadIcon, ImageIcon, PauseIcon, PlayIcon, ShuffleIcon } from "@yuktishaalaa/yuktai/icons";
+import { CARTOON_FOLDER, cartoonThumb, cartoonWord, loadCartoonFiles } from "@/lib/cartoonIndex";
+import PictureGame from "./PictureGame";
+
+/** అన్ని బొమ్మలు ఒక ZIP గా (JSZip నొక్కినప్పుడే లోడ్ అవుతుంది) */
+async function downloadAll(files: string[]) {
+  const { default: JSZip } = await import("jszip");
+  const zip = new JSZip();
+  const folder = zip.folder("Ratnalabala-Bommalu")!;
+  for (let i = 0; i < files.length; i += 8) {
+    const part = await Promise.all(
+      files.slice(i, i + 8).map(async (f) => {
+        const r = await fetch(`${CARTOON_FOLDER}${encodeURIComponent(f)}`);
+        if (!r.ok) throw new Error(f);
+        return [f, await r.blob()] as const;
+      }),
+    );
+    part.forEach(([f, b]) => folder.file(f, b));
+  }
+  const url = URL.createObjectURL(await zip.generateAsync({ type: "blob" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "Ratnalabala-Bommalu.zip";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
 
 const SHOW = 16;
 
@@ -32,6 +57,8 @@ export default function PictureStrip() {
   const [picks, setPicks] = useState<string[]>([]);
   const [paused, setPaused] = useState(false);
   const [openWord, setOpenWord] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [zipping, setZipping] = useState<"idle" | "busy" | "error">("idle");
 
   useEffect(() => {
     let alive = true;
@@ -49,7 +76,20 @@ export default function PictureStrip() {
     };
   }, []);
 
-  const onOpened = useCallback(() => setOpenWord(null), []);
+  const open = useCallback((w: string | null) => {
+    setOpenWord(w);
+    setPlaying(true);
+    setPaused(true); // ఆడుతున్నప్పుడు పైన బొమ్మలు కదలకుండా
+  }, []);
+  const zipAll = async () => {
+    setZipping("busy");
+    try {
+      await downloadAll(all);
+      setZipping("idle");
+    } catch {
+      setZipping("error");
+    }
+  };
 
   return (
     <div className="rb-pics">
@@ -74,7 +114,7 @@ export default function PictureStrip() {
                 const w = cartoonWord(f);
                 return (
                   <li key={`${copy}-${f}`} aria-hidden={copy === 1 ? true : undefined}>
-                    <button type="button" className="rb-pics__card" onClick={() => setOpenWord(w)} tabIndex={copy === 1 ? -1 : 0} aria-label={`${w} — బొమ్మతో ఆట తెరవండి`}>
+                    <button type="button" className="rb-pics__card" onClick={() => open(w)} tabIndex={copy === 1 ? -1 : 0} aria-label={`${w} — బొమ్మతో ఆట తెరవండి`}>
                       <img src={cartoonThumb(f)} alt="" width={120} height={120} loading="lazy" decoding="async" />
                       <span lang="te">{w}</span>
                     </button>
@@ -88,8 +128,18 @@ export default function PictureStrip() {
         )}
       </div>
 
-      {/* పూర్తి ఆట + అన్ని బొమ్మల డౌన్‌లోడ్ */}
-      <WordSlideshow openWord={openWord} onOpened={onOpened} />
+      <div className="rb-pics__actions">
+        <Button variant="contained" onClick={() => (playing ? setPlaying(false) : open(null))} disabled={!all.length} startIcon={playing ? undefined : <PlayIcon size={18} />} className="rb-pics__play" aria-expanded={playing}>
+          {playing ? "ఆట మూసివేయి" : `ఆట మొదలు · ${all.length} బొమ్మలు`}
+        </Button>
+        <Button variant="text" onClick={() => void zipAll()} disabled={!all.length || zipping === "busy"} startIcon={<DownloadIcon size={18} />}>
+          {zipping === "busy" ? "ZIP తయారవుతోంది…" : "అన్ని బొమ్మలు (ZIP)"}
+        </Button>
+        {zipping === "error" && <span role="status">ZIP కాలేదు, మళ్ళీ ప్రయత్నించండి.</span>}
+      </div>
+
+      {/* ఆట: ఇదే పేజీలో */}
+      {playing && <PictureGame key={openWord ?? "start"} files={all} startWord={openWord} onClose={() => setPlaying(false)} />}
     </div>
   );
 }
