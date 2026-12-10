@@ -70,7 +70,7 @@ export type TeluguFont =
 
   | "PottiSreeramulu"
 
-  | "TiroSundaraTelugu-Regular"
-
+  | "TiroSundaraTelugu-Regular" 
   | "NATS"
+  |"ramsha"
   | "NATS-Italic";

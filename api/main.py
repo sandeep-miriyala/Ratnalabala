@@ -311,6 +311,7 @@ FONT_FILES: dict[str, tuple[tuple[str, ...], int, bool]] = {
     "SeelaVeerraju": (("SeelaVeerraju.otf", "SeelaVeerraju.ttf"), 400, False),
     "SPBalasubrahmanyam": (("SPBalasubrahmanyam.otf", "SPBalasubrahmanyam.ttf"), 400, False),
     "Syamala Ramana": (("Syamala Ramana.otf",), 400, False),
+    "Ramsha": (("Ramsha.otf",), 400, False),
 }
 
 # ప్రత్యేక OpenType సెట్టింగ్‌లు (అరుదు)

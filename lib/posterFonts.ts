@@ -253,5 +253,12 @@ export const POSTER_FONTS: PosterFont[] = [
   "value": "Syamala Ramana",
   "file": "Syamala Ramana.otf",
   "weight": 400
+ },
+ {
+  "label": "రాంషా",
+  "value": "ramsha",
+  "file": "Ramsha.otf",
+  "weight": 400
  }
+
 ];
