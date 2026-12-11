@@ -279,13 +279,16 @@ test.describe("మెనూ, సహాయం బటన్", () => {
 test.describe("Google తో ప్రవేశం (ఐచ్ఛికం)", () => {
   const me = (user: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: true, user }) });
 
-  test("ప్రవేశించని వారికి: ఐచ్ఛికం అని, Google link ఇదే పేజీకి తిరిగి వచ్చేలా", async ({ page }) => {
+  test("ప్రవేశించని వారికి: పై పట్టీలో ఒకే బటన్, ఇదే పేజీకి తిరిగి వచ్చేలా", async ({ page }) => {
     await page.route("**/api/main?endpoint=user_me", (r) => r.fulfill(me(null)));
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/panchangam");
-    await page.locator(".rb-nav__desktop").getByRole("button", { name: /ప్రవేశించండి/ }).click();
-    await expect(page.getByText("ఐచ్ఛికం", { exact: false }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: /Google తో ప్రవేశించండి/ })).toHaveAttribute("href", /\/api\/auth\/google\/start\?next=%2Fpanchangam/);
+    const btn = page.locator(".rb-nav__desktop").getByRole("link", { name: /ప్రవేశ/ });
+    await expect(btn).toBeVisible();
+    await expect(btn).toHaveAttribute("href", /\/api\/auth\/google\/start\?next=%2Fpanchangam/);
+    // ఫోన్‌లో కూడా పైనే చిన్న "ప్రవేశం" బటన్
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator(".rb-nav__compact-tools").getByRole("link", { name: "ప్రవేశం" })).toBeVisible();
   });
 
   test("ప్రవేశించిన వారికి: పేరు, బయటకు, ఖాతా తొలగింపు (రెండు దశల్లో)", async ({ page }) => {
@@ -303,7 +306,7 @@ test.describe("Google తో ప్రవేశం (ఐచ్ఛికం)", () 
     await expect(page.getByRole("button", { name: "అవును, తొలగించు" })).toBeVisible();
     await page.getByRole("button", { name: "వద్దు" }).click();
     await page.getByRole("button", { name: "బయటకు వెళ్ళండి" }).click();
-    await expect(page.locator(".rb-nav__desktop").getByRole("button", { name: /ప్రవేశించండి/ })).toBeVisible();
+    await expect(page.locator(".rb-nav__desktop").getByRole("link", { name: /ప్రవేశ/ })).toBeVisible();
   });
 
   test("Google నుంచి తిరిగి వచ్చాక ఒక్క మాట, URL శుభ్రం", async ({ page }) => {

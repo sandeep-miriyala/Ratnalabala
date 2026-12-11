@@ -265,7 +265,7 @@ function DesktopNav({ compact, pathname, withFavorite }: { compact: boolean; pat
       {withFavorite && <ModuleFavoriteButton />}
       <StyleToggle compact={compact} />
       <ThemeToggleButton variant={compact ? "icon" : "bar"} />
-      <UserButton />
+      <UserButton variant={compact ? "compact" : "bar"} />
     </>
   );
 }
@@ -434,6 +434,7 @@ function NavbarView({ pathname, withFavorite }: { pathname: string | null; withF
           <div className="rb-nav__compact-tools">
             <StyleToggle compact />
             {withFavorite && <ModuleFavoriteButton />}
+            <UserButton variant="mini" />
             <Button onClick={() => setDrawerOpen(true)} aria-expanded={drawerOpen} aria-haspopup="dialog" startIcon={<MenuIcon />} className="rb-nav__pill rb-nav__outline">
               మెనూ
             </Button>

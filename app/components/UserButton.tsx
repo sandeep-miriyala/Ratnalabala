@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { Popover, Tooltip } from "@yuktishaalaa/yuktai/ui";
-import { LoginIcon, LogoutIcon, PersonIcon, ShieldCheckIcon, DeleteIcon } from "@yuktishaalaa/yuktai/icons";
+import { LoginIcon, LogoutIcon, ShieldCheckIcon, DeleteIcon } from "@yuktishaalaa/yuktai/icons";
 import { useUser, takeLoginResult } from "@/lib/useUser";
 
 const RESULT_TEXT = {
@@ -14,6 +14,8 @@ const RESULT_TEXT = {
   failed: "ప్రవేశం కాలేదు. మళ్ళీ ప్రయత్నించండి.",
   expired: "ప్రవేశం సమయం మించింది. మళ్ళీ నొక్కండి.",
   off: "Google ప్రవేశం ఇంకా ఏర్పాటు కాలేదు.",
+  start: "ప్రవేశించడానికి పైన వ్యక్తి గుర్తు (ఫోన్‌లో: మెనూ) → \"Google తో ప్రవేశించండి\" నొక్కండి.",
+  cancelled: "ప్రవేశం రద్దు చేశారు. లాగిన్ లేకుండానే అన్నీ వాడవచ్చు.",
 } as const;
 
 function initial(name: string) {
@@ -100,7 +102,7 @@ export function LoginResultNote() {
   useEffect(() => {
     const r = takeLoginResult();
     if (!r) return;
-    setBad(r !== "ok");
+    setBad(r === "failed" || r === "expired");
     setNote(RESULT_TEXT[r]);
     const t = window.setTimeout(() => setNote(null), 6000);
     return () => window.clearTimeout(t);
@@ -112,27 +114,60 @@ export function LoginResultNote() {
   ) : null;
 }
 
-export default function UserButton({ variant = "icon" }: { variant?: "icon" | "row" }) {
-  const { ready, enabled, user } = useUser();
+/**
+ * variant:
+ *   "bar"     — పై మెనూ పట్టీలో పూర్తి బటన్: "Google తో ప్రవేశించండి" (ఒక్క నొక్కు → Google)
+ *   "compact" — ఇరుకైన desktop పట్టీ: "Google ప్రవేశం"
+ *   "mini"    — ఫోన్ పై పట్టీ: "ప్రవేశం" అనే చిన్న బటన్
+ *   "row"     — ☰ మెనూ (drawer) లో ఒక వరుస
+ * ప్రవేశించాక అన్నిటిలో: పేరు మొదటి అక్షరం → నొక్కితే బయటకు / ఖాతా తొలగింపు.
+ */
+export default function UserButton({ variant = "bar" }: { variant?: "bar" | "compact" | "mini" | "row" }) {
+  const { ready, user, signInHref } = useUser();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [href, setHref] = useState("/api/auth/google/start");
 
-  if (!ready || !enabled) return null;
+  // ఈ పేజీకే తిరిగి రావడానికి (browser లో మాత్రమే తెలుస్తుంది)
+  useEffect(() => setHref(signInHref()), [signInHref]);
 
-  const label = user ? `${user.name} — ఖాతా` : "ప్రవేశించండి (ఐచ్ఛికం)";
+  // మొదటి జవాబు వచ్చేవరకు ఏమీ చూపించం (ప్రవేశించిన వారికి ఒక క్షణం "ప్రవేశించండి" కనిపించకుండా)
+  if (!ready) return null;
+
   const open = (e: React.MouseEvent<HTMLElement>) => setAnchor(e.currentTarget);
+  const tip = "ఐచ్ఛికం: Google నుంచి పేరు, email మాత్రమే. ప్రవేశించకుండానే అన్నీ వాడవచ్చు.";
 
+  /* ప్రవేశించని వారికి: ఒకే బటన్, నేరుగా Google కి */
+  if (!user) {
+    if (variant === "row")
+      return (
+        <a href={href} className="rb-user__row">
+          <LoginIcon size={20} aria-hidden="true" />
+          <span>Google తో ప్రవేశించండి</span>
+          <span className="rb-user__opt">ఐచ్ఛికం</span>
+        </a>
+      );
+    return (
+      <Tooltip title={tip}>
+        <a href={href} className={`rb-user__signin${variant === "bar" ? "" : " is-compact"}`}>
+          <LoginIcon size={18} aria-hidden="true" />
+          {variant === "mini" ? "ప్రవేశం" : variant === "compact" ? "Google ప్రవేశం" : "Google తో ప్రవేశించండి"}
+        </a>
+      </Tooltip>
+    );
+  }
+
+  const label = `${user.name} — ఖాతా`;
   return (
     <>
       {variant === "row" ? (
         <button type="button" className="rb-user__row" onClick={open} aria-haspopup="dialog" aria-expanded={!!anchor}>
-          {user ? <span className="rb-user__avatar" aria-hidden="true">{initial(user.name)}</span> : <PersonIcon size={20} aria-hidden="true" />}
-          <span>{user ? user.name : "Google తో ప్రవేశించండి"}</span>
-          {!user && <span className="rb-user__opt">ఐచ్ఛికం</span>}
+          <span className="rb-user__avatar" aria-hidden="true">{initial(user.name)}</span>
+          <span>{user.name}</span>
         </button>
       ) : (
         <Tooltip title={label}>
           <button type="button" className="rb-user__btn" onClick={open} aria-label={label} aria-haspopup="dialog" aria-expanded={!!anchor}>
-            {user ? <span className="rb-user__avatar" aria-hidden="true">{initial(user.name)}</span> : <PersonIcon size={20} aria-hidden="true" />}
+            <span className="rb-user__avatar" aria-hidden="true">{initial(user.name)}</span>
           </button>
         </Tooltip>
       )}
