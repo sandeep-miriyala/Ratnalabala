@@ -8,6 +8,8 @@
 //                                (అసలు ఫైల్ తీసేస్తుంది), ప్రతి బొమ్మకు thumbs/<పదం>.webp (200px)
 //                                తయారు చేస్తుంది, పాత thumbs తీసేస్తుంది, index.json రాస్తుంది.
 // 2. public/words/            — .png / .jpg / .jpeg వేస్తే → .webp (site ఇదే చదువుతుంది).
+//                                ప్రతి కొత్త పదం బొమ్మ (Word pictures workflow తెచ్చేవి) కార్టూన్ గ్యాలరీలోకి
+//                                కూడా: CarttonByLetter/<పదం>.png + thumb + index.json — ముంగిలి పట్టీ, ఆటలో కనిపిస్తాయి.
 // 3. public/Fonts/            — కొత్త .ttf / .otf / .woff / .woff2 వేస్తే → api/fonts_auto.json లో
 //                                చేరుస్తుంది; api/main.py దాన్ని font జాబితాలో కలుపుతుంది.
 //
@@ -114,6 +116,21 @@ async function words(sharp) {
   if (n) log(`పదం బొమ్మలు: ${n} webp గా మార్చాం`);
 }
 
+/* ── 2b. పదం బొమ్మలు → కార్టూన్ గ్యాలరీ (ఉన్నవి దాటవేస్తాం) ───────────────────── */
+async function wordsToGallery(sharp) {
+  if (!sharp || !(await exists(WORDS))) return;
+  await mkdir(CARTOONS, { recursive: true });
+  const have = new Set((await readdir(CARTOONS)).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).map(stem));
+  let n = 0;
+  for (const f of (await readdir(WORDS)).filter((x) => /\.webp$/i.test(x))) {
+    const word = stem(f);
+    if (have.has(word)) continue;
+    await sharp(path.join(WORDS, f)).png({ compressionLevel: 9 }).toFile(path.join(CARTOONS, `${word}.png`));
+    n++;
+  }
+  log(`పదం బొమ్మలు → గ్యాలరీ: ${n} కొత్తవి చేర్చాం`);
+}
+
 /* ── 3. ఫాంట్లు — main.py లో లేని కొత్త ఫైళ్ళు api/fonts_auto.json లోకి ─────── */
 export function fontEntry(file) {
   const base = stem(file);
@@ -150,8 +167,9 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
   const sharp = loadSharp();
   if (!sharp) log("sharp దొరకలేదు — బొమ్మల మార్పు దాటవేస్తున్నాం (index.json, ఫాంట్లు మాత్రం చేస్తాం)");
   try {
-    await cartoons(sharp);
-    await words(sharp);
+    await words(sharp); // ముందు png → webp
+    await wordsToGallery(sharp); // తర్వాత కొత్త పదం బొమ్మలు గ్యాలరీలోకి
+    await cartoons(sharp); // చివర thumbs + index.json (కొత్తవాటితో సహా)
     await fonts();
   } catch (e) {
     // build ఆగకూడదు — సమస్య చెప్పి ముందుకు

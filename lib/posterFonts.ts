@@ -257,7 +257,7 @@ export const POSTER_FONTS: PosterFont[] = [
  {
   "label": "రాంషా",
   "value": "ramsha",
-  "file": "Ramsha.otf",
+  "file": "Ramsha.ttf",
   "weight": 400
  }
 
