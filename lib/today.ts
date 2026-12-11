@@ -473,7 +473,8 @@ export async function drawTodayPosters(p: TodayPoster): Promise<Blob[]> {
       ]) + GAP;
     if (L.story)
       y += k.strip(y, 6, `కథ · ${L.story.title}`, [
-        ...(L.story.moral ? [{ s: `నీతి: ${L.story.moral}`, size: 36, weight: 700 as const, max: 2 }] : [{ s: L.story.text, size: 32, max: 3 }]),
+        { s: L.story.text, size: 30, max: 5 },
+        ...(L.story.moral ? [{ s: `నీతి: ${L.story.moral}`, size: 34, weight: 700 as const, max: 2 }] : []),
         { s: "పూర్తి కథ: రత్నాలబాల → కథామాల", size: 28, color: C.muted, max: 1 },
       ]) + GAP;
     if (p.poem)

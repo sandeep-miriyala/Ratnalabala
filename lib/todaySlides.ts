@@ -27,6 +27,8 @@ export type SlideSpec = {
   image?: "letter" | "word" | "kids" | "poet";
   /** ఈ slide తెరపై ఉండగా వినిపించే మాట */
   say: string;
+  /** "ఇలాంటి పదాలు": ఒక్కో పదం దాని కార్టూన్ బొమ్మతో (పదం slide లో) */
+  grid?: string[];
 };
 
 const W = 1080;
@@ -45,6 +47,14 @@ function sayLetter(letter: string, kind: string, word?: string): string {
 function sayGuninta(base: string, forms: string[]): string {
   return `${base} గుణింతం. ${forms.join(". ")}.`;
 }
+/** గుర్తులు గొంతు తప్పుగా చదవకుండా: "·" → కామా, "09:23 - 10:46" → "09:23 నుంచి 10:46 వరకు", "+" → కామా */
+function speech(t: string): string {
+  return t
+    .replace(/(\d{1,2}:\d{2})\s*[-–]\s*((?:ఉదయం|మధ్యాహ్నం|సాయంత్రం|రాత్రి)\s*)?(\d{1,2}:\d{2})/g, "$1 నుంచి $2$3 వరకు")
+    .replace(/\s*·\s*/g, ", ")
+    .replace(/\s*\+\s*/g, ", ")
+    .replace(/\s*=\s*/g, ", ");
+}
 /** "భగవద్గీత 2.47" → "భగవద్గీత, అధ్యాయం రెండు, శ్లోకం నలభై ఏడు" ("2.47" ను అంకెలా చదవకుండా) */
 function sayRef(ref: string): string {
   return ref.replace(/(\d+)\.(\d+)/, (_, c, v) => `, అధ్యాయం ${numberToTelugu(Number(c))}, శ్లోకం ${numberToTelugu(Number(v))}`);
@@ -57,12 +67,12 @@ export function todaySlides(d: TodayPoster): SlideSpec[] {
     { label: "అక్షరం", main: l.letter.letter, sub: `${l.letter.kind}${l.letter.picture ? ` · బొమ్మ: ${l.letter.picture.word}` : ""}`, image: l.letter.picture ? "letter" : undefined, say: sayLetter(l.letter.letter, l.letter.kind, l.letter.picture?.word || l.word) },
     { label: "అంకె", main: `${l.number.te}`, sub: `${l.number.n} · ${l.number.word}`, say: `ఈ రోజు అంకె ${l.number.word}.` },
     { label: "గుణింతం", main: l.guninta.base, sub: l.guninta.forms.join("  "), say: sayGuninta(l.guninta.base, l.guninta.forms) },
-    { label: "పదం", main: l.word, sub: [l.wordParts.length > 1 ? l.wordParts.join(" + ") : "", l.related.length ? `ఇంకా: ${l.related.slice(0, 5).join(", ")}` : ""].filter(Boolean).join("\n"), image: "word", say: `ఈ రోజు పదం, ${l.word}. ${l.word}.${l.related.length ? ` ఇలాంటి పదాలు. ${l.related.slice(0, 5).join(". ")}.` : ""}` },
+    { label: "పదం", main: l.word, sub: l.wordParts.length > 1 ? l.wordParts.join(" + ") : undefined, image: "word", grid: l.related.slice(0, 6), say: `ఈ రోజు పదం, ${l.word}. ${l.word}.${l.related.length ? ` ఇలాంటి పదాలు. ${l.related.slice(0, 6).join(". ")}.` : ""}` },
     ...(l.sameta ? [{ label: "సామెత", main: l.sameta.text, sub: `అర్థం: ${l.sameta.meaning}`, say: `సామెత: ${l.sameta.text}. అర్థం: ${l.sameta.meaning}` }] : []),
-    ...(l.story ? [{ label: "కథ", main: l.story.title, sub: l.story.moral ? `నీతి: ${l.story.moral}` : cut(l.story.text, 220), image: "kids" as const, say: `కథ, ${l.story.title}.${l.story.moral ? ` నీతి: ${l.story.moral}` : ""}` }] : []),
+    ...(l.story ? [{ label: "కథ", main: l.story.title, sub: [l.story.text, l.story.moral ? `నీతి: ${l.story.moral}` : ""].filter(Boolean).join("\n"), image: l.story.text.length < 200 ? ("kids" as const) : undefined, say: `కథ, ${l.story.title}. ${l.story.text}${l.story.moral ? ` నీతి: ${l.story.moral}` : ""}` }] : []),
     ...(d.poem ? [{ label: "పద్యం", main: d.poem.title, sub: `${cut(d.poem.text, 380)}\n— మిరియాల వెంకటరత్నం`, image: "poet" as const, say: `పద్యం, ${d.poem.title}. ${cutSay(d.poem.text, 380)}` }] : []),
     ...(l.gita ? [{ label: "గీత", main: l.gita.ref, sub: [cut(l.gita.sloka, 240), l.gita.meaning ? `భావం: ${cut(l.gita.meaning, 220)}` : ""].filter(Boolean).join("\n"), say: `గీత, ${sayRef(l.gita.ref)}. ${cutSay(l.gita.sloka, 220)}${l.gita.meaning ? ` భావం: ${cutSay(l.gita.meaning, 220)}` : ""}` }] : []),
-    { label: "సంధి", main: `${l.sandhi.before} = ${l.sandhi.after}`, sub: [l.sandhi.name, l.sandhi.meaning ? `అర్థం: ${l.sandhi.meaning}` : ""].filter(Boolean).join("\n"), say: `సంధి, ${l.sandhi.name}. ${l.sandhi.before} అంటే ${l.sandhi.after}.${l.sandhi.meaning ? ` అర్థం: ${l.sandhi.meaning}` : ""}` },
+    { label: "సంధి", main: `${l.sandhi.before} = ${l.sandhi.after}`, sub: [l.sandhi.name, l.sandhi.meaning ? `అర్థం: ${l.sandhi.meaning}` : ""].filter(Boolean).join("\n"), say: `సంధి, ${l.sandhi.name}. ${l.sandhi.before.replace(/\s*\+\s*/g, ", ")} కలిస్తే ${l.sandhi.after}.${l.sandhi.meaning ? ` అర్థం: ${l.sandhi.meaning}` : ""}` },
     { label: "సమాసం", main: l.samasa.samasa, sub: `విగ్రహం: ${l.samasa.vigraha}\n${l.samasa.name}`, say: `సమాసం, ${l.samasa.name}. ${l.samasa.samasa}. విగ్రహం: ${l.samasa.vigraha}.` },
     { label: "పంచాంగం", main: d.city || "పంచాంగం", sub: [...d.panchangLines, d.festival ? `ఈ రోజు: ${d.festival}` : ""].filter(Boolean).join("\n"), say: `పంచాంగం${d.city ? `, ${d.city}` : ""}. ${d.panchangLines.join(". ")}.${d.festival ? ` ఈ రోజు ${d.festival}.` : ""}` },
     { label: "తిథి", main: d.day.tithi, sub: `${d.day.paksha}\n${d.day.tithiEnd}`, say: `తిథి ${d.day.tithi}, ${d.day.paksha}.` },
@@ -73,7 +83,7 @@ export function todaySlides(d: TodayPoster): SlideSpec[] {
     { label: "ఋతువు", main: d.day.ritu, sub: "ఋతువు", say: `${d.day.ritu} ఋతువు.` },
     { label: "ఆయనం", main: d.day.ayana, sub: `సూర్యుడు ${d.day.ayana.startsWith("ఉత్తర") ? "ఉత్తరం" : "దక్షిణం"} వైపు`, say: `${d.day.ayana}.` },
   ];
-  const numbered: SlideSpec[] = items.map((it, i) => ({ ...it, kind: "item", num: i + 1, say: `${numberToTelugu(i + 1)}. ${it.say}` }));
+  const numbered: SlideSpec[] = items.map((it, i) => ({ ...it, kind: "item", num: i + 1, say: speech(`${numberToTelugu(i + 1)}. ${it.say}`) }));
   return [
     { kind: "title", main: "ఈ రోజు తెలుగు నేర్చుకుందాం", sub: d.dateLine, image: "kids", say: `ఈ రోజు తెలుగు నేర్చుకుందాం. ${d.dateLine}.` },
     ...numbered,
@@ -94,6 +104,8 @@ export async function drawTodaySlides(d: TodayPoster, specs: SlideSpec[], onEach
     wordImg(l.word),
   ]);
   const pics = { kids, poet, letter: letterPic, word: wordPic } as const;
+  const gridWords = [...new Set(specs.flatMap((sp) => sp.grid ?? []))];
+  const gridPics = new Map(await Promise.all(gridWords.map(async (w) => [w, await wordImg(w)] as const)));
   const items = specs.filter((s) => s.kind === "item").length;
   const digits = (n: number | string) => (d.teluguDigits ? toTeluguDigits(n) : String(n));
 
@@ -207,16 +219,25 @@ export async function drawTodaySlides(d: TodayPoster, specs: SlideSpec[], onEach
       const room = bottom - top;
       const im = s.image ? pics[s.image] : null;
       const hasSub = !!s.sub;
-      const imgBox = im ? (hasSub ? 520 : 680) : 0;
+      // ఇలాంటి పదాలు: 3 వరుసలో, ఒక్కో పదం బొమ్మ + పేరు
+      const grid = s.grid ?? [];
+      const cols = 3;
+      const rows = Math.ceil(grid.length / cols);
+      const cellW = (W - PAD * 2) / cols;
+      const cellImg = 200;
+      const cellH = cellImg + 90;
+      const gridH = rows ? 70 + rows * cellH : 0;
+      const imgBox = im ? (grid.length ? 380 : hasSub ? 520 : 680) : 0;
       const imgH = im ? Math.min(imgBox, (im.height / im.width) * (W - PAD * 2)) : 0;
       const afterImg = imgH ? 40 : 0;
-      const mainMax = hasSub ? Math.min((room - imgH - afterImg) * 0.55, 620) : room - imgH - afterImg;
-      const m = fit(s.main, W - PAD * 2, mainMax, im ? 160 : 220, 56, 700, HEAD, 1.22);
+      const free = room - gridH;
+      const mainMax = hasSub ? Math.min((free - imgH - afterImg) * 0.55, 620) : free - imgH - afterImg;
+      const m = fit(s.main, W - PAD * 2, mainMax, im ? (grid.length ? 130 : 160) : 220, 56, 700, HEAD, 1.22);
       const mainH = m.lines.length * m.lh;
       const subGap = hasSub ? 44 : 0;
-      const sub = hasSub ? fit(s.sub!, W - PAD * 2, room - imgH - afterImg - mainH - subGap, s.sub!.length < 90 ? 66 : 56, 30, 400, BODY_FAMILY, 1.45) : null;
-      const subH = sub ? Math.min(sub.lines.length * sub.lh, room - imgH - afterImg - mainH - subGap) : 0;
-      const block = imgH + afterImg + mainH + subGap + subH;
+      const sub = hasSub ? fit(s.sub!, W - PAD * 2, free - imgH - afterImg - mainH - subGap, s.sub!.length < 90 ? 66 : 56, 30, 400, BODY_FAMILY, 1.45) : null;
+      const subH = sub ? Math.min(sub.lines.length * sub.lh, free - imgH - afterImg - mainH - subGap) : 0;
+      const block = imgH + afterImg + mainH + subGap + subH + gridH;
       let y = top + Math.max(0, (room - block) / 2.2);
       if (im) {
         drawImage(im, PAD, y, W - PAD * 2, imgH);
@@ -229,10 +250,31 @@ export async function drawTodaySlides(d: TodayPoster, specs: SlideSpec[], onEach
       if (sub) {
         y += subGap;
         for (const line of sub.lines) {
-          if (y + sub.lh > bottom + 4) break;
+          if (y + sub.lh > bottom - gridH + 4) break;
           center(line, y, font(400, sub.size), C.muted);
           y += sub.lh;
         }
+      }
+      if (grid.length) {
+        y += 30;
+        center("ఇలాంటి పదాలు", y, font(700, 40), C.accent);
+        y += 70;
+        grid.forEach((w, k) => {
+          const cx = PAD + (k % cols) * cellW;
+          const cy = y + Math.floor(k / cols) * cellH;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.roundRect(cx + 10, cy, cellW - 20, cellH - 14, 24);
+          ctx.fill();
+          const pic = gridPics.get(w) ?? null;
+          if (pic) drawImage(pic, cx + 20, cy + 10, cellW - 40, cellImg - 10);
+          const f = fit(w, cellW - 40, 70, pic ? 48 : 64, 28, 700, HEAD, 1.1);
+          const ty = pic ? cy + cellImg + 8 : cy + (cellH - 14 - f.lh) / 2;
+          ctx.font = font(700, f.size, HEAD);
+          ctx.fillStyle = C.ink;
+          const t = f.lines[0] ?? w;
+          ctx.fillText(t, cx + (cellW - ctx.measureText(t).width) / 2, ty);
+        });
       }
     }
     out.push(await new Promise<Blob>((ok, bad) => cv.toBlob((b) => (b ? ok(b) : bad(new Error("jpeg"))), "image/jpeg", quality)));

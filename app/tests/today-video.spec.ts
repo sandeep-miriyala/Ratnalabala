@@ -33,6 +33,10 @@ test("వీడియో: తెలుగు % ప్రగతి, ప్రత�
   expect(all).toMatch(/ఈ రోజు అక్షరం, \S+\. ఇది (అచ్చు|హల్లు)\./);
   expect(all).toMatch(/గుణింతం\. \S+\. \S+ా\. \S+ి\./);
   expect(all).not.toMatch(/ఈ రోజు అంకె \d/);
+  // పదం: ఇలాంటి పదాలు; కథ: పూర్తి కథ; గుర్తులు (+ · -) మాటలో లేవు
+  expect(all).toMatch(/ఇలాంటి పదాలు\./);
+  expect(all).toMatch(/కథ, [^.]+\. .{20,}/);
+  expect(all).not.toMatch(/[+·]| - /);
   await expect(page.locator("#rb-video-preview").getByRole("button", { name: /WhatsApp లో పంపండి/ })).toBeVisible();
   await expect(page.locator("#rb-video-preview").getByRole("button", { name: "డౌన్‌లోడ్" })).toBeVisible();
   // శీర్షిక + కనీసం 14 భాగాలు + ముగింపు; ప్రతి slide కి ఒక మాట

@@ -261,14 +261,17 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
     : [];
   const doneCount = rows.filter((r) => done.includes(r.id)).length;
 
+  /** "ఉ 06:12" → "ఉదయం 06:12" (పోస్టర్, వీడియో, మాటలో పొట్టి గుర్తులు అర్థం కావు) */
+  const fullTime = (t: string) =>
+    t.replace(/(^|[\s–-])ఉ(?=\s)/g, "$1ఉదయం").replace(/(^|[\s–-])మ(?=\s)/g, "$1మధ్యాహ్నం").replace(/(^|[\s–-])సా(?=\s)/g, "$1సాయంత్రం").replace(/(^|[\s–-])రా(?=\s)/g, "$1రాత్రి");
   const poster = (l: Learning): TodayPoster => ({
     font,
     dateLine,
     panchangLines: [
       `సూర్యోదయం ${p.sunrise} · సూర్యాస్తమయం ${p.sunset}`,
-      `రాహుకాలం ${p.rahuKaal.replace(/(^|[\s–-])ఉ(?=\s)/g, "$1ఉదయం").replace(/(^|[\s–-])మ(?=\s)/g, "$1మధ్యాహ్నం").replace(/(^|[\s–-])సా(?=\s)/g, "$1సాయంత్రం")}`,
+      `రాహుకాలం ${fullTime(p.rahuKaal)}`,
     ],
-    day: { tithi: p.tithi, tithiEnd: p.tithiEnd, paksha: p.paksha, nak: p.nak, nakEnd: p.nakEnd, vara: p.vara, samvatsara: p.samvatsara, ayana: p.ayana, masa: p.masa, ritu: p.ritu },
+    day: { tithi: p.tithi, tithiEnd: fullTime(p.tithiEnd), paksha: p.paksha, nak: p.nak, nakEnd: fullTime(p.nakEnd), vara: p.vara, samvatsara: p.samvatsara, ayana: p.ayana, masa: p.masa, ritu: p.ritu },
     festival,
     city,
     learning: l,
