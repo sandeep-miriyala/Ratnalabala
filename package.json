@@ -10,19 +10,16 @@
     "dev": "yuktai dev --no-api",
     "prebuild": "node scripts/auto-assets.mjs",
     "assets": "node scripts/auto-assets.mjs",
-    "build": "baml-cli generate && yuktai build --webpack",
+    "build": "yuktai build --webpack",
     "start": "next start",
     "test:e2e": "playwright test",
     "test:py": "python -m unittest discover -s tests/python -v",
-    "test": "npm run test:py && npm run test:e2e",
-    "baml:generate": "baml-cli generate",
-    "baml:check": "baml-cli check"
+    "test": "npm run test:py && npm run test:e2e"
   },
   "dependencies": {
     "@ai-sdk/groq": "^4.0.91",
     "@ai-sdk/rsc": "^3.0.191",
     "@andresaya/edge-tts": "^1.9.1",
-    "@boundaryml/baml": "^0.226.3",
     "@huggingface/transformers": "^3.8.1",
     "@json-render/core": "^0.23.2",
     "@json-render/react": "^0.23.2",

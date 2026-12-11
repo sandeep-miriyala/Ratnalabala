@@ -10,7 +10,7 @@ Ratnalabala is a Telugu literature and learning platform built from:
 - Next.js route handlers and a consolidated Python API function.
 - Static Markdown, JSON, and public media content, plus Neon PostgreSQL.
 - Browser-side features and persistence, a Serwist-powered PWA, and Rust/WebAssembly modules.
-- YuktAI, BAML, and several distinct search, AI, and speech flows.
+- YuktAI and several distinct search, AI, and speech flows.
 
 The broad request flow is:
 
@@ -139,7 +139,7 @@ The repository contains multiple specialized flows rather than one shared AI ser
 
 ### Poem explanations
 
-`baml_src/poems.baml` defines the poem explanation prompt. The generated `baml_client/` Python package is used by the Python API. The prompt directs the model to answer from the supplied poem rather than inventing unrelated details.
+`api/main.py` (`POEM_PROMPT`, `_ask_groq_poem`) holds the poem explanation prompt and calls Groq directly (no BAML). The prompt directs the model to answer from the supplied poem rather than inventing unrelated details.
 
 ### Bhavalamala semantic search and chat
 
@@ -166,7 +166,7 @@ The implementation documents a 24-hour retention period and uses extractive answ
 ## 7. PWA, Rust/WASM, Android, and automation
 
 - **PWA:** `sw.ts` defines Serwist service-worker caching for static assets, Markdown, navigations, and offline fallback. `next.config.ts` configures the Serwist wrapper, security headers, rewrites, and build settings.
-- **YuktAI:** `yuktai.config.ts` configures the framework layer. `package.json` defines the development and production build scripts; the production build generates BAML code and runs `yuktai build --webpack`.
+- **YuktAI:** `yuktai.config.ts` configures the framework layer. `package.json` defines the development and production build scripts; the production build runs `yuktai build --webpack`.
 - **Rust/WebAssembly:** The repository contains a general Rust WASM crate and a Telugu-specific crate. The Telugu crate implements akshara segmentation and drawing-trace scoring, exposed to TypeScript through `lib/telugu-akshara-wasm.ts`. `scripts/build-rust-wasm.mjs` builds its static WASM artifact.
 - **Android:** `app/src/main/` contains Android Trusted Web Activity code and resources that wrap the web application.
 - **Automation:** `agent/` contains Eve agent, tool, and schedule definitions. Some flows use Vercel KV and WhatsApp delivery. A separate `featured-content-agent/` package is also present. Repository code alone does not establish which automation is currently enabled in production.

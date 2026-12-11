@@ -15,7 +15,7 @@
 - **సైట్ అంతటా:** ఫోన్‌లో app లాగా (offline కూడా) · 50+ తెలుగు ఫాంట్లు · dark mode · ♥ ఇష్టమైనవి · యుక్తి AI పట్టిక (వెతకడం, PDF / Excel)
 
 ## సాంకేతికత
-**[YuktAI](https://github.com/sandeep-miriyala/yuktai) framework** (`@yuktishaalaa/yuktai` 5.6, `yuktai` CLI) · **YuktAI UI** (MUI లేదు) · Next.js 16 · React · TypeScript · PWA (Serwist) · Rust / WebAssembly · Tesseract OCR · Python (Vercel) · Neon PostgreSQL + pgvector · LangGraph · BAML · Groq · WebMCP
+**[YuktAI](https://github.com/sandeep-miriyala/yuktai) framework** (`@yuktishaalaa/yuktai` 5.6, `yuktai` CLI) · **YuktAI UI** (MUI లేదు) · Next.js 16 · React · TypeScript · PWA (Serwist) · Rust / WebAssembly · Tesseract OCR · Python (Vercel) · Neon PostgreSQL + pgvector · LangGraph · Groq · WebMCP
 
 ## YuktAI + Vercel: full-stack use case
 రత్నాలబాల YuktAI తో Vercel లో **పూర్తి server app** గా నడుస్తుంది: పేజీలతో పాటు 22 API routes, Python API (`api/main.py`), Postgres, Groq, TTS.
@@ -23,7 +23,7 @@
 | ఏమి | ఎక్కడ |
 |---|---|
 | YuktAI settings ఒకే చోట: ♿ widget, 🤖 agent, 🛠 QA tools, తెలుగు voice, Rust engine, Ask page, WebMCP | `yuktai.config.ts` |
-| Run / build | `npm run dev` → `yuktai dev` · `npm run build` → `baml-cli generate && yuktai build --webpack` |
+| Run / build | `npm run dev` → `yuktai dev` · `npm run build` → `yuktai build --webpack` |
 | UI components | **YuktAI UI** మాత్రమే (`@yuktishaalaa/yuktai/ui`): buttons, forms, dialogs, tabs, menus… 91 files, MUI / emotion పూర్తిగా తీసేశాం. Styles server HTML తోనే వస్తాయి (`app/components/YuktaiStyleRegistry.tsx`) |
 | Icons | YuktAI icons మాత్రమే (`lib/yuktai-icons.tsx`) |
 | Data grid | YuktaiGrid (Rust వెతుకులాట, తెలుగు AI సహాయకుడు, WebMCP) |

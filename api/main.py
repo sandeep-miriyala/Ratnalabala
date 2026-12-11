@@ -1123,11 +1123,8 @@ def strip_markdown(text: str) -> str:
 
 
 # ═══════════════════════════════════════════════════════════════
-# BAML — SHARED LLM CLIENT
+# AI సహాయం — పద్యం వివరణ (poem-ai), Groq నేరుగా (BAML తీసేశాం: ఒక package, 32 ఫైళ్లు తక్కువ)
 # ═══════════════════════════════════════════════════════════════
-#
-# The generated client is imported inside the request so missing BAML
-# dependencies affect only poem-ai, not the other API endpoints.
 
 AI_UNAVAILABLE_MSG = "AI సేవ ఇప్పుడు అందుబాటులో లేదు. కొద్దిసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి."
 AI_BUSY_MSG = "ఇప్పుడు చాలా మంది వాడుతున్నారు. కొద్దిసేపు ఆగి మళ్ళీ ప్రయత్నించండి."
@@ -1146,44 +1143,67 @@ class AIServiceError(Exception):
         self.reason = reason          # యంత్రం చదివే కారణం (pypdf_missing, db_failed …) — రహస్యాలు ఉండవు
 
 
-async def call_baml(poem: dict, question: str) -> str:
-    """Explain a server-loaded poem through the shared generated BAML client."""
+POEM_PROMPT = """నీవు తెలుగు పద్యాలను పిల్లలకు, సామాన్యులకు సులభంగా వివరించే ఉపాధ్యాయుడివి.
+క్రింద ఇచ్చిన తెలుగు పద్యాన్ని మాత్రమే ఆధారంగా తీసుకుని వినియోగదారు ప్రశ్నకు సమాధానం ఇవ్వు.
+
+శీర్షిక: {title}
+కవి: {author}
+పద్యం:
+{text}
+
+వినియోగదారు ప్రశ్న:
+{question}
+
+సూచనలు:
+- సులభమైన తెలుగులో 3 లేదా 4 చిన్న వాక్యాల్లో సమాధానం ఇవ్వు.
+- అవసరమైతే పాదాల అర్థాన్ని వివరించు.
+- పద్యంలో ఉన్న పాత్రలు, ఉదాహరణలు, పోలికలను సరిగ్గా వివరించు.
+- చివరి వాక్యంలో పద్యం చెప్పే నీతిని చెప్పు.
+- పద్యంలో లేని విషయాలను కల్పించవద్దు.
+- Markdown గుర్తులు లేకుండా సాదా వచనంలో రాయి."""
+
+
+def _ask_groq_poem(poem: dict, question: str) -> str:
+    """పద్యం వివరణ — Groq (OpenAI-compatible) నేరుగా httpx తో; అదే prompt, అదే model (openai/gpt-oss-120b)."""
     if not GROQ_API_KEY:
-        raise AIServiceError(
-            503, AI_UNAVAILABLE_MSG,
-            "GROQ_API_KEY is not configured on the server.",
-        )
-
+        raise AIServiceError(503, AI_UNAVAILABLE_MSG, "GROQ_API_KEY is not configured on the server.")
+    prompt = POEM_PROMPT.format(
+        title=poem.get("title", ""), author=poem.get("author", ""), text=poem.get("text", ""), question=question
+    )
     try:
-        from baml_client import b
-    except ImportError as e:
-        raise AIServiceError(
-            503, AI_UNAVAILABLE_MSG,
-            f"BAML Python runtime is missing ({e}). Add baml-py to requirements.txt.",
-        ) from e
-
-    try:
-        answer = await asyncio.to_thread(
-            b.ExplainPoem,
-            poem_title=poem["title"],
-            author=poem["author"],
-            poem_text=poem["text"],
-            question=question,
+        response = httpx.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
+            json={
+                "model": BHAVALAMALA_CHAT_MODEL,
+                "temperature": 0.3,
+                "max_tokens": 600,
+                "messages": [{"role": "user", "content": prompt}],
+            },
+            timeout=45,
         )
-    except Exception as e:
-        status = getattr(e, "status_code", None)
-        detail = f"{type(e).__name__} (HTTP {status}): {e}"
-        if status == 429:
-            raise AIServiceError(429, AI_BUSY_MSG, detail) from e
-        if "timeout" in type(e).__name__.lower():
-            raise AIServiceError(504, AI_SLOW_MSG, detail) from e
-        raise AIServiceError(502, AI_UNAVAILABLE_MSG, detail) from e
-
+    except httpx.TimeoutException as e:
+        raise AIServiceError(504, AI_SLOW_MSG, f"Groq timeout: {e}") from e
+    except httpx.HTTPError as e:
+        raise AIServiceError(502, AI_UNAVAILABLE_MSG, f"Groq network error: {e}") from e
+    if response.status_code == 429:
+        raise AIServiceError(429, AI_BUSY_MSG, "Groq rate limit")
+    if response.status_code >= 400:
+        raise AIServiceError(502, AI_UNAVAILABLE_MSG, f"Groq HTTP {response.status_code}: {response.text[:300]}")
+    try:
+        choices = response.json().get("choices") or []
+        answer = ((choices[0].get("message") or {}).get("content") or "") if choices else ""
+    except ValueError:
+        answer = ""
     answer = answer.strip()
     if not answer:
-        raise AIServiceError(502, AI_UNAVAILABLE_MSG, "BAML returned an empty answer.")
-
+        raise AIServiceError(502, AI_UNAVAILABLE_MSG, "Groq returned an empty answer.")
     return strip_markdown(answer)
+
+
+async def call_poem_ai(poem: dict, question: str) -> str:
+    """Explain a server-loaded poem (Groq, thread లో — event loop ఆగకుండా)."""
+    return await asyncio.to_thread(_ask_groq_poem, poem, question)
 
 
 async def explain_poem(
@@ -1211,7 +1231,7 @@ async def explain_poem(
             "text": row["content"],
         }
 
-    answer = await call_baml(poem, question)
+    answer = await call_poem_ai(poem, question)
     return {
         "success": True, "collection": collection, "filename": filename,
         "title": poem["title"], "author": poem["author"],
@@ -3900,7 +3920,7 @@ class handler(BaseHTTPRequestHandler):
             # The limit is application-wide: no user_id is required.
             # Maximum allowed calls per day = 100.
             #
-            # The usage record is inserted BEFORE calling the BAML client.
+            # The usage record is inserted BEFORE calling the AI (Groq).
             # This means failed requests also count toward the daily limit.
             # ============================================================
             api_name = "poem-ai"
