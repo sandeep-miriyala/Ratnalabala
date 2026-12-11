@@ -1,0 +1,89 @@
+# వారానికి ఒకసారి Neon database backup (ప్రతి ఆదివారం ఉదయం 3:17 IST) — Actions → "Database backup" → Run workflow తో ఎప్పుడైనా.
+#
+# ఒక్కసారి: Settings → Secrets and variables → Actions → New repository secret (మీరే టైప్ చేయండి):
+#   NEON_DATABASE_URL  = Vercel లో ఉన్న అదే connection string
+#   BACKUP_PASSPHRASE  = backup ను తాళం వేయడానికి ఒక పొడవైన మాట (ఎక్కడైనా భద్రంగా రాసుకోండి; ఇది లేకపోతే backup తెరవలేరు)
+#
+# ఫలితం: ఈ run లోని Artifacts → ratnalabala-db-<తేదీ> (90 రోజులు ఉంటుంది).
+# ఫైల్ gpg (AES256) తో తాళం వేసి ఉంటుంది — repo public కాబట్టి తాళం లేకుండా ఎప్పుడూ upload చేయము.
+#
+# తిరిగి పెట్టడం (restore) — docs/backup.md చూడండి:
+#   gpg -d ratnalabala-YYYY-MM-DD.dump.gpg > ratnalabala.dump
+#   pg_restore --no-owner --no-acl -d "<కొత్త database url>" ratnalabala.dump
+name: Database backup
+
+on:
+  schedule:
+    - cron: "47 21 * * 6" # శనివారం 21:47 UTC = ఆదివారం 03:17 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Secrets ఉన్నాయా?
+        id: secrets
+        env:
+          DB: ${{ secrets.NEON_DATABASE_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          miss=""
+          [ -n "$DB" ] || miss="$miss NEON_DATABASE_URL"
+          [ -n "$PASS" ] || miss="$miss BACKUP_PASSPHRASE"
+          if [ -n "$miss" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Backup దాటవేశాం — ఈ secrets లేవు:$miss (Settings → Secrets and variables → Actions)."
+            echo "## Database backup: secrets కావాలి — \`${miss# }\`" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      # pg_dump version database version కంటే తక్కువ ఉండకూడదు: Neon ఏ version లో ఉందో చూసి అదే client
+      - name: pg_dump (database కి సరిపోయే version)
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          DB: ${{ secrets.NEON_DATABASE_URL }}
+        run: |
+          MAJOR=$(psql "$DB" -Atc "SHOW server_version_num" | cut -c1-2)
+          echo "Neon Postgres $MAJOR"
+          sudo apt-get install -y -qq postgresql-common > /dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          sudo apt-get install -y -qq "postgresql-client-$MAJOR" > /dev/null
+          echo "PGBIN=/usr/lib/postgresql/$MAJOR/bin" >> "$GITHUB_ENV"
+          "/usr/lib/postgresql/$MAJOR/bin/pg_dump" --version
+
+      - name: Backup + తాళం
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          DB: ${{ secrets.NEON_DATABASE_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          DAY=$(TZ=Asia/Kolkata date +%F)
+          mkdir -p out
+          # custom format (చిన్నది, pg_restore తో ఒక్కో table కూడా తిరిగి పెట్టవచ్చు).
+          # api_daily_counts (రోజువారీ పరిమితి లెక్కలు) డేటా అక్కర్లేదు — table రూపం మాత్రమే.
+          "$PGBIN/pg_dump" "$DB" --format=custom --no-owner --no-acl --exclude-table-data=api_daily_counts --file="$RUNNER_TEMP/ratnalabala.dump"
+          SIZE=$(du -h "$RUNNER_TEMP/ratnalabala.dump" | cut -f1)
+          TABLES=$("$PGBIN/pg_restore" --list "$RUNNER_TEMP/ratnalabala.dump" | grep -c " TABLE DATA " || true)
+          printf '%s' "$PASS" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+            --output "out/ratnalabala-$DAY.dump.gpg" "$RUNNER_TEMP/ratnalabala.dump"
+          rm -f "$RUNNER_TEMP/ratnalabala.dump"
+          echo "DAY=$DAY" >> "$GITHUB_ENV"
+          {
+            echo "## Database backup — $DAY"
+            echo "- పరిమాణం: $SIZE · tables (డేటాతో): $TABLES"
+            echo "- Artifacts లో \`ratnalabala-db-$DAY\` (90 రోజులు). తాళం: BACKUP_PASSPHRASE."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload (తాళం వేసిన ఫైల్ మాత్రమే)
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ratnalabala-db-${{ env.DAY }}
+          path: out/*.gpg
+          retention-days: 90
+          if-no-files-found: error

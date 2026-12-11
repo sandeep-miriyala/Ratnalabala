@@ -100,6 +100,25 @@ export const ratnalabalaApi = defineEmulator({
       }
       if (endpoint === "user_logout" || endpoint === "user_delete") return c.json({ ok: true });
       if (endpoint === "user_pictures") return c.json({ pictures: [] });
+      // ఖాతాలో ప్రగతి: నిజమైన సర్వర్ లాగే కలిపి (నక్షత్రాలు ఎక్కువది, చదువు అన్నీ). మొదట ఖాతాలో letters స్థాయి 1 = 3.
+      if (endpoint === "user_progress") {
+        state.progress ||= { games: { pictures: {}, letters: { 1: 3 }, numbers: {} }, reading: [] };
+        if (c.req.method === "POST") {
+          const body = await c.req.json().catch(() => ({}));
+          state.progressPosts = (state.progressPosts || 0) + 1;
+          const inc = body.progress || {};
+          for (const g of ["pictures", "letters", "numbers"]) {
+            for (const [lv, st] of Object.entries(inc.games?.[g] || {})) {
+              state.progress.games[g][lv] = Math.max(Number(state.progress.games[g][lv] || 0), Number(st) || 0);
+            }
+          }
+          const byId = new Map(state.progress.reading.map((r) => [r.id, r]));
+          for (const r of inc.reading || []) byId.set(r.id, { ...(byId.get(r.id) || {}), ...r });
+          state.progress.reading = [...byId.values()];
+        }
+        return c.json({ progress: state.progress });
+      }
+      if (endpoint === "emu_state") return c.json({ progressPosts: state.progressPosts || 0, progress: state.progress || null });
       if (["user_photo", "user_photo_delete", "user_settings", "user_picture", "user_picture_delete"].includes(endpoint)) return c.json({ ok: true });
 
       // పాఠకుల రచనలు: ఒకటి ఆమోదించినది ఎప్పుడూ ఉంటుంది; పంపినవి "admin చూడాల్సి ఉంది" లో

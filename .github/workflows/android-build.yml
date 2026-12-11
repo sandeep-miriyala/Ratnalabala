@@ -43,23 +43,45 @@ jobs:
         with:
           node-version: "24"
 
+      # secrets లేకపోతే: ఎరుపు (failed) కాదు — పసుపు హెచ్చరిక + Summary లో ఏం చేయాలో దశలు; build దాటవేస్తాం.
+      # (icons / manifest మారినప్పుడు push తో తనంతట తానే మొదలవుతుంది; secrets లేకపోతే ప్రతిసారీ ఎరుపు రాకూడదు)
       - name: Secrets ఉన్నాయా?
+        id: secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           miss=""
           [ -n "$KEYSTORE_BASE64" ] || miss="$miss KEYSTORE_BASE64"
           [ -n "$KEYSTORE_PASSWORD" ] || miss="$miss KEYSTORE_PASSWORD"
-          if [ -n "$miss" ]; then
-            echo "::error::ఈ secrets లేవు:$miss — Settings → Secrets and variables → Actions లో జోడించండి."
-            exit 1
+          if [ -z "$miss" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          echo "ready=false" >> "$GITHUB_OUTPUT"
+          echo "::warning::APK build దాటవేశాం — ఈ secrets లేవు:$miss. ఏం చేయాలో ఈ run లోని Summary లో ఉంది."
+          {
+            echo "## Android APK: secrets కావాలి"
+            echo
+            echo "లేనివి: \`${miss# }\`. ఒక్కసారి జోడిస్తే చాలు."
+            echo
+            echo "1. మీ computer లో repo ఫోల్డర్‌లోని \`android.keystore\` (git లోకి వెళ్ళదు; మొదటి APK చేసినప్పుడు తయారైంది)."
+            echo "2. PowerShell లో base64 ను clipboard కి:"
+            echo '   ```'
+            echo '   [Convert]::ToBase64String([IO.File]::ReadAllBytes("android.keystore")) | Set-Clipboard'
+            echo '   ```'
+            echo "3. GitHub → Settings → Secrets and variables → Actions → New repository secret:"
+            echo "   - \`KEYSTORE_BASE64\` = (Ctrl+V)"
+            echo "   - \`KEYSTORE_PASSWORD\` = keystore password (మీరే టైప్ చేయండి)"
+            echo "4. Actions → Android app (APK) → Run workflow."
+            echo
+            echo "keystore పోయిందా? కొత్తది చేస్తే పాత యాప్ ఉన్నవారికి update రాదు (uninstall చేసి మళ్ళీ install), \`public/.well-known/assetlinks.json\` లో కొత్త fingerprint పెట్టాలి — build log చివర చూపిస్తాం."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # keystore సరైనదేనా? (base64, password, alias) — తప్పుంటే ఇక్కడే స్పష్టంగా చెబుతాం,
       # Gradle లోపల 10 నిమిషాల తర్వాత అర్థం కాని error రాకుండా.
       - name: Keystore check
+        if: steps.secrets.outputs.ready == 'true'
         id: ks
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -110,6 +132,7 @@ jobs:
 
       # Bubblewrap కి కావలసినవి: build-tools 36.1.0, Android 36; JDK, SDK దారి config లో
       - name: Android SDK
+        if: steps.secrets.outputs.ready == 'true'
         run: |
           SDK="$ANDROID_HOME"
           # licenses ముందే ఒప్పుకుంటాం: లేకపోతే sdkmanager ప్రశ్న అడిగి ఆగిపోతుంది
@@ -123,6 +146,7 @@ jobs:
           cat ~/.bubblewrap/config.json
 
       - name: Build APK
+        if: steps.secrets.outputs.ready == 'true'
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ steps.ks.outputs.alias }}
@@ -160,6 +184,7 @@ jobs:
           cp app-release-signed.apk app-release-bundle.aab "$GITHUB_WORKSPACE/apk-out/" 2>/dev/null || cp app-release-signed.apk "$GITHUB_WORKSPACE/apk-out/"
 
       - name: APK file (download)
+        if: steps.secrets.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ratnalabala-android
@@ -168,6 +193,7 @@ jobs:
       # సులభం: కొత్త APK నేరుగా main లోకి → Vercel deploy → site కింద "Android యాప్" link లో వెంటనే.
       # main కాపాడబడి (protected) push కాకపోతే మాత్రమే Pull Request.
       - name: Publish APK on the site
+        if: steps.secrets.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

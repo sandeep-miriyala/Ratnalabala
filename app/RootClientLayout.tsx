@@ -2,6 +2,7 @@
 
 import PageDemo from "@/app/components/PageDemo";
 import PageSessionTracker from "@/app/components/PageSessionTracker";
+import ProgressSync from "@/app/components/ProgressSync";
 import BrandBanner from "@/app/components/BrandBanner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Box, Button, CircularProgress, ClickAwayListener, Fab, IconButton, Stack, TextField, Typography } from "@yuktishaalaa/yuktai/ui";
@@ -177,6 +178,7 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
       <BrandBanner />
       <Navbar />
       <PageSessionTracker />
+      <ProgressSync />
 
       {/* id="main-content" = Navbar skip-link target (and where the "పైకి" button sends focus) */}
       <main id="main-content">

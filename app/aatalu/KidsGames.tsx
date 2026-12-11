@@ -24,6 +24,7 @@ import {
   saveStars,
   starsFor,
   unlocked,
+  GAMES_CHANGED,
 } from "@/app/components/games/kidsGames";
 
 const GAMES: { id: GameId; Icon: typeof ImageIcon; tone: string }[] = [
@@ -206,6 +207,13 @@ export default function KidsGames() {
   const [level, setLevel] = useState(1);
   const [run, setRun] = useState(0); // మళ్ళీ ఆడడానికి key
   const [score, setScore] = useState<number | null>(null);
+
+  // ఖాతా నుంచి ప్రగతి వస్తే (వేరే పరికరంలో ఆడినవి) వెంటనే నక్షత్రాలు మారతాయి
+  useEffect(() => {
+    const onChange = () => setProgress(loadProgress());
+    window.addEventListener(GAMES_CHANGED, onChange);
+    return () => window.removeEventListener(GAMES_CHANGED, onChange);
+  }, []);
 
   useEffect(() => {
     setProgress(loadProgress());

@@ -2700,6 +2700,59 @@ def _admin_rows(cursor) -> list[dict[str, Any]]:
     return [dict(row) for row in cursor.fetchall()]
 
 
+def admin_digest(secret: str) -> tuple[int, dict[str, Any]]:
+    """గత 24 గంటల సారాంశం + ఆగిన పనులు (admin-digest.yml రోజూ ఒకసారి email / GitHub కి).
+    ఇచ్చేవి లెక్కలు, ఆగిన రచనల శీర్షికలు మాత్రమే — email లు, పేర్లు, session id లు కాదు."""
+    import hmac as _hmac
+    expected = os.environ.get("CRON_SECRET", "")
+    if not expected:
+        return 503, {"error": "CRON_SECRET is not configured."}
+    if not secret or not _hmac.compare_digest(secret, expected):
+        return 401, {"error": "unauthorized"}
+    if not RATNALABALA_DATABASE_URL:
+        return 503, {"error": "database not configured"}
+    out: dict[str, Any] = {"ok": True, "db": False}
+
+    def one(cursor, sql: str, default: int = 0) -> int:
+        try:
+            cursor.execute("SAVEPOINT q")
+            cursor.execute(sql)
+            row = cursor.fetchone()
+            cursor.execute("RELEASE SAVEPOINT q")
+            return int(list(row.values())[0] or 0) if row else default
+        except psycopg.Error:
+            cursor.execute("ROLLBACK TO SAVEPOINT q")
+            return default
+
+    try:
+        with psycopg.connect(RATNALABALA_DATABASE_URL, connect_timeout=8, row_factory=dict_row) as conn:
+            with conn.cursor() as cursor:
+                out["db"] = True
+                day = "created_at >= NOW() - INTERVAL '1 day'"
+                out["page_views_24h"] = one(cursor, f"SELECT COUNT(*) FROM user_activity WHERE {day} AND event_name = 'page_view'")
+                out["visits_24h"] = one(cursor, f"SELECT COUNT(DISTINCT session_id) FROM user_activity WHERE {day}")
+                out["failures_24h"] = one(cursor, f"SELECT COUNT(*) FROM user_activity WHERE {day} AND success = FALSE")
+                out["new_users_24h"] = one(cursor, f"SELECT COUNT(*) FROM app_users WHERE {day}")
+                out["pending_pictures"] = one(cursor, "SELECT COUNT(*) FROM app_user_pictures WHERE status = 'pending'")
+                out["pending_writings"] = one(cursor, "SELECT COUNT(*) FROM app_user_writings WHERE status = 'pending'")
+                out["new_pictures_24h"] = one(cursor, f"SELECT COUNT(*) FROM app_user_pictures WHERE {day}")
+                out["new_writings_24h"] = one(cursor, f"SELECT COUNT(*) FROM app_user_writings WHERE {day}")
+                titles: list[str] = []
+                try:
+                    cursor.execute("SAVEPOINT t")
+                    cursor.execute("SELECT title FROM app_user_writings WHERE status = 'pending' ORDER BY created_at LIMIT 10")
+                    titles = [r["title"] for r in cursor.fetchall()]
+                    cursor.execute("RELEASE SAVEPOINT t")
+                except psycopg.Error:
+                    cursor.execute("ROLLBACK TO SAVEPOINT t")
+                out["pending_writing_titles"] = titles
+    except psycopg.Error as error:
+        log(f"[Digest] database failed: {type(error).__name__}")
+        out["ok"] = False
+        out["error"] = "database unreachable"
+    return 200, out
+
+
 def admin_dashboard(token: str, days: int) -> tuple[int, dict[str, Any]]:
     if not RATNALABALA_DATABASE_URL:
         return 503, {"error": "Admin database is not configured."}
@@ -3366,6 +3419,12 @@ class handler(BaseHTTPRequestHandler):
                 status, payload = activity_summary(query, self.headers.get("X-Admin-Key", ""))
                 self._send_json(status, payload)
                 return
+            # రోజువారీ admin సారాంశం — GitHub Action (admin-digest.yml) మాత్రమే పిలుస్తుంది (CRON_SECRET తో)
+            if endpoint == "admin_digest":
+                authorization = self.headers.get("Authorization", "")
+                status, payload = admin_digest(authorization[7:] if authorization.startswith("Bearer ") else "")
+                self._send_json(status, payload, cache="no-store")
+                return
             if endpoint == "activity_prune":
                 authorization = self.headers.get("Authorization", "")
                 cron_secret = authorization[7:] if authorization.startswith("Bearer ") else ""
@@ -3393,6 +3452,10 @@ class handler(BaseHTTPRequestHandler):
                 self._send_json(200, payload, cache="no-store")
                 return
             # ── నా పేజీ (ప్రవేశించిన వారికి మాత్రమే) ──
+            if users is not None and endpoint == "user_progress":
+                status, payload = users.get_progress(self._cookie(users.USER_COOKIE))
+                self._send_json(status, payload, cache="no-store")
+                return
             if users is not None and endpoint in ("user_photo", "user_pictures", "user_picture_image"):
                 token = self._cookie(users.USER_COOKIE)
                 if endpoint == "user_photo":
@@ -3650,6 +3713,19 @@ class handler(BaseHTTPRequestHandler):
                     status, payload = users.delete_my_picture(token, int(body.get("id", 0)))
                 except (TypeError, ValueError):
                     status, payload = 400, {"error": "id"}
+            self._send_json(status, payload, cache="no-store")
+            return
+
+        # ── ఆటల ప్రగతి, నా చదువు — ఖాతాలో కలిపి దాచడం ──
+        if users is not None and endpoint == "user_progress":
+            if not self._same_origin_request():
+                self._send_json(403, {"error": "Request origin was rejected."}, cache="no-store")
+                return
+            body = self._read_limited_json(600_000)
+            if body is None:
+                self._send_json(400, {"error": "bad request"}, cache="no-store")
+                return
+            status, payload = users.save_progress(self._cookie(users.USER_COOKIE), body)
             self._send_json(status, payload, cache="no-store")
             return
 

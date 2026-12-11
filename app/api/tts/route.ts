@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { teluguSpeech, toGender } from "@/lib/ttsServer";
+import { dailyLimit, limitFromEnv } from "@/lib/dailyLimit";
 
 /* No `export const runtime = "nodejs"`: with cacheComponents it fails the build
    ("Route segment config runtime is not compatible"). Node.js is already the
    default and the only runtime Cache Components supports, so nothing changes. */
 
 const MAX_TEXT_LENGTH = 5000; // sanity cap against abuse via giant payloads
+// ఒక పరికరం నుంచి రోజుకు ఎన్ని గొంతు requests. ఒక పెద్ద పుస్తకం మొత్తం వినడానికి సుమారు 300–400 సరిపోతాయి.
+const TTS_DAILY_LIMIT = limitFromEnv("TTS_DAILY_LIMIT", 1500);
 
 // గొంతు: ఏదీ చెప్పకపోతే Microsoft శ్రుతి (స్త్రీ). Edge రాకపోతే Google: మాట ఎప్పుడూ వస్తుంది.
 // ఏ గొంతు వచ్చిందో X-TTS-Source header లో (edge / google / svara).
@@ -57,6 +60,11 @@ export async function POST(req: NextRequest) {
       { error: `Text too long (max ${MAX_TEXT_LENGTH} characters).` },
       { status: 400 }
     );
+  }
+
+  const gate = await dailyLimit(req, "tts", TTS_DAILY_LIMIT);
+  if (!gate.ok) {
+    return NextResponse.json({ error: "ఈ రోజు గొంతు పరిమితి అయిపోయింది. రేపు మళ్ళీ వినండి." }, { status: 429, headers: gate.headers });
   }
 
   try {

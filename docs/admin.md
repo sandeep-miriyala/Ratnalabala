@@ -18,5 +18,14 @@
 - రచయిత తన "నా పేజీ"లో status, మీ note చూస్తాడు. ఆమోదించినవి admin మాత్రమే తీయగలరు.
 - Table: `app_user_writings` (DatabaseScripts/07_user_writings.sql) — తనంతట తానే తయారవుతుంది.
 
+## రోజువారీ సారాంశం (email)
+`.github/workflows/admin-digest.yml` — ప్రతి రోజు 8:13 IST. ఆగిన రచనలు / బొమ్మలు ఉన్నా, site / database పనిచేయకపోయినా మాత్రమే పంపుతుంది.
+- GitHub secret `CRON_SECRET` (Vercel లో ఉన్న అదే విలువ) తప్పనిసరి.
+- Email కావాలంటే: resend.com (ఉచితం) → API key → GitHub secrets `RESEND_API_KEY`, `ADMIN_EMAIL`. లేకపోతే repo లో "రోజువారీ admin సారాంశం" issue లో comment + మీ పేరు → GitHub email పంపుతుంది (లెక్కలు మాత్రమే, శీర్షికలు కాదు).
+- పరీక్ష: Actions → Admin daily digest → Run workflow → "ఏమీ లేకపోయినా పంపు" టిక్.
+
+## Database backup
+`docs/backup.md` చూడండి (వారానికి ఒకసారి, gpg తాళంతో).
+
 ## Code
 `app/admin/page.tsx` (TanStack Query), `app/admin/DataTable.tsx` (TanStack Table: search, sort, pages, CSV), `api/_admin_ai.py`, `api/_writings.py`.

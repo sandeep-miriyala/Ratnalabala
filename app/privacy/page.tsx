@@ -45,7 +45,33 @@ export default function PrivacyPage() {
         <h2>ప్రవేశం లేకుండా</h2>
         <ul>
           <li>ఏ పేజీలు ఎక్కువ చూస్తున్నారో తెలుసుకోవడానికి పేరు లేని గణాంకాలు (యాదృచ్ఛిక session సంఖ్య, పేజీ, పరికరం రకం) మాత్రమే. పేరు, email, IP, ఫోన్ నంబర్ నిల్వ చేయము.</li>
+          <li>
+            గొంతు (వినండి), ఫైల్ నుంచి అక్షరాలు వంటి సేవలకు రోజువారీ పరిమితి కోసం మాత్రమే: మీ IP నుంచి చేసిన ఒక రోజు &ldquo;hash&rdquo; (తిరిగి IP గా మార్చలేని సంఖ్య)
+            మరియు ఆ రోజు ఎన్నిసార్లు అనే లెక్క. ఇది 2 రోజుల్లో తనంతట తానే తొలగుతుంది.
+          </li>
           <li>మీ ఫాంట్, అక్షర పరిమాణం, ఇష్టమైనవి, పంచాంగం ఊరు / ప్రదేశం మీ పరికరంలోనే ఉంటాయి. ప్రదేశం మా సర్వర్‌కు పంపము.</li>
+          <li>
+            ప్రవేశించినవారికి మాత్రమే: ఆటల నక్షత్రాలు, స్థాయిలు, &ldquo;నా చదువు&rdquo; (చదివినవి, ఇష్టమైనవి) మీ ఖాతాలో కూడా దాచుతాం,
+            ఫోన్ మారినా పోకుండా. ఖాతా తొలగిస్తే ఇవీ పోతాయి.
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>గణాంక సేవలు (Analytics)</h2>
+        <ul>
+          <li>
+            సైట్ ఎంతమంది, ఏ పేజీలు, ఏ పరికరాల్లో చూస్తున్నారో, పేజీలు ఎంత వేగంగా తెరుచుకుంటున్నాయో తెలుసుకోవడానికి
+            <b> Google Analytics</b>, <b>Vercel Web Analytics</b>, <b>Vercel Speed Insights</b> వాడతాం.
+          </li>
+          <li>
+            Google Analytics మీ బ్రౌజర్‌లో cookies పెట్టి, పేజీ చూపులు, సుమారు ప్రాంతం (దేశం / నగరం), పరికరం, బ్రౌజర్ వంటి వివరాలు Google కు పంపుతుంది.
+            మేము మీ పేరు, email వంటివి వాటికి పంపము. ప్రకటనల కోసం వాడము.
+          </li>
+          <li>
+            వద్దనుకుంటే: బ్రౌజర్‌లో &ldquo;Do Not Track&rdquo; / tracker blocker, లేదా{" "}
+            <Link href="https://tools.google.com/dlpage/gaoptout">Google Analytics opt-out</Link> వాడవచ్చు. సైట్ అలాగే పనిచేస్తుంది.
+          </li>
         </ul>
       </section>
 
@@ -64,8 +90,13 @@ export default function PrivacyPage() {
           On &ldquo;My page&rdquo; you may also choose to save a profile photo, your font, text size and colour settings, and pictures you send for
           Telugu words; your photo is visible only to you and the site admin, and a sent picture becomes public only if the admin approves it. We
           use this only to greet you and to count our readers. We never sell or share it. You can delete your account and all of its data at any
-          time from the account menu (&ldquo;Delete my account&rdquo;). Without signing in, we keep only anonymous page statistics; your font,
-          favourites and location stay on your device.
+          time from the account menu (&ldquo;Delete my account&rdquo;). Signed-in readers can also send writings
+          (text or PDF) that become public only after admin approval, and their game stars and reading list are saved to the account. Without
+          signing in, we keep only anonymous page statistics (for daily limits on voice and file services we keep a one-day, non-reversible
+          hash of your IP address and a count, deleted after two days); your font, favourites and location stay on your device. We use Google Analytics,
+          Vercel Web Analytics and Vercel Speed Insights to count visits and measure speed; Google Analytics sets cookies and receives page
+          views, approximate location and device details, never your name or email. You can opt out with a tracker blocker or the Google
+          Analytics opt-out add-on.
         </p>
       </section>
     </div>

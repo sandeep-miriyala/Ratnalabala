@@ -1,0 +1,128 @@
+# రోజువారీ admin సారాంశం — ప్రతి రోజు ఉదయం 8:13 IST.
+# కొత్త రచన / బొమ్మ ఆగి ఉన్నా, site లేదా database పనిచేయకపోయినా మాత్రమే పంపుతుంది (ఏమీ లేకపోతే నిశ్శబ్దం).
+#
+# ఎలా వస్తుంది — రెండు దారులు (ఏది ఏర్పాటు చేస్తే అది):
+#   A. Email (Resend, ఉచితం: రోజుకు 100): secrets RESEND_API_KEY + ADMIN_EMAIL
+#      (resend.com లో మీ email తో sign up → API Keys. domain లేకపోతే మీ సొంత email కే వెళ్తుంది — సరిపోతుంది.)
+#      email లో ఆగిన రచనల శీర్షికలు కూడా.
+#   B. ఏదీ లేకపోతే: ఈ repo లో "రోజువారీ admin సారాంశం" issue లో comment + మీ పేరు — GitHub మీకు email పంపుతుంది
+#      (GitHub notifications on ఉండాలి). repo public కాబట్టి ఇక్కడ లెక్కలు మాత్రమే, శీర్షికలు కాదు.
+#
+# తప్పనిసరి secret: CRON_SECRET (Vercel లో ఉన్న అదే విలువ). ఐచ్ఛికం: SITE_URL (default https://ratnalabala.vercel.app).
+name: Admin daily digest
+
+on:
+  schedule:
+    - cron: "43 2 * * *" # 02:43 UTC = 08:13 IST
+  workflow_dispatch:
+    inputs:
+      always:
+        description: "ఏమీ లేకపోయినా పంపు (పరీక్ష కోసం)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  digest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: సారాంశం తెచ్చుకో
+        id: d
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE: ${{ secrets.SITE_URL }}
+          ALWAYS: ${{ inputs.always || 'false' }}
+        run: |
+          SITE="${SITE:-https://ratnalabala.vercel.app}"
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::CRON_SECRET secret లేదు (Settings → Secrets and variables → Actions) — సారాంశం దాటవేశాం."
+            echo "send=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          HOME_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$SITE/" || echo 000)
+          DIGEST=$(curl -s --max-time 40 -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/main?endpoint=admin_digest" || echo '{}')
+          printf '%s' "$DIGEST" > digest.json
+          HOME_CODE="$HOME_CODE" SITE="$SITE" ALWAYS="$ALWAYS" python3 - <<'PY'
+          import json, os
+          try:
+              d = json.load(open("digest.json"))
+          except Exception:
+              d = {}
+          site, home = os.environ["SITE"], os.environ["HOME_CODE"]
+          problems = []
+          if home != "200":
+              problems.append(f"ముంగిలి పేజీ తెరుచుకోలేదు (HTTP {home}).")
+          if not d.get("db"):
+              problems.append("API / database జవాబు ఇవ్వలేదు" + (f" ({d.get('error')})." if d.get("error") else "."))
+          pw, pp = int(d.get("pending_writings") or 0), int(d.get("pending_pictures") or 0)
+          lines = []
+          if problems:
+              lines += ["**సమస్య:**"] + [f"- {p}" for p in problems] + [""]
+          if pw or pp:
+              lines += ["**మీ కోసం ఆగినవి:**", f"- రచనలు: {pw}", f"- బొమ్మలు: {pp}", f"- చూడండి: {site}/admin", ""]
+          lines += [
+              "**గత 24 గంటలు:**",
+              f"- సందర్శనలు: {d.get('visits_24h', '—')} · పేజీ చూపులు: {d.get('page_views_24h', '—')} · విఫలమైనవి: {d.get('failures_24h', '—')}",
+              f"- కొత్త Google వాడుకరులు: {d.get('new_users_24h', '—')} · కొత్త రచనలు: {d.get('new_writings_24h', '—')} · కొత్త బొమ్మలు: {d.get('new_pictures_24h', '—')}",
+          ]
+          public = "\n".join(lines)
+          titles = d.get("pending_writing_titles") or []
+          private = public + ("\n\n**ఆగిన రచనలు:**\n" + "\n".join(f"- {t}" for t in titles) if titles else "")
+          send = bool(problems or pw or pp or os.environ.get("ALWAYS") == "true")
+          subject = "రత్నాలబాల: " + ("సమస్య ఉంది" if problems else f"{pw} రచనలు, {pp} బొమ్మలు ఆగాయి" if (pw or pp) else "రోజువారీ సారాంశం")
+          open("public.md", "w").write(public)
+          open("private.md", "w").write(private)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"send={'true' if send else 'false'}\nsubject={subject}\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(f"## {subject}\n\n{public}\n\n{'పంపుతున్నాం' if send else 'ఏమీ ఆగలేదు — పంపలేదు.'}\n")
+          PY
+
+      - name: Email (Resend)
+        id: mail
+        if: steps.d.outputs.send == 'true'
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          FROM: ${{ secrets.RESEND_FROM }}
+          SUBJECT: ${{ steps.d.outputs.subject }}
+        run: |
+          if [ -z "$RESEND_API_KEY" ] || [ -z "$ADMIN_EMAIL" ]; then
+            echo "sent=false" >> "$GITHUB_OUTPUT"; echo "Resend ఏర్పాటు కాలేదు — GitHub issue దారి."; exit 0
+          fi
+          python3 - <<'PY' > mail.json
+          import html, json, os
+          body = open("private.md").read()
+          rows = "".join(f"<p style='margin:4px 0'>{html.escape(l).replace('**', '')}</p>" for l in body.splitlines())
+          print(json.dumps({
+              "from": os.environ.get("FROM") or "Ratnalabala <onboarding@resend.dev>",
+              "to": [os.environ["ADMIN_EMAIL"]],
+              "subject": os.environ["SUBJECT"],
+              "html": f"<div style='font-family:sans-serif;font-size:15px;line-height:1.6'>{rows}</div>",
+              "text": body.replace("**", ""),
+          }, ensure_ascii=False))
+          PY
+          CODE=$(curl -s -o resp.txt -w "%{http_code}" -X POST https://api.resend.com/emails \
+            -H "Authorization: Bearer $RESEND_API_KEY" -H "Content-Type: application/json" --data-binary @mail.json) || true
+          if [ "$CODE" = "200" ]; then echo "sent=true" >> "$GITHUB_OUTPUT"; echo "email పంపాం"; else
+            echo "::warning::Resend email పోలేదు (HTTP $CODE) — GitHub issue దారిలో పంపుతున్నాం."; echo "sent=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: GitHub issue (email లేకపోతే)
+        if: steps.d.outputs.send == 'true' && steps.mail.outputs.sent != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          SUBJECT: ${{ steps.d.outputs.subject }}
+        run: |
+          TITLE="రోజువారీ admin సారాంశం"
+          NUM=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number,title \
+                 --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ -z "$NUM" ]; then
+            NUM=$(gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --assignee "$OWNER" \
+                   --body "రత్నాలబాల admin-digest.yml ఇక్కడ రోజూ (ఏదైనా ఆగినప్పుడు మాత్రమే) comment పెడుతుంది. ఈ issue ను మూసేయకండి." | sed 's#.*/##')
+          fi
+          { echo "### $SUBJECT"; echo; cat public.md; echo; echo "@$OWNER"; } > comment.md
+          gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body-file comment.md

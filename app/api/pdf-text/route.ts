@@ -4,6 +4,7 @@
 
 import { NextResponse } from "next/server";
 import mammoth from "mammoth";
+import { dailyLimit, limitFromEnv } from "@/lib/dailyLimit";
 
 const MAX_BYTES = 4_000_000;
 const MAX_CHARS = 60_000;
@@ -31,6 +32,8 @@ export async function POST(req: Request) {
   if (origin && host && new URL(origin).host !== host) {
     return NextResponse.json({ error: "Request origin was rejected." }, { status: 403 });
   }
+  const gate = await dailyLimit(req, "pdftext", limitFromEnv("PDF_TEXT_DAILY_LIMIT", 60));
+  if (!gate.ok) return NextResponse.json({ error: gate.message }, { status: 429, headers: gate.headers });
   const length = Number(req.headers.get("content-length") || 0);
   if (length > MAX_BYTES + 10_000) {
     return NextResponse.json({ error: "ఫైల్ 4 MB లోపు ఉండాలి." }, { status: 413 });

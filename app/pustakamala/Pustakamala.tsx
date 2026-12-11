@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { BookIcon, PenIcon, FileIcon, SendIcon } from "@yuktishaalaa/yuktai/icons";
 import { stopSpeaking } from "@/lib/speakTelugu";
+import { recordEntryOpen } from "@/lib/myReading";
 import Reader, { splitBody, type ReaderPart } from "./Reader";
 import SendWriting, { KINDS } from "./SendWriting";
 
@@ -86,6 +87,7 @@ export default function Pustakamala() {
         parts: b.pages.map((p) => ({ label: `పేజీ ${p.page}`, paras: pageParas(p.text) })),
       });
       setQuery({ b: slug });
+      void recordEntryOpen({ id: `book:${slug}`, kind: "book", title: b.title, module: "పుస్తకమాల", href: `/pustakamala?b=${slug}` }).catch(() => {});
       window.scrollTo({ top: 0 });
     } catch {
       setError("పుస్తకం తెరవలేకపోయాం.");
@@ -104,6 +106,7 @@ export default function Pustakamala() {
         parts: v.sections.map((s, i) => ({ label: s.heading ?? (i === 0 ? "మొదలు" : `విభాగం ${i + 1}`), heading: s.heading, paras: s.paras })),
       });
       setQuery({ v: slug });
+      void recordEntryOpen({ id: `essay:${slug}`, kind: "essay", title: v.title, module: "పుస్తకమాల", href: `/pustakamala?v=${slug}` }).catch(() => {});
       window.scrollTo({ top: 0 });
     } catch {
       setError("వ్యాసం తెరవలేకపోయాం.");
@@ -124,6 +127,7 @@ export default function Pustakamala() {
         parts: w.body ? splitBody(w.body) : [{ label: "భాగం 1", paras: [] }],
       });
       setQuery({ r: String(id) });
+      void recordEntryOpen({ id: `writing:${id}`, kind: "essay", title: w.title, module: "పుస్తకమాల", href: `/pustakamala?r=${id}` }).catch(() => {});
       window.scrollTo({ top: 0 });
     } catch {
       setError("ఈ రచన దొరకలేదు (ఇంకా ఆమోదించలేదేమో).");

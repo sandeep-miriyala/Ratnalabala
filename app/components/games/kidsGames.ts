@@ -140,9 +140,21 @@ export function starsFor(score: number): number {
   return score >= PER_LEVEL ? 3 : score >= 8 ? 2 : score >= PASS ? 1 : 0;
 }
 
-/* ── ప్రగతి: ఈ పరికరంలోనే (localStorage) ── */
+/* ── ప్రగతి: ఈ పరికరంలో (localStorage); ప్రవేశించినవారికి ఖాతాలో కూడా (lib/progressSync) ── */
 export type Progress = Record<GameId, Record<number, number>>; // స్థాయి → నక్షత్రాలు
 const KEY = "rb-kids-games-v1";
+export const GAMES_CHANGED = "ratnalabala:games-changed";
+
+/** ఖాతా నుంచి కలిపిన ప్రగతి — పరికరంలో పెట్టి, తెరిచి ఉన్న ఆటల తెరకు చెప్పడం */
+export function replaceProgress(p: Partial<Progress>) {
+  const merged = { ...loadProgress(), ...p } as Progress;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(merged));
+  } catch {
+    /* ignore */
+  }
+  window.dispatchEvent(new CustomEvent(GAMES_CHANGED, { detail: { fromAccount: true } }));
+}
 
 export function loadProgress(): Progress {
   const empty: Progress = { pictures: {}, letters: {}, numbers: {} };
@@ -162,6 +174,7 @@ export function saveStars(game: GameId, level: number, stars: number): Progress 
   } catch {
     /* ignore */
   }
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(GAMES_CHANGED, { detail: { fromAccount: false } }));
   return p;
 }
 

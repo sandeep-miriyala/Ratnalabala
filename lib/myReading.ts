@@ -1,4 +1,4 @@
-export type ReadingKind = "module" | "poem" | "story" | "verse" | "proverb";
+export type ReadingKind = "module" | "poem" | "story" | "verse" | "proverb" | "book" | "essay";
 
 export type ReadingRecord = {
   id: string;
@@ -11,6 +11,8 @@ export type ReadingRecord = {
   readingSeconds: number;
   lastReadAt: number;
   favoriteAt?: number;
+  /** ఇష్టం మార్చిన సమయం (తీసేసినా) — రెండు పరికరాలు కలిపేటప్పుడు తాజాది గెలవడానికి */
+  favUpdatedAt?: number;
 };
 
 export type ReadingEntryInput = Pick<ReadingRecord, "id" | "kind" | "title" | "module" | "href">;
@@ -99,7 +101,23 @@ export async function setEntryFavorite(entry: ReadingEntryInput, favorite: boole
     ...current,
     favorite,
     favoriteAt: favorite ? Date.now() : undefined,
+    favUpdatedAt: Date.now(),
   }));
+}
+
+/** ఖాతా నుంచి కలిపిన రికార్డులు ఒకేసారి పెట్టడం (lib/progressSync). మార్పు సందేశం ఒక్కసారే, "account" గా. */
+export async function putReadingRecords(records: ReadingRecord[]) {
+  if (!records.length) return;
+  const db = await openReadingDb();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    for (const r of records) store.put(r);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+  window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { fromAccount: true } }));
 }
 
 export async function getReadingRecords(): Promise<ReadingRecord[]> {

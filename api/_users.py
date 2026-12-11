@@ -86,6 +86,8 @@ ALTER TABLE app_users ADD COLUMN IF NOT EXISTS settings JSONB NOT NULL DEFAULT '
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS photo BYTEA;
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS photo_type VARCHAR(20);
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS photo_updated_at TIMESTAMPTZ;
+-- ఆటల నక్షత్రాలు, నా చదువు — ఫోన్ మారినా పోకుండా (save_progress లో కలిపి దాస్తాం)
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS progress JSONB NOT NULL DEFAULT '{}'::jsonb;
 -- వాడుకరులు పంపే పదం బొమ్మలు: admin ఆమోదించాకే site లోకి (public/words)
 CREATE TABLE IF NOT EXISTS app_user_pictures (
     picture_id   BIGSERIAL PRIMARY KEY,
@@ -607,3 +609,124 @@ def admin_user_photo(cursor, user_id: int) -> tuple[bytes, str] | None:
     cursor.execute("SELECT photo, photo_type FROM app_users WHERE user_id = %s AND photo IS NOT NULL", (user_id,))
     row = cursor.fetchone()
     return (bytes(row["photo"]), row["photo_type"]) if row else None
+
+
+
+# ── 6. ఆటల ప్రగతి, నా చదువు (ఖాతాలో) ───────────────────────────────────────
+# పరికరంలో ఉన్నది + ఖాతాలో ఉన్నది కలిపి (merge) దాస్తాం; రెండు పరికరాల్లో ఆడినా ఏదీ పోదు.
+#   ఆటలు: ప్రతి స్థాయికి ఎక్కువ నక్షత్రాలు.  చదువు: ఒక్కో అంశానికి ఎక్కువ లెక్కలు, తాజా ఇష్టం (favorite).
+
+GAMES = ("pictures", "letters", "numbers")
+READING_KINDS = {"module", "poem", "story", "verse", "proverb", "book", "essay"}
+READING_MAX = 1000
+PROGRESS_MAX_BYTES = 400_000
+
+
+def _int(v: Any, lo: int, hi: int) -> int | None:
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        return None
+    return n if lo <= n <= hi else None
+
+
+def clean_games(raw: Any) -> dict[str, dict[str, int]]:
+    out: dict[str, dict[str, int]] = {g: {} for g in GAMES}
+    if not isinstance(raw, dict):
+        return out
+    for g in GAMES:
+        levels = raw.get(g)
+        if not isinstance(levels, dict):
+            continue
+        for level, stars in levels.items():
+            lv, st = _int(level, 1, 5), _int(stars, 0, 3)
+            if lv is not None and st is not None:
+                out[g][str(lv)] = st
+    return out
+
+
+def clean_reading(raw: Any) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    if not isinstance(raw, list):
+        return out
+    for r in raw[: READING_MAX * 2]:
+        if not isinstance(r, dict):
+            continue
+        rid, href = str(r.get("id") or "")[:200], str(r.get("href") or "")[:300]
+        kind = str(r.get("kind") or "")
+        if not rid or kind not in READING_KINDS or not href.startswith("/"):
+            continue
+        item: dict[str, Any] = {
+            "id": rid,
+            "kind": kind,
+            "title": re.sub(r"\s+", " ", str(r.get("title") or ""))[:200],
+            "module": str(r.get("module") or "")[:60],
+            "href": href,
+            "favorite": r.get("favorite") is True,
+            "openCount": _int(r.get("openCount"), 0, 1_000_000) or 0,
+            "readingSeconds": _int(r.get("readingSeconds"), 0, 100_000_000) or 0,
+            "lastReadAt": _int(r.get("lastReadAt"), 0, 10**14) or 0,
+        }
+        for k in ("favoriteAt", "favUpdatedAt"):
+            v = _int(r.get(k), 0, 10**14)
+            if v:
+                item[k] = v
+        out.append(item)
+    return out
+
+
+def merge_progress(old: Any, new: Any) -> dict[str, Any]:
+    """రెండు ప్రగతులు కలిపి — ఏదీ తగ్గదు, తాజా ఇష్టం గెలుస్తుంది."""
+    old = old if isinstance(old, dict) else {}
+    new = new if isinstance(new, dict) else {}
+    a, b = clean_games(old.get("games")), clean_games(new.get("games"))
+    games = {g: {lv: max(a[g].get(lv, 0), b[g].get(lv, 0)) for lv in {*a[g], *b[g]}} for g in GAMES}
+    by_id: dict[str, dict[str, Any]] = {r["id"]: r for r in clean_reading(old.get("reading"))}
+    for r in clean_reading(new.get("reading")):
+        cur = by_id.get(r["id"])
+        if not cur:
+            by_id[r["id"]] = r
+            continue
+        merged = {**cur, **{k: r[k] for k in ("title", "module", "href", "kind") if r.get(k)}}
+        for k in ("openCount", "readingSeconds", "lastReadAt"):
+            merged[k] = max(cur.get(k, 0), r.get(k, 0))
+        fav_cur = cur.get("favUpdatedAt") or cur.get("favoriteAt") or 0
+        fav_new = r.get("favUpdatedAt") or r.get("favoriteAt") or 0
+        winner = r if fav_new >= fav_cur else cur
+        merged["favorite"] = winner.get("favorite", False)
+        for k in ("favoriteAt", "favUpdatedAt"):
+            merged.pop(k, None)
+            if winner.get(k):
+                merged[k] = winner[k]
+        by_id[r["id"]] = merged
+    reading = sorted(by_id.values(), key=lambda r: (r.get("favorite", False), r.get("lastReadAt", 0)), reverse=True)[:READING_MAX]
+    return {"games": games, "reading": reading}
+
+
+def get_progress(token: str) -> tuple[int, dict[str, Any]]:
+    def work(cursor, user):
+        cursor.execute("SELECT progress FROM app_users WHERE user_id = %s", (user["user_id"],))
+        row = cursor.fetchone()
+        return 200, {"progress": merge_progress(row["progress"] if row else {}, {})}
+
+    return _with_user(token, work)
+
+
+def save_progress(token: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    incoming = body.get("progress")
+    if not isinstance(incoming, dict):
+        return 400, {"error": "progress"}
+
+    def work(cursor, user):
+        # ఒకే వాడుకరి రెండు పరికరాల నుంచి ఒకేసారి పంపినా పోకుండా: వరుసకు తాళం
+        cursor.execute("SELECT progress FROM app_users WHERE user_id = %s FOR UPDATE", (user["user_id"],))
+        row = cursor.fetchone()
+        merged = merge_progress(row["progress"] if row else {}, incoming)
+        data = json.dumps(merged, ensure_ascii=False)
+        if len(data.encode()) > PROGRESS_MAX_BYTES:
+            merged["reading"] = merged["reading"][: READING_MAX // 2]
+            data = json.dumps(merged, ensure_ascii=False)
+        cursor.execute("UPDATE app_users SET progress = %s::jsonb WHERE user_id = %s", (data, user["user_id"]))
+        return 200, {"progress": merged}
+
+    return _with_user(token, work)
