@@ -3445,3 +3445,21 @@ a.rb-user__row { text-decoration: none; }
 .rb-404__list b { color: var(--primary); font-size: 1.1rem; }
 .rb-404__list span { color: var(--muted-text); font-size: .92rem; }
 :root[data-theme="dark"] .rb-404__list a { background: #17202e; }
+
+/* ═══ ఈ రోజు తెలుగు: వీడియో ప్రగతి (తెలుగు %) + ముందు చూపు ═══ */
+.rb-vprog { margin: 14px 0 4px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-elevated, #fff); }
+.rb-vprog__top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin-bottom: 10px; font-size: 1rem; }
+.rb-vprog__step { color: var(--muted-text); }
+.rb-vprog__pct { color: var(--primary); font-size: 1.15rem; }
+.rb-vprog__bar { height: 14px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.rb-vprog__bar span { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width .35s ease; }
+@media (prefers-reduced-motion: reduce) { .rb-vprog__bar span { transition: none; } }
+.rb-vprev { margin: 14px 0 4px; padding: 14px; border: 2px solid var(--primary); border-radius: 20px; background: var(--surface-elevated, #fff); display: grid; gap: 12px; justify-items: center; }
+.rb-vprev__head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rb-vprev__head h3 { margin: 0; font-size: 1.1rem; color: var(--primary); }
+.rb-vprev__close { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--foreground); cursor: pointer; }
+.rb-vprev__close:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.rb-vprev__video { width: min(100%, 360px); aspect-ratio: 9 / 16; border-radius: 14px; background: #000; }
+.rb-vprev__note { margin: 0; color: #6b4a00; text-align: center; }
+.rb-vprev__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+:root[data-theme="dark"] .rb-vprog, :root[data-theme="dark"] .rb-vprev { background: #17202e; }

@@ -129,14 +129,17 @@ function loadFace(family: string, file: string) {
   return fontLoads.get(family)!;
 }
 /** పోస్టర్ ఫాంట్ + Noto Sans Telugu (ఫాంట్‌లో లేని అక్షరాలకు) */
-async function loadPosterFont(f: PosterFont) {
+export async function loadPosterFont(f: PosterFont) {
   await loadFace("RB Poster Telugu", "NotoSansTelugu-Regular.woff2");
   const ok = await loadFace(`RB Poster ${f.value}`, f.file);
   FONT = ok ? `"RB Poster ${f.value}", ${FALLBACK}` : FALLBACK;
   return ok;
 }
+/** ఇప్పుడు లోడ్ అయిన పోస్టర్ ఫాంట్ (శీర్షికలకు) + నోటో (మిగతా అక్షరాలకు) — వీడియో slides కోసం */
+export const posterFamily = () => FONT;
+export const BODY_FAMILY = FALLBACK;
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+export function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const out: string[] = [];
   for (const para of text.split(/\n+/)) {
     const words = para.trim().split(/\s+/).filter(Boolean);
@@ -157,7 +160,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string
 const C = { paper: "#ffffff", ink: "#111111", muted: "#333333", accent: "#1f4e8c", line: "#c9c9c9", soft: "#eef3fa", band: "#1f4e8c" };
 
 /** బొమ్మ లోడ్ (లేకపోతే null — పోస్టర్ అది లేకుండానే) */
-function loadImg(src: string): Promise<HTMLImageElement | null> {
+export function loadImg(src: string): Promise<HTMLImageElement | null> {
   return new Promise((res) => {
     const im = new Image();
     im.onload = () => res(im);
@@ -171,7 +174,7 @@ const BODY = FALLBACK;
 const S = 1.5;
 
 /** పదం బొమ్మ: ముందు కార్టూన్ (public/words), లేకపోతే పాత వాచకం బొమ్మ (అరటి, వీణ …) */
-async function wordImg(w: string): Promise<HTMLImageElement | null> {
+export async function wordImg(w: string): Promise<HTMLImageElement | null> {
   const v = vachakamPicture(w);
   return (await loadImg(wordPicture(w))) ?? (v ? loadImg(v.src) : null);
 }

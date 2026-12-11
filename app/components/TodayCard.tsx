@@ -9,15 +9,17 @@
 // పోస్టర్ (WhatsApp): lib/today.ts — ఫాంట్ రోజుకొకటి (10 ప్రసిద్ధ ఫాంట్లు).
 // Styles: globals.css §25 (rb-lesson-*). Icons: YuktAI.
 // ─────────────────────────────────────────────────────────────────────────────
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { ShareIcon, DownloadIcon, CheckIcon, ChevronRightIcon, MovieIcon } from "@yuktishaalaa/yuktai/icons";
+import { ShareIcon, DownloadIcon, CheckIcon, ChevronRightIcon, MovieIcon, CloseIcon } from "@yuktishaalaa/yuktai/icons";
 import { MONTH_TE } from "@/lib/panchangam/engine";
 import { monthDays, type CalDay } from "@/lib/panchangam/festivals";
 import { savedLocation } from "@/lib/tithulu/tithulu";
 import { dayNumber, pickForDay, drawTodayPosters, sharePoster, downloadAll, posterFontFor, lessonStartDay, setLessonStartDay, type TodayPoster } from "@/lib/today";
 import { loadLearning, type Learning } from "@/lib/todayLearning";
+import { drawTodaySlides, todaySlides } from "@/lib/todaySlides";
+import { toTeluguDigits } from "@/lib/teluguNumbers";
 import { wordPicture, vachakamPicture } from "@/lib/letterWords";
 import { learnSecondsToday, teluguDuration, doneToday, setDoneToday } from "@/lib/learnTime";
 
@@ -55,6 +57,19 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
   const [digits, setDigits] = useState<"te" | "en">("te");
   // ముంగిలి సరళంగా: మొదటి 5 భాగాలే; మిగతావి "ఇంకా చూడండి" నొక్కితే
   const [showAll, setShowAll] = useState(false);
+  /** వీడియో: ఎంత శాతం అయింది (తెరపై తెలుగులో), తయారైన వీడియో ముందు చూపు */
+  const [progress, setProgress] = useState<{ pct: number; step: string } | null>(null);
+  const [preview, setPreview] = useState<{ url: string; file: File; poster: string; note: string } | null>(null);
+  const creep = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (creep.current) window.clearInterval(creep.current);
+  }, []);
+  useEffect(() => () => {
+    if (preview) {
+      URL.revokeObjectURL(preview.url);
+      URL.revokeObjectURL(preview.poster);
+    }
+  }, [preview]);
 
   useEffect(() => {
     const d = new Date();
@@ -264,127 +279,135 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
   const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const fileName = (i: number) => `telugu-today-${stamp}-${i + 1}.png`;
 
-  /** మాటగా చదివే వాక్యాలు (వీడియో కోసం): పోస్టర్‌లోని ప్రతి భాగం (1 అక్షరం … 18 ఆయనం) ఒక వరుస,
-   *  పోస్టర్ పేజీల వారీగా — ఏ పేజీ తెరపై ఉందో అదే భాగాలు వినిపిస్తాయి. */
-  const narration = (l: Learning, d: TodayPoster): string[] => {
-    const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, "")}.` : t);
-    const page1 = [
-      `ఈ రోజు తెలుగు నేర్చుకుందాం. ${d.dateLine}.`,
-      `ఒకటి. ఈ రోజు అక్షరం ${l.letter.letter}. ఇది ${l.letter.kind}.`,
-      `రెండు. ఈ రోజు అంకె ${l.number.n}, ${l.number.word}.`,
-      `మూడు. గుణింతం: ${l.guninta.forms.slice(0, 12).join(", ")}.`,
-      `నాలుగు. ఈ రోజు పదం ${l.word}.${l.related.length ? ` ఇంకా: ${l.related.slice(0, 5).join(", ")}.` : ""}`,
-    ];
-    const page2 = [
-      l.sameta ? `అయిదు. సామెత: ${l.sameta.text}. అర్థం: ${l.sameta.meaning}` : "",
-      l.story ? `ఆరు. కథ, ${l.story.title}.${l.story.moral ? ` నీతి: ${l.story.moral}` : ""}` : "",
-      d.poem ? `ఏడు. పద్యం, ${d.poem.title}. ${cut(d.poem.text, 380)}` : "",
-      l.gita ? `ఎనిమిది. గీత, ${l.gita.ref}. ${cut(l.gita.sloka, 220)}${l.gita.meaning ? ` భావం: ${cut(l.gita.meaning, 220)}` : ""}` : "",
-    ];
-    const page3 = [
-      `తొమ్మిది. సంధి, ${l.sandhi.name}. ${l.sandhi.before} అంటే ${l.sandhi.after}.${l.sandhi.meaning ? ` అర్థం: ${l.sandhi.meaning}` : ""}`,
-      `పది. సమాసం, ${l.samasa.name}. ${l.samasa.samasa}. విగ్రహం: ${l.samasa.vigraha}.`,
-      `పదకొండు. పంచాంగం${d.city ? `, ${d.city}` : ""}. ${d.panchangLines.join(". ")}.${d.festival ? ` ఈ రోజు ${d.festival}.` : ""}`,
-      `పన్నెండు. తిథి ${d.day.tithi}, ${d.day.paksha}.`,
-      `పదమూడు. నక్షత్రం ${d.day.nak}.`,
-      `పద్నాలుగు. ${d.day.vara}.`,
-      `పదిహేను. శ్రీ ${d.day.samvatsara} నామ సంవత్సరం.`,
-      `పదహారు. ${d.day.masa} మాసం.`,
-      `పదిహేడు. ${d.day.ritu} ఋతువు.`,
-      `పద్దెనిమిది. ${d.day.ayana}.`,
-      "రత్నాలబాల. చదవండి, వినండి, నేర్చుకోండి.",
-    ];
-    return [page1, page2, page3].map((lines) => lines.filter(Boolean).join("\n"));
-  };
-
-  /** 🎬 పోస్టర్ పేజీలు + శ్రుతి గొంతు → MP4 (server లో FFmpeg) */
+  /** వీడియో: ప్రతి భాగం ఒక slide (lib/todaySlides) + ఆ slide మాట → MP4 (server లో FFmpeg).
+   *  దశలు, శాతం (తెరపై): slides గీయడం 0–10% · మాట 10–70% · పంపడం 70–80% · కలపడం 80–97% · తిరిగి రావడం 97–100%.
+   *  అయ్యాక వెంటనే పంపము — ముందు తెరపై చూపిస్తాం (ముందు చూపు), అప్పుడు పాఠకుడే పంపుతాడు / దించుకుంటాడు. */
   const makeVideo = async () => {
     if (!L) return;
     setBusy("video");
-    setMsg("వీడియో తయారవుతోంది… (సుమారు 30 సెకన్లు)");
+    setMsg(null);
+    setPreview(null);
+    const show = (pct: number, step: string) => setProgress({ pct: Math.max(0, Math.min(100, Math.round(pct))), step });
+    show(0, "slides గీస్తున్నాం");
     try {
       const data = poster(L);
-      const blobs = await drawTodayPosters(data);
-      const texts = narration(L, data);
-      const form = new FormData();
-      for (const [i, b] of blobs.entries()) {
-        const bmp = await createImageBitmap(b);
-        const c = document.createElement("canvas");
-        c.width = 1080;
-        c.height = 1920;
-        const ctx = c.getContext("2d")!;
-        ctx.fillStyle = "#fff";
-        ctx.fillRect(0, 0, c.width, c.height);
-        const k = Math.min(c.width / bmp.width, c.height / bmp.height);
-        ctx.drawImage(bmp, (c.width - bmp.width * k) / 2, (c.height - bmp.height * k) / 2, bmp.width * k, bmp.height * k);
-        const jpg = await new Promise<Blob>((ok, bad) => c.toBlob((x) => (x ? ok(x) : bad(new Error("jpeg"))), "image/jpeg", 0.82));
-        form.append("page", jpg, `p${i + 1}.jpg`);
+      const specs = todaySlides(data);
+      // 1. slides (ఒక్కో భాగం ఒకటి). మొత్తం పరిమాణం ఎక్కువైతే నాణ్యత కొంచెం తగ్గించి మళ్ళీ (Vercel 4.5 MB పరిమితి)
+      let slides: Blob[] = [];
+      for (const q of [0.8, 0.68, 0.55]) {
+        slides = await drawTodaySlides(data, specs, (n, t) => show((n / t) * 10, `slides గీస్తున్నాం (${n}/${t})`), q);
+        if (slides.reduce((a, b) => a + b.size, 0) < 3_000_000) break;
       }
-      // మాట: ప్రతి భాగానికి విడిగా /api/tts (ఒకేసారి 4). ఒక్కో పిలుపు చిన్నది కాబట్టి server సమయం మించదు.
-      // Microsoft గొంతు ఒకసారి రాక Google వస్తే, మిగతావి నేరుగా Google (ఆగి సమయం వృథా కాకుండా).
-      const lines = texts.flatMap((t, page) => (page < blobs.length ? t.split("\n").filter(Boolean).map((text) => ({ page, text })) : []));
+      // 2. మాట: ప్రతి slide కి విడిగా /api/tts (ఒకేసారి 4). Microsoft రాక Google వస్తే, మిగతావి నేరుగా Google.
       let source: "edge" | "google" = "edge";
       let doneLines = 0;
-      const clips: ({ blob: Blob; src: string } | null)[] = new Array(lines.length).fill(null);
+      const clips: ({ blob: Blob; src: string } | null)[] = new Array(specs.length).fill(null);
       let next = 0;
+      show(10, "మాట తయారవుతోంది");
       await Promise.all(
         Array.from({ length: 4 }, async () => {
-          while (next < lines.length) {
+          while (next < specs.length) {
             const i = next++;
             try {
               const r = await fetch("/api/tts", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ text: lines[i].text, source, voice: "female" }),
+                body: JSON.stringify({ text: specs[i].say, source, voice: "female" }),
               });
               const b = r.ok ? await r.blob() : null;
               const src = r.headers.get("X-TTS-Source") ?? source;
               if (src === "google") source = "google";
               if (b && b.size > 200) clips[i] = { blob: b, src };
             } catch {
-              /* ఈ ఒక్క భాగం మాట లేకుండా */
+              /* ఈ ఒక్క slide మాట లేకుండా */
             }
             doneLines++;
-            setMsg(`మాట తయారవుతోంది… ${doneLines}/${lines.length}`);
+            show(10 + (doneLines / specs.length) * 60, `మాట తయారవుతోంది (${doneLines}/${specs.length})`);
           }
         }),
       );
+      const form = new FormData();
+      slides.forEach((b, i) => form.append("page", b, `s${i + 1}.jpg`));
       clips.forEach((c, i) => {
         if (!c) return;
         form.append("voice", c.blob, `l${i}-${c.src}.mp3`);
-        form.append("voicePage", String(lines[i].page));
+        form.append("voicePage", String(i));
       });
-      // మాట ఒక్కటీ రాకపోతే: server నే ప్రయత్నిస్తుంది (వాక్యాలు పంపుతాం)
-      if (!clips.some(Boolean)) texts.forEach((t) => form.append("text", t));
-      setMsg("వీడియో కలుపుతున్నాం…");
-      const res = await fetch("/api/poem-video", { method: "POST", body: form });
-      if (!res.ok) throw new Error(String(res.status));
-      const v = res.headers.get("X-Voice");
-      const silent =
-        v === "no" ? " (ఈసారి మాట రాలేదు, బొమ్మలు మాత్రమే. కొద్దిసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి)" : v === "google" ? " (Microsoft గొంతు అందలేదు, Google గొంతుతో)" : "";
-      const mp4 = new File([await res.blob()], `telugu-today-${stamp}.mp4`, { type: "video/mp4" });
-      if (navigator.canShare?.({ files: [mp4] })) {
-        try {
-          await navigator.share({ files: [mp4], text: shareText });
-          setMsg(`వీడియో పంపారు. ధన్యవాదాలు!${silent}`);
-          return;
-        } catch {
-          /* వద్దన్నారు: డౌన్‌లోడ్ */
+      // మాట ఒక్కటీ రాకపోతే: server నే ప్రయత్నిస్తుంది (ఒక్కో slide కి ఒక వాక్యం)
+      if (!clips.some(Boolean)) specs.forEach((sp) => form.append("text", sp.say));
+
+      // 3. పంపడం (upload శాతం), 4. server కలపడం (అంచనా: slide కి సుమారు అర సెకను), 5. తిరిగి రావడం
+      const blob = await new Promise<{ blob: Blob; voice: string | null }>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/poem-video");
+        xhr.responseType = "blob";
+        xhr.timeout = 290_000;
+        xhr.upload.onprogress = (e) => e.lengthComputable && show(70 + (e.loaded / e.total) * 10, "వీడియో కోసం పంపుతున్నాం");
+        xhr.upload.onload = () => {
+          show(80, "వీడియో కలుపుతున్నాం");
+          // server ఎంతసేపు తీసుకుంటుందో తెలియదు: సుమారు అంచనాతో నెమ్మదిగా 97% వైపు (ఎప్పుడూ ఆగినట్లు కనిపించకుండా)
+          const est = 4 + specs.length * 0.9; // సెకన్లు (slide కి సుమారు ఒక సెకను)
+          const t0 = Date.now();
+          creep.current = window.setInterval(() => {
+            const t = (Date.now() - t0) / 1000;
+            const f = 1 - Math.exp(-t / est);
+            show(80 + f * 17, t < est * 1.2 ? "వీడియో కలుపుతున్నాం" : "దాదాపు అయింది");
+          }, 400);
+        };
+        xhr.onprogress = (e) => {
+          if (creep.current) {
+            window.clearInterval(creep.current);
+            creep.current = null;
+          }
+          if (e.lengthComputable) show(97 + (e.loaded / e.total) * 3, "వీడియో వస్తోంది");
+        };
+        xhr.onload = () => (xhr.status === 200 ? resolve({ blob: xhr.response as Blob, voice: xhr.getResponseHeader("X-Voice") }) : reject(new Error(String(xhr.status))));
+        xhr.onerror = () => reject(new Error("network"));
+        xhr.ontimeout = () => reject(new Error("timeout"));
+        xhr.send(form);
+      }).finally(() => {
+        if (creep.current) {
+          window.clearInterval(creep.current);
+          creep.current = null;
         }
-      }
-      const url = URL.createObjectURL(mp4);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = mp4.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      setMsg(`వీడియో డౌన్‌లోడ్ అయింది. WhatsApp Status లో పెట్టండి.${silent}`);
+      });
+      show(100, "వీడియో సిద్ధం");
+      const note =
+        blob.voice === "no" ? "ఈసారి మాట రాలేదు, బొమ్మలు మాత్రమే. కొద్దిసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి." : blob.voice === "google" ? "Microsoft గొంతు అందలేదు, Google గొంతుతో." : "";
+      const file = new File([blob.blob], `telugu-today-${stamp}.mp4`, { type: "video/mp4" });
+      setPreview({ url: URL.createObjectURL(file), file, poster: URL.createObjectURL(slides[0]), note });
+      window.setTimeout(() => document.getElementById("rb-video-preview")?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
     } catch {
       setMsg("వీడియో తయారు కాలేదు. internet చూసి మళ్ళీ ప్రయత్నించండి. (పోస్టర్ మాత్రం పంపవచ్చు)");
     } finally {
       setBusy(null);
+      window.setTimeout(() => setProgress(null), 1200);
     }
   };
+
+  const shareVideo = async () => {
+    if (!preview) return;
+    if (navigator.canShare?.({ files: [preview.file] })) {
+      try {
+        await navigator.share({ files: [preview.file], text: shareText });
+        setMsg("వీడియో పంపారు. ధన్యవాదాలు!");
+        return;
+      } catch {
+        return; // వద్దన్నారు
+      }
+    }
+    saveVideo();
+  };
+  const saveVideo = () => {
+    if (!preview) return;
+    const a = document.createElement("a");
+    a.href = preview.url;
+    a.download = preview.file.name;
+    a.click();
+    setMsg("వీడియో డౌన్‌లోడ్ అయింది. WhatsApp Status లో పెట్టండి.");
+  };
+  /** శాతం: పోస్టర్ అంకెల ఎంపిక ప్రకారం (తెలుగు ౪౫% / 45%) */
+  const pctText = (n: number) => (digits === "te" ? `${toTeluguDigits(n)}%` : `${n}%`);
 
   const run = async (kind: "share" | "save") => {
     if (!L) return;
@@ -536,10 +559,41 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
             <DownloadIcon size={20} aria-hidden="true" /> డౌన్‌లోడ్
           </button>
           <button type="button" className="rb-today-btn" onClick={() => void makeVideo()} disabled={!!busy || !L} aria-busy={busy === "video"}>
-            <MovieIcon size={20} aria-hidden="true" /> {busy === "video" ? "వీడియో తయారవుతోంది…" : "వీడియో (మాటతో)"}
+            <MovieIcon size={20} aria-hidden="true" /> {busy === "video" ? `వీడియో ${progress ? pctText(progress.pct) : ""}` : "వీడియో (మాటతో)"}
           </button>
           <span className="rb-lesson__font">పోస్టర్ ఫాంట్: {font.label} (రోజుకొక ఫాంట్)</span>
         </footer>
+        {progress && (
+          <div className="rb-vprog" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.pct} aria-valuetext={`${progress.pct} శాతం — ${progress.step}`}>
+            <div className="rb-vprog__top">
+              <span className="rb-vprog__step">{progress.step}…</span>
+              <b className="rb-vprog__pct">{pctText(progress.pct)} పూర్తయింది</b>
+            </div>
+            <div className="rb-vprog__bar">
+              <span style={{ width: `${progress.pct}%` }} />
+            </div>
+          </div>
+        )}
+        {preview && (
+          <div className="rb-vprev" id="rb-video-preview" aria-labelledby="rb-vprev-h">
+            <div className="rb-vprev__head">
+              <h3 id="rb-vprev-h">వీడియో సిద్ధం — ముందు చూడండి</h3>
+              <button type="button" className="rb-vprev__close" aria-label="ముందు చూపు మూసేయి" onClick={() => setPreview(null)}>
+                <CloseIcon size={20} />
+              </button>
+            </div>
+            <video className="rb-vprev__video" src={preview.url} poster={preview.poster} controls playsInline preload="metadata" aria-label="ఈ రోజు తెలుగు వీడియో" />
+            {preview.note && <p className="rb-vprev__note">{preview.note}</p>}
+            <div className="rb-vprev__actions">
+              <button type="button" className="rb-today-btn rb-today-btn--wa" onClick={() => void shareVideo()}>
+                <ShareIcon size={20} aria-hidden="true" /> WhatsApp లో పంపండి
+              </button>
+              <button type="button" className="rb-today-btn" onClick={saveVideo}>
+                <DownloadIcon size={20} aria-hidden="true" /> డౌన్‌లోడ్
+              </button>
+            </div>
+          </div>
+        )}
         {msg && <p className="rb-today__msg" role="status">{msg}</p>}
       </div>
     </section>

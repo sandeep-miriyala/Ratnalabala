@@ -2,15 +2,15 @@
    రోజూ పాఠం వీడియో (Reel) — FFmpeg on Vercel (vercel-labs/ffmpeg-on-vercel పద్ధతి)
 
    Browser పంపేది (multipart/form-data):
-     • page — పోస్టర్ పేజీలు (JPEG, 1080×1920), 1 నుంచి 4 వరకు
+     • page — slides (JPEG, 1080×1920), 1 నుంచి 24 వరకు: శీర్షిక + ప్రతి భాగం ఒక slide (1 అక్షరం … 18 ఆయనం) + ముగింపు
      • voice + voicePage — (మంచి దారి) browser ముందే /api/tts తో తెచ్చుకున్న మాట ముక్కలు (MP3),
-              ఒక్కోదానికి అది ఏ పేజీదో. అప్పుడు server కేవలం కలిపి వీడియో చేస్తుంది: వేగం, timeout ఉండదు.
+              ఒక్కోదానికి అది ఏ slide దో (voicePage = slide సంఖ్య). అప్పుడు server కేవలం కలిపి వీడియో చేస్తుంది: వేగం, timeout ఉండదు.
      • text — (పాత దారి) ప్రతి page కి ఒక text; ఒక్కో వరుస = పోస్టర్‌లో ఒక భాగం (1 అక్షరం … 18 ఆయనం).
               voice రాకపోతే server నే మాట తెస్తుంది: Microsoft శ్రుతి; ఒకసారి విఫలమైతే మిగతావి
               నేరుగా Google (ప్రతి వరుసకూ ఆగి సమయం వృథా కాకుండా).
    Server చేసేది:
      1. మాట ముక్కలు (పై రెండు దారుల్లో ఏదో ఒకటి).
-     2. ప్రతి పేజీ, దాని భాగాల మాట పూర్తయ్యేంత సేపు తెరపై ఉంటుంది (బొమ్మ, మాట కలిసి).
+     2. ప్రతి slide, దాని మాట పూర్తయ్యేంత సేపు తెరపై ఉంటుంది (బొమ్మ, మాట కలిసి); slides మధ్య తెల్లని fade.
      3. ffmpeg: MP4 (H.264 + AAC) — WhatsApp Status, Instagram Reels కి సరిపడా.
    తిరిగి ఇచ్చేది: video/mp4. X-Voice header: edge / google / mixed / no.
    ఏదీ దాచుకోదు (tmp లో పని అయ్యాక తుడిచేస్తాం), వాడుకరి సమాచారం లేదు.
@@ -24,7 +24,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { teluguSpeech, type TtsSource } from "@/lib/ttsServer";
 
 const FFMPEG = join(process.cwd(), "node_modules", "ffmpeg-static", "ffmpeg");
-const MAX_PAGES = 4;
+const MAX_PAGES = 24; // శీర్షిక + 18 భాగాలు + ముగింపు (కొంచెం అదనం)
+const FPS = 8; // fade కనిపించడానికి; నిశ్చల బొమ్మలు కాబట్టి encode తేలికే
+const FADE = 0.25; // slides మధ్య (సెకన్లు)
+const MAX_OUT_BYTES = 4_200_000; // Vercel function జవాబు 4.5 MB లోపు
 const MAX_PAGE_BYTES = 1_500_000;
 const MAX_TEXT = 4000; // అన్ని పేజీల వాక్యాలు కలిపి
 const MAX_LINES = 30;
@@ -168,11 +171,11 @@ export async function POST(req: NextRequest) {
     const sources = new Set(said.filter(Boolean).map((s) => s!.source as TtsSource));
     const voiced = said.filter(Boolean).length;
 
-    // ఒక్కో పేజీ ఎంతసేపు: దాని వాక్యాల మాట + విరామాలు (మాట లేకపోతే 6 సెకన్లు)
+    // ఒక్కో slide ఎంతసేపు: దాని మాట + విరామం (కనీసం 3 సెకన్లు; మాట లేకపోతే 4 సెకన్లు)
     const pageDur = imgs.map((_, page) => {
       const mine = flat.map((x, i) => (x.page === page ? said[i] : undefined)).filter((x) => x !== undefined);
       const talk = mine.reduce((s, x) => s + (x ? x.dur + GAP : 0), 0);
-      return talk > 0 ? Math.max(talk + 0.6, 3) : 6;
+      return talk > 0 ? Math.max(talk + 0.6, 3) : imgs.length > 6 ? 4 : 6;
     });
     let total = pageDur.reduce((a, b) => a + b, 0);
     if (total > MAX_TOTAL) {
@@ -210,24 +213,35 @@ export async function POST(req: NextRequest) {
 
     // 3. పేజీలు వరుసగా (ఒక్కో పేజీ దాని మాట అయ్యేంత సేపు) + మాట → MP4
     const out = join(dir, "today.mp4");
-    const pageIn = imgs.flatMap((f, i) => ["-loop", "1", "-framerate", "2", "-t", pageDur[i].toFixed(2), "-i", f]);
+    const pageIn = imgs.flatMap((f, i) => ["-loop", "1", "-framerate", String(FPS), "-t", pageDur[i].toFixed(2), "-i", f]);
     const audioIn = voiced > 0 ? ["-i", voice] : ["-f", "lavfi", "-t", total.toFixed(2), "-i", "anullsrc=channel_layout=mono:sample_rate=24000"];
     const fit = "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=white,setsar=1,format=yuv420p";
-    const vf = `${imgs.map((_, i) => `[${i}:v]${fit}[v${i}]`).join(";")};${imgs.map((_, i) => `[v${i}]`).join("")}concat=n=${imgs.length}:v=1:a=0[v]`;
-    await run([
-      "-hide_banner", "-y",
-      ...pageIn,
-      ...audioIn,
-      "-filter_complex", vf,
-      "-map", "[v]", "-map", `${imgs.length}:a`,
-      "-r", "2",
-      "-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage", "-crf", "30",
-      "-c:a", "aac", "-b:a", "96k",
-      "-t", total.toFixed(2),
-      "-movflags", "+faststart",
-      out,
-    ]);
-    const mp4 = await readFile(out);
+    // ఒక్కో slide: మొదట, చివర చిన్న తెల్లని fade (ఒకటి కంటే ఎక్కువ slides ఉంటేనే)
+    const fades = (i: number) =>
+      imgs.length > 1 && pageDur[i] > FADE * 3
+        ? `,fade=t=in:st=0:d=${FADE}:color=white,fade=t=out:st=${(pageDur[i] - FADE).toFixed(2)}:d=${FADE}:color=white`
+        : "";
+    const vf = `${imgs.map((_, i) => `[${i}:v]${fit}${fades(i)}[v${i}]`).join(";")};${imgs.map((_, i) => `[v${i}]`).join("")}concat=n=${imgs.length}:v=1:a=0,format=yuv420p[v]`;
+    // Vercel జవాబు పరిమితి 4.5 MB: మొదట మంచి నాణ్యత; పెద్దదైతే కొంచెం తగ్గించి మళ్ళీ.
+    // yuv420p + High profile: ప్రతి phone, WhatsApp, Instagram లో నడుస్తుంది (fade వల్ల 4:4:4 రాకుండా).
+    let mp4 = Buffer.alloc(0);
+    for (const [crf, abr] of [["32", "48k"], ["37", "32k"]]) {
+      await run([
+        "-hide_banner", "-y",
+        ...pageIn,
+        ...audioIn,
+        "-filter_complex", vf,
+        "-map", "[v]", "-map", `${imgs.length}:a`,
+        "-r", String(FPS),
+        "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-crf", crf, "-g", "400", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", abr,
+        "-t", total.toFixed(2),
+        "-movflags", "+faststart",
+        out,
+      ]);
+      mp4 = await readFile(out);
+      if (mp4.length <= MAX_OUT_BYTES) break;
+    }
     const xVoice = voiced === 0 ? "no" : sources.size > 1 ? "mixed" : [...sources][0];
     return new NextResponse(new Uint8Array(mp4), {
       headers: {

@@ -91,6 +91,39 @@ test.describe("రోజూ పాఠం వీడియో (/api/poem-video)", 
     expect(Date.now() - t).toBeLessThan(20_000);
   });
 
+  test("20 slides (ప్రతి భాగం ఒకటి): yuv420p, 4.5 MB లోపు, slide కి దాని మాట", async ({ request }) => {
+    const ff = join(process.cwd(), "node_modules", "ffmpeg-static", "ffmpeg");
+    const tone = (s: number) => execFileSync(ff, ["-v", "error", "-f", "lavfi", "-i", `sine=duration=${s}`, "-ar", "24000", "-ac", "1", "-f", "mp3", "pipe:1"]);
+    // 1080×1920 రంగు slides (నిజమైన పరిమాణం)
+    const slide = (i: number) =>
+      execFileSync(ff, ["-v", "error", "-f", "lavfi", "-i", `color=c=0x${(0x203040 + i * 0x050505).toString(16)}:s=1080x1920:d=1`, "-frames:v", "1", "-f", "mjpeg", "pipe:1"]);
+    const form = new FormData();
+    for (let i = 0; i < 20; i++) {
+      form.append("page", new Blob([slide(i)], { type: "image/jpeg" }), `s${i + 1}.jpg`);
+      form.append("voice", new Blob([tone(i === 7 ? 6 : 1.2)], { type: "audio/mpeg" }), `l${i}-edge.mp3`);
+      form.append("voicePage", String(i));
+    }
+    const res = await request.post("/api/poem-video", { multipart: form, timeout: 120_000 });
+    expect(res.status()).toBe(200);
+    expect(res.headers()["x-voice-lines"]).toBe("20/20");
+    const body = await res.body();
+    expect(body.length).toBeLessThan(4_500_000);
+    // ffmpeg -i (output లేకుండా) stderr లో stream వివరాలు ఇచ్చి exit 1 అవుతుంది
+    const probe = (() => {
+      try {
+        execFileSync(ff, ["-hide_banner", "-i", "pipe:0"], { input: body, stdio: ["pipe", "pipe", "pipe"] });
+        return "";
+      } catch (e) {
+        return String((e as { stderr?: Buffer }).stderr ?? "");
+      }
+    })();
+    expect(probe).toContain("yuv420p");
+    // 20 slides × కనీసం 3 సెకన్లు (8వ దానికి 6 సెకన్ల మాట) ≈ 63 సెకన్లు
+    const dur = /Duration: 00:(\d\d):(\d\d)/.exec(probe);
+    expect(dur).not.toBeNull();
+    expect(Number(dur![1]) * 60 + Number(dur![2])).toBeGreaterThanOrEqual(60);
+  });
+
   test("తప్పు ఫైల్ తిరస్కరిస్తుంది", async ({ request }) => {
     const res = await request.post("/api/poem-video", {
       multipart: { page: { name: "x.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not a jpeg") }, text: "అ" },
