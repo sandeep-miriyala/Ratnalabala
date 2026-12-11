@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "value": "Ramsha",
+    "label": "Ramsha",
+    "file": "Ramsha.ttf",
+    "weight": 400,
+    "italic": false
+  }
+]
