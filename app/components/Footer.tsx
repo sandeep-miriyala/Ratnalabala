@@ -106,6 +106,7 @@ export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }
         <a href="/app-release-signed.apk" download="ratnalabala.apk" className="rb-foot__apk" title="Android ఫోన్‌కు రత్నాలబాల యాప్ (APK, సుమారు 1 MB). డౌన్‌లోడ్ అయ్యాక తెరిచి Install నొక్కండి.">
           <DownloadIcon size={16} aria-hidden="true" /> Android యాప్ (APK)
         </a>
+        <Link href="/privacy" prefetch={false}>గోప్యత</Link>
         <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
           <ChatIcon size={16} aria-hidden="true" /> అభిప్రాయం<span className="rb-sr-only"> (కొత్త ట్యాబ్‌లో)</span>
         </a>
