@@ -1,0 +1,30 @@
+[
+ {
+  "slug": "miriyala-kutumbam",
+  "title": "మిరియాల కుటుంబం — తెలుగు భాషా దినోత్సవం",
+  "file": "Miriyala Family about telugu.pdf",
+  "pages": 2,
+  "ocr": false
+ },
+ {
+  "slug": "ratnalabala-pustakam",
+  "title": "రత్నాల బాల — శ్రీ మిరియాల వెంకటరత్నం",
+  "file": "RatnalaBala.pdf",
+  "pages": 18,
+  "ocr": true
+ },
+ {
+  "slug": "ratnalabala-jnanamala",
+  "title": "రత్నాలబాల – జ్ఞానమాల (ప్రాజెక్టు పరిచయం)",
+  "file": "ratnalabala_jnanamala.pdf",
+  "pages": 11,
+  "ocr": true
+ },
+ {
+  "slug": "ai-yugamlo-bhashalu",
+  "title": "కృత్రిమ మేధా యుగంలో భారతీయ భాషలకు సవాళ్లు – అవకాశాలు",
+  "file": "కృత్రిమ మేధా యుగంలో భారతీయ భాషలకు సవాళ్లు – అవకాశాలు.pdf",
+  "pages": 11,
+  "ocr": true
+ }
+]

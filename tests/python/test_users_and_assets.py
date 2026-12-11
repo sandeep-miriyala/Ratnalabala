@@ -189,3 +189,47 @@ class MyPageTests(unittest.TestCase):
     def test_actions_need_setup(self):
         with mock.patch.dict(os.environ, {"GOOGLE_CLIENT_ID": ""}):
             self.assertEqual(users.save_settings("x" * 43, {"settings": {}})[0], 503)
+
+
+class AdminAITests(unittest.TestCase):
+    """Admin AI: హెచ్చరికలు లెక్కలతో; AI కి వ్యక్తిగత సమాచారం వెళ్ళదు."""
+
+    def setUp(self):
+        import _admin_ai
+
+        self.ai = _admin_ai
+        self.dash = {
+            "days": 30,
+            "activity_summary": {"page_views": 40, "sessions": 10, "events": 100, "failures": 9},
+            "previous_summary": {"page_views": 100, "sessions": 20},
+            "session_summary": {"average_duration_seconds": 100},
+            "daily": [{"day": f"d{i}", "page_views": 50, "sessions": 5} for i in range(7)] + [{"day": "today", "page_views": 5, "sessions": 1}],
+            "top_pages": [{"page_path": "/", "count": 3}],
+            "recent_users": [{"email": "secret@example.com", "first_name": "Sita"}],
+            "recent_activity": [{"session_id": "abc123"}],
+            "user_summary": {"users": 1, "pending_pictures": 2},
+        }
+
+    def test_alerts_from_numbers(self):
+        texts = " ".join(a["text"] for a in self.ai.alerts(self.dash))
+        self.assertIn("60% తగ్గాయి", texts)
+        self.assertIn("విఫలమయ్యాయి", texts)
+        self.assertIn("ఈ రోజు", texts)
+        self.assertIn("2 బొమ్మలు", texts)
+        calm = {"activity_summary": {"page_views": 10, "events": 10}, "previous_summary": {"page_views": 10}}
+        self.assertEqual(self.ai.alerts(calm)[0]["level"], "good")
+
+    def test_ai_never_gets_names_emails_or_sessions(self):
+        text = json.dumps(self.ai.compact_stats(self.dash), ensure_ascii=False)
+        for secret in ("secret@example.com", "Sita", "abc123"):
+            self.assertNotIn(secret, text)
+
+    def test_ai_needs_key(self):
+        with mock.patch.dict(os.environ, {"GROQ_API_KEY": ""}):
+            with self.assertRaises(self.ai.AdminAIError) as ctx:
+                self.ai.summary(self.dash)
+            self.assertEqual(ctx.exception.status, 503)
+
+    def test_ask_needs_a_question(self):
+        with self.assertRaises(self.ai.AdminAIError):
+            self.ai.ask(self.dash, "  ")

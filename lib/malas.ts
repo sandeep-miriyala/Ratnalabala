@@ -34,6 +34,7 @@ import { VpnKeyTwoTone as VpnKeyTwoToneIcon } from "./yuktai-icons";
 import { StyleTwoTone as StyleTwoToneIcon } from "./yuktai-icons";
 import { NewspaperTwoTone as NewspaperTwoToneIcon } from "@/lib/yuktai-icons";
 import { EventTwoTone as EventTwoToneIcon } from "@/lib/yuktai-icons";
+import { SportsEsportsTwoTone as SportsEsportsTwoToneIcon, NumbersTwoTone as NumbersTwoToneIcon, LibraryBooksTwoTone as LibraryBooksTwoToneIcon } from "@/lib/yuktai-icons";
 
 export type Tone = "maroon" | "gold" | "ink";
 export type Mala = { label: string; path: string; intro: string; Icon: SvgIconComponent; navLabel?: string };
@@ -86,8 +87,8 @@ export const MALA_GROUPS: MalaGroup[] = [
       { label: "కథామాల", path: "/kathamala", intro: "నీతికథలు, చిన్న కథల డిజిటల్ సంగ్రహం", Icon: ChromeReaderModeTwoToneIcon },
       { label: "గీతామాల", path: "/geeta", intro: "భగవద్గీత శ్లోకాలు — చదవండి, వినండి", Icon: TempleHinduTwoToneIcon },
       { label: "వాచకమాల", path: "/news", intro: "తెలుగు వార్తలు చదవండి, వినండి", Icon: NewspaperTwoToneIcon },
+      { label: "పుస్తకమాల", path: "/pustakamala", intro: "శైలిమాల పుస్తకాలు — చదవండి, మొత్తం వినండి", Icon: LibraryBooksTwoToneIcon },
       { label: "PDF ప్రశ్నోత్తరి", path: "/prashnottari", intro: "మీ తెలుగు PDF పై ప్రశ్నలు — జవాబు పేజీ సంఖ్యతో", Icon: QuizTwoToneIcon },
-      { label: "నా చదువు", path: "/my-reading", intro: "మీరు చదివినవి, ఇష్టమైనవి ఒకే చోట", Icon: BookmarkTwoToneIcon },
     ],
   },
   {
@@ -111,7 +112,18 @@ export const MALA_GROUPS: MalaGroup[] = [
     items: [
       { label: "పంచాంగం", path: "/panchangam", intro: "నెల క్యాలెండర్: తిథి, నక్షత్రం, రాహుకాలం, పండుగలు — మీ ఊరి సూర్యోదయం ప్రకారం", Icon: WbSunnyTwoToneIcon },
       { label: "మన తిథులు", path: "/tithulu", intro: "పుట్టినరోజు, పెళ్ళిరోజు — తెలుగు తిథి ప్రకారం ఏటా ఏ తేదీకో", Icon: EventTwoToneIcon },
+      { label: "నా చదువు", path: "/my-reading", intro: "మీరు చదివినవి, ఇష్టమైనవి ఒకే చోట", Icon: BookmarkTwoToneIcon },
       { label: "జ్ఞానమాల", navLabel: "జ్ఞానమాల — అన్ని మాలలు ఒకే చోట", path: "/gnanamala", intro: "అన్ని మాలలు ఒకే చోట", Icon: AppsTwoToneIcon },
+    ],
+  },
+  {
+    label: "ఆటలు",
+    emoji: "",
+    tone: "gold",
+    Icon: SportsEsportsTwoToneIcon,
+    items: [
+      { label: "ఆటలమాల", path: "/aatalu", intro: "పిల్లల ఆటలు: బొమ్మలతో, అక్షరాలతో, అంకెలతో — స్థాయిలవారీగా", Icon: SportsEsportsTwoToneIcon },
+      { label: "అంకెలమాల", path: "/ankelamala", intro: "ఏ అంకె రాసినా తెలుగు అంకె, తెలుగు మాట, వినండి (1 → ౧ ఒకటి)", Icon: NumbersTwoToneIcon },
     ],
   },
 ];

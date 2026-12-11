@@ -11,7 +11,7 @@ import { LoginIcon, LogoutIcon, ShieldCheckIcon, DeleteIcon, PersonIcon } from "
 import { useUser, takeLoginResult } from "@/lib/useUser";
 
 const RESULT_TEXT = {
-  ok: "స్వాగతం! మీరు Google తో ప్రవేశించారు.",
+  ok: "స్వాగతం! మీ ఫోటో, settings, బొమ్మల కోసం పైన మీ పేరు గుర్తు → నా పేజీ.",
   failed: "ప్రవేశం కాలేదు. మళ్ళీ ప్రయత్నించండి.",
   expired: "ప్రవేశం సమయం మించింది. మళ్ళీ నొక్కండి.",
   off: "Google ప్రవేశం ఇంకా ఏర్పాటు కాలేదు.",
@@ -144,15 +144,15 @@ export function LoginResultNote() {
  * ప్రవేశించాక అన్నిటిలో: పేరు మొదటి అక్షరం → నొక్కితే బయటకు / ఖాతా తొలగింపు.
  */
 export default function UserButton({ variant = "bar" }: { variant?: "bar" | "compact" | "mini" | "row" }) {
-  const { ready, user, signInHref } = useUser();
+  const { user, signInHref } = useUser();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [href, setHref] = useState("/api/auth/google/start");
 
   // ఈ పేజీకే తిరిగి రావడానికి (browser లో మాత్రమే తెలుస్తుంది)
   useEffect(() => setHref(signInHref()), [signInHref]);
 
-  // మొదటి జవాబు వచ్చేవరకు ఏమీ చూపించం (ప్రవేశించిన వారికి ఒక క్షణం "ప్రవేశించండి" కనిపించకుండా)
-  if (!ready) return null;
+  // జవాబు రాకముందే (server లోనూ) "ప్రవేశం" బటన్ కనిపించాలి — ఎవరూ వెతుక్కోకూడదు.
+  // ప్రవేశించిన వారికి జవాబు రాగానే బటన్ బదులు వారి ఫోటో / అక్షరం వస్తుంది.
 
   const open = (e: React.MouseEvent<HTMLElement>) => setAnchor(e.currentTarget);
   const tip = "ఐచ్ఛికం: Google నుంచి పేరు, email మాత్రమే. ప్రవేశించకుండానే అన్నీ వాడవచ్చు.";

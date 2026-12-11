@@ -1,0 +1,16 @@
+# Admin dashboard
+
+`/admin` (పేజీ కింద "Admin" link). నాలుగు tabs: **Overview** · **People** · **Pictures** · **More**.
+
+## ప్రవేశం
+- Password: `ADMIN_USERNAME` / `ADMIN_INITIAL_PASSWORD` (Vercel). "30 రోజులు గుర్తుంచు" టిక్ చేస్తే ఆ పరికరంలో 30 రోజులు.
+- Google: Vercel లో `ADMIN_GOOGLE_EMAILS` = మీ Gmail (కామాతో ఎక్కువ). ఆ Gmail తో ప్రవేశిస్తే dashboard 30 రోజులు తెరిచి ఉంటుంది.
+
+## AI (Groq — `GROQ_API_KEY` ఇప్పటికే ఉంది)
+- **హెచ్చరికలు**: AI లేకుండా, లెక్కలతో — చూపులు 30%+ తగ్గితే/పెరిగితే, విఫలమైన చర్యలు 5%+, ఈ రోజు సగటులో 40% కంటే తక్కువ, బొమ్మలు ఆగితే.
+- **Summary / Ask**: dashboard అంకెలు మాత్రమే AI కి (పేర్లు, email లు, session id లు ఎప్పుడూ వెళ్ళవు).
+- **Picture AI check**: పంపిన బొమ్మ ఆ పదానికి సరిపోతుందా, పిల్లలకు తగినదా. Vision model: `GROQ_VISION_MODEL` (default `meta-llama/llama-4-scout-17b-16e-instruct`); Groq లో ఆ మోడల్ మారితే ఇక్కడ పేరు మార్చండి.
+- ఐచ్ఛికం: `ADMIN_AI_MODEL` (default: `GROQ_CHAT_MODEL`).
+
+## Code
+`app/admin/page.tsx` (TanStack Query), `app/admin/DataTable.tsx` (TanStack Table: search, sort, pages, CSV), `api/_admin_ai.py`.

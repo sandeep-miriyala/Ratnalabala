@@ -47,6 +47,8 @@ const LINKS: { label: string; href: string; Icon: typeof BookIcon }[] = [
   { label: "పంచాంగం", href: "/panchangam", Icon: CalendarIcon },
   { label: "సహాయ వీడియోలు", href: "/video", Icon: PlayIcon },
   { label: "మా కవులు", href: "/mira", Icon: PenIcon },
+  { label: "పిల్లల ఆటలు", href: "/aatalu", Icon: PlayIcon },
+  { label: "నా పేజీ", href: "/naa-peji", Icon: UsersIcon },
 ];
 
 export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }) {
@@ -84,6 +86,17 @@ export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }
 
   return (
     <footer className="rb-foot" style={{ paddingBottom: `calc(20px + ${bottomSpace})` }}>
+      {/* ప్రాజెక్టు గురించి — ప్రతి పేజీ చివర, చిన్నగా; పూర్తి వివరాలు /gurinchi */}
+      <section className="rb-foot__about" aria-labelledby="foot-about-h">
+        <h2 id="foot-about-h">రత్నాలబాల – జ్ఞానమాల గురించి</h2>
+        <p>
+          తెలుగు నేర్చుకోవడానికి, చదవడానికి, వినడానికి ఉచిత వేదిక: అక్షరాలు, గుణింతాలు, పద్యాలు, కథలు, సామెతలు, పంచాంగం, పిల్లల ఆటలు, పుస్తకాలు — అన్నీ
+          ఒకే చోట. శ్రీ మిరియాల వెంకటరత్నం గారి &ldquo;రత్నాల బాల&rdquo; పద్యాల స్ఫూర్తితో, మూడు తరాల కుటుంబం కలిసి చేస్తున్న ప్రయత్నం. ప్రకటనలు లేవు, ఖాతా అక్కర్లేదు.
+        </p>
+        <Link href="/gurinchi" prefetch={false} className="rb-foot__more">
+          పూర్తి ప్రాజెక్టు వివరాలు →
+        </Link>
+      </section>
       <nav aria-label="అడుగు భాగం లింకులు" className="rb-foot__nav">
         <ul>
           {LINKS.map(({ label, href, Icon }) => (
@@ -107,6 +120,8 @@ export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }
           <DownloadIcon size={16} aria-hidden="true" /> Android యాప్ (APK)
         </a>
         <Link href="/privacy" prefetch={false}>గోప్యత</Link>
+        <Link href="/gurinchi" prefetch={false}>గురించి</Link>
+        <Link href="/admin" prefetch={false} className="rb-foot__admin">Admin</Link>
         <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
           <ChatIcon size={16} aria-hidden="true" /> అభిప్రాయం<span className="rb-sr-only"> (కొత్త ట్యాబ్‌లో)</span>
         </a>

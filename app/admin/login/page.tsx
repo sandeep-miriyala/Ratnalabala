@@ -28,6 +28,7 @@ export default function AdminLoginPage() {
   const [error, setError] = useState("");
   const [hint, setHint] = useState("");
   const [busy, setBusy] = useState(false);
+  const [remember, setRemember] = useState(true);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,7 +40,7 @@ export default function AdminLoginPage() {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: username.trim().toLowerCase(), password }),
+        body: JSON.stringify({ username: username.trim().toLowerCase(), password, remember }),
       });
       const result = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) {
@@ -75,7 +76,7 @@ export default function AdminLoginPage() {
           <>
             {user && (
               <p className="rb-alogin__info" role="status">
-                మీరు <b>{user.email}</b> తో ప్రవేశించారు. ఈ email కి admin అనుమతి లేకపోతే కింద password తో రండి (లేదా Vercel లో ADMIN_GOOGLE_EMAILS లో చేర్చండి).
+                మీరు <b>{user.email}</b> తో ప్రవేశించారు, కానీ ఈ email కి admin అనుమతి లేదు. Vercel → Environment Variables లో <b>ADMIN_GOOGLE_EMAILS</b> = మీ Gmail పెట్టి redeploy చేయండి; లేదా కింద password తో రండి.
               </p>
             )}
             <a href={signInHref("/admin")} className="rb-alogin__google">
@@ -123,13 +124,17 @@ export default function AdminLoginPage() {
               Caps Lock ఆన్‌లో ఉంది
             </p>
           )}
+          <label className="rb-alogin__remember">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+            <span>ఈ పరికరంలో 30 రోజులు గుర్తుంచు (మీ సొంత ఫోన్ / కంప్యూటర్ అయితే మాత్రమే)</span>
+          </label>
           <button type="submit" className="rb-alogin__submit" disabled={busy || !password || !username.trim()}>
             {busy ? <CircularProgress size={22} color="inherit" /> : "లోపలికి వెళ్ళండి"}
           </button>
         </form>
 
         <p className="rb-alogin__fine">
-          <ShieldCheckIcon size={16} aria-hidden="true" /> 5 సార్లు తప్పు password అయితే 15 నిమిషాలు ఆగుతుంది. ప్రవేశం 8 గంటలు ఉంటుంది.
+          <ShieldCheckIcon size={16} aria-hidden="true" /> 5 సార్లు తప్పు password అయితే 15 నిమిషాలు ఆగుతుంది. "గుర్తుంచు" లేకపోతే ప్రవేశం 8 గంటలు. Google తో అయితే 30 రోజులు.
         </p>
         <Link href="/" className="rb-alogin__back">
           <ChevronLeftIcon size={18} aria-hidden="true" /> సైట్‌కు తిరిగి

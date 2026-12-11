@@ -1,658 +1,483 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+/* Admin dashboard — సరళంగా, ఒకే చూపులో.
+   పైన: హెచ్చరికలు (లెక్కలతో) + 5 ముఖ్య అంకెలు (ముందటి కాలంతో పోలిక).
+   నాలుగు tabs మాత్రమే: Overview (చార్ట్, పేజీలు, పరికరాలు, AI) · People (Google వాడుకరులు)
+   · Pictures (పాఠకులు పంపినవి + AI తనిఖీ) · More (activity, sessions, GitHub, database).
+   డేటా: TanStack Query (cache, refresh); పట్టికలు: TanStack Table (DataTable). */
+
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Chip,
-  CircularProgress,
-  Grid,
-  MenuItem,
-  Select,
-  Stack,
-  Typography,
-} from "@yuktishaalaa/yuktai/ui";
-import type { GridColumn } from "@yuktishaalaa/yuktai";
-import { OpenInNewRounded as OpenIcon } from "@/lib/yuktai-icons";
-import { Refresh as RefreshIcon } from "@/lib/yuktai-icons";
-import YGrid from "@/app/components/YuktaiGridClient";
+import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import DataTable, { type ColumnDef } from "./DataTable";
 
-type ActivityRow = {
-  activity_id: number;
-  session_id: string;
-  event_name: string;
-  page_path: string | null;
-  letter: string | null;
-  detail: string | null;
-  success: boolean | null;
-  device: string | null;
-  language: string | null;
-  client_time: string | null;
-  created_at: string;
-  [key: string]: unknown;
-};
-
-type SessionRow = {
-  session_id: string;
-  started_at: string;
-  last_seen_at: string;
-  ended_at: string | null;
-  duration_seconds: number | null;
-  page_views: number;
-  first_page: string | null;
-  last_page: string | null;
-  device: string | null;
-  language: string | null;
-  [key: string]: unknown;
-};
-
-type DashboardData = {
+/* ── types ── */
+type Row = Record<string, unknown>;
+type Alert = { level: "good" | "warn" | "info"; text: string };
+type Dash = {
   username: string;
   days: number;
-  activity_summary: {
-    events: number;
-    page_views: number;
-    session_starts: number;
-    sessions: number;
-  };
-  session_summary: {
-    sessions: number;
-    open_sessions: number;
-    page_views: number;
-    average_duration_seconds: number | null;
-  };
-  table_counts: {
-    activity_rows: number;
-    session_rows: number;
-    admin_accounts: number;
-    active_logins: number;
-  };
-  top_events: Array<{ event_name: string; count: number }>;
-  top_pages: Array<{ page_path: string; count: number }>;
-  daily: Array<{ day: string; events: number; page_views: number; sessions: number }>;
-  recent_activity: ActivityRow[];
-  recent_sessions: SessionRow[];
+  activity_summary: { events: number; page_views: number; session_starts: number; sessions: number; failures?: number };
+  session_summary: { sessions: number; open_sessions: number; page_views: number; average_duration_seconds: number | null };
+  previous_summary?: { page_views: number; sessions: number; failures: number };
+  table_counts: Record<string, number>;
+  top_events: { event_name: string; count: number }[];
+  top_pages: { page_path: string; count: number }[];
+  daily: { day: string; events: number; page_views: number; sessions: number }[];
+  devices?: { device: string; sessions: number }[];
+  recent_activity: Row[];
+  recent_sessions: Row[];
   google_login?: boolean;
   user_summary?: { users: number; new_users: number; logins: number; active_users: number; pending_pictures?: number } | null;
-  recent_users?: UserRow[];
-  user_pictures?: PictureRow[];
+  recent_users?: Row[];
+  user_pictures?: Picture[];
+  alerts?: Alert[];
 };
+type Picture = { picture_id: number; word: string; status: "pending" | "approved" | "rejected"; created_at: string; bytes: number; email: string; sender: string };
+type Github = { repository: string; commits: Row[]; pull_requests: Row[]; issues: Row[]; workflow_runs: Row[]; errors: string[] };
 
-type PictureRow = {
-  picture_id: number;
-  word: string;
-  status: "pending" | "approved" | "rejected";
-  created_at: string;
-  bytes: number;
-  email: string;
-  sender: string;
-};
+class AuthError extends Error {}
 
-type UserRow = {
-  user_id: number;
-  first_name: string | null;
-  last_name: string | null;
-  has_photo?: boolean;
-  pictures?: number;
-  name: string | null;
-  email: string;
-  login_count: number;
-  created_at: string;
-  last_login_at: string;
-  device: string | null;
-  [key: string]: unknown;
-};
+async function getJSON<T>(url: string): Promise<T> {
+  const r = await fetch(url, { cache: "no-store", credentials: "same-origin" });
+  if (r.status === 401) throw new AuthError("signin");
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((d as { error?: string }).error || "Could not load.");
+  return d as T;
+}
+async function postJSON<T>(endpoint: string, body: unknown): Promise<T> {
+  const r = await fetch(`/api/main?endpoint=${endpoint}`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) throw new AuthError("signin");
+  if (!r.ok) throw new Error((d as { error?: string }).error || "Failed.");
+  return d as T;
+}
 
-const USER_COLUMNS: GridColumn<UserRow>[] = [
-  { key: "first_name", label: "First name", type: "text" },
-  { key: "last_name", label: "Last name", type: "text" },
-  { key: "email", label: "Email", type: "text" },
-  { key: "pictures", label: "Pictures sent", type: "number" },
-  { key: "login_count", label: "Logins", type: "number" },
-  { key: "last_login_at", label: "Last login", type: "date", render: (value) => displayDate(value) },
-  { key: "created_at", label: "First login", type: "date", render: (value) => displayDate(value) },
-  { key: "device", label: "Device", type: "text" },
-];
-
-type GithubItem = {
-  id?: number;
-  number?: number;
-  sha?: string;
-  message?: string;
-  title?: string;
-  name?: string;
-  state?: string;
-  status?: string;
-  conclusion?: string;
-  branch?: string;
-  event?: string;
-  actor?: string;
-  author?: string;
-  date?: string;
-  updated_at?: string;
-  url?: string;
-  run_number?: number;
-  [key: string]: unknown;
-};
-
-type WorkflowRun = GithubItem & {
-  id: number;
-  jobs: Array<{
-    name: string;
-    status: string | null;
-    conclusion: string | null;
-    steps: Array<{ name: string; status: string | null; conclusion: string | null }>;
-  }>;
-};
-
-type GithubData = {
-  repository: string;
-  commits: GithubItem[];
-  pull_requests: GithubItem[];
-  issues: GithubItem[];
-  workflow_runs: WorkflowRun[];
-  errors: string[];
-};
-
-const EMPTY_GITHUB: GithubData = {
-  repository: "",
-  commits: [],
-  pull_requests: [],
-  issues: [],
-  workflow_runs: [],
-  errors: [],
-};
-
-function displayDate(value: unknown): string {
+/* ── helpers ── */
+const fmt = (n: unknown) => (typeof n === "number" ? n.toLocaleString("en-IN") : "—");
+function when(value: unknown): string {
   if (typeof value !== "string" || !value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  const d = new Date(value.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00"));
+  return Number.isNaN(d.getTime()) ? value : d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
-
-function displayDuration(value: number | null | undefined): string {
-  if (typeof value !== "number") return "—";
-  const hours = Math.floor(value / 3600);
-  const minutes = Math.floor((value % 3600) / 60);
-  return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+function duration(s: number | null | undefined) {
+  if (typeof s !== "number") return "—";
+  const m = Math.floor(s / 60);
+  return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m ${s % 60}s`;
 }
-
-function formatWorkflowJobs(value: unknown): string {
-  if (!Array.isArray(value)) return "Job details unavailable";
-  return value.map((job: unknown) => {
-    if (typeof job !== "object" || job === null) return "";
-    const record = job as Record<string, unknown>;
-    const name = typeof record.name === "string" ? record.name : "Job";
-    const result = typeof record.conclusion === "string" ? record.conclusion : String(record.status || "unknown");
-    const steps = Array.isArray(record.steps)
-      ? record.steps.filter((step: unknown): step is Record<string, unknown> =>
-          typeof step === "object" && step !== null)
-      : [];
-    const stepLines = steps.map((step) => {
-      const stepName = typeof step.name === "string" ? step.name : "Step";
-      const stepResult = typeof step.conclusion === "string" ? step.conclusion : String(step.status || "unknown");
-      return `  ${stepName}: ${stepResult}`;
-    });
-    return [`${name}: ${result}`, ...stepLines].join("\n");
-  }).filter(Boolean).join("\n");
+function change(now: number, before: number | undefined) {
+  if (!before) return null;
+  return Math.round(((now - before) * 100) / before);
 }
+const col = <T,>(key: keyof T & string, header: string, cell?: (v: unknown, row: T) => React.ReactNode): ColumnDef<T, unknown> => ({
+  accessorKey: key,
+  header,
+  cell: cell ? (c) => cell(c.getValue(), c.row.original) : (c) => {
+    const v = c.getValue();
+    return v === null || v === undefined || v === "" ? "—" : String(v);
+  },
+});
 
-function repositoryLink(value: unknown) {
-  if (typeof value !== "string" || !value) return "—";
+/* ── small pieces ── */
+function Kpi({ label, value, delta, hint }: { label: string; value: string; delta?: number | null; hint?: string }) {
   return (
-    <a className="rb-admin-external-link" href={value} target="_blank" rel="noreferrer">
-      Open <OpenIcon fontSize="small" />
-    </a>
-  );
-}
-
-const ACTIVITY_COLUMNS: GridColumn<ActivityRow>[] = [
-  { key: "created_at", label: "Time", type: "date", render: (value) => displayDate(value) },
-  { key: "event_name", label: "Event", type: "text" },
-  { key: "page_path", label: "Page", type: "text" },
-  { key: "device", label: "Device", type: "text" },
-  { key: "language", label: "Language", type: "text" },
-  { key: "detail", label: "Details", type: "text" },
-];
-
-const SESSION_COLUMNS: GridColumn<SessionRow>[] = [
-  { key: "started_at", label: "Started", type: "date", render: (value) => displayDate(value) },
-  { key: "ended_at", label: "Ended", type: "date", render: (value) => displayDate(value) },
-  { key: "duration_seconds", label: "Duration", type: "number", render: (value) => displayDuration(typeof value === "number" ? value : null) },
-  { key: "page_views", label: "Pages", type: "number" },
-  { key: "first_page", label: "Entry page", type: "text" },
-  { key: "last_page", label: "Last page", type: "text" },
-  { key: "device", label: "Device", type: "text" },
-];
-
-const COMMIT_COLUMNS: GridColumn<GithubItem>[] = [
-  { key: "sha", label: "Commit", type: "text" },
-  { key: "message", label: "Message", type: "text" },
-  { key: "author", label: "Author", type: "text" },
-  { key: "date", label: "Date", type: "date", render: (value) => displayDate(value) },
-  { key: "url", label: "Link", sortable: false, render: repositoryLink },
-];
-
-const WORK_COLUMNS: GridColumn<GithubItem>[] = [
-  { key: "number", label: "#", type: "number" },
-  { key: "title", label: "Title", type: "text" },
-  { key: "state", label: "State", type: "badge" },
-  { key: "author", label: "Author", type: "text" },
-  { key: "updated_at", label: "Updated", type: "date", render: (value) => displayDate(value) },
-  { key: "url", label: "Link", sortable: false, render: repositoryLink },
-];
-
-const RUN_COLUMNS: GridColumn<WorkflowRun>[] = [
-  { key: "name", label: "Workflow", type: "text" },
-  { key: "run_number", label: "Run", type: "number" },
-  { key: "status", label: "Status", type: "badge" },
-  { key: "conclusion", label: "Result", type: "badge" },
-  { key: "branch", label: "Branch", type: "text" },
-  { key: "event", label: "Trigger", type: "text" },
-  { key: "actor", label: "By", type: "text" },
-  { key: "updated_at", label: "Updated", type: "date", render: (value) => displayDate(value) },
-  { key: "jobs", label: "Jobs and steps", sortable: false, render: (value) => <Box className="rb-admin-job-details">{formatWorkflowJobs(value)}</Box> },
-  { key: "url", label: "Details", sortable: false, render: repositoryLink },
-];
-
-/* వాడుకరులు పంపిన పదం బొమ్మలు: చూడండి → ఆమోదించు / వద్దు → Download (<పదం>.webp)
-   ఆమోదించినదాన్ని public/words/ లో వేసి push చేస్తే చాలు: గ్యాలరీ, thumb, జాబితా తనంతట తామే. */
-function PictureReview({ rows, onChanged }: { rows: PictureRow[]; onChanged: () => void }) {
-  const [busy, setBusy] = useState<number | null>(null);
-  const setStatus = async (id: number, status: PictureRow["status"]) => {
-    setBusy(id);
-    try {
-      await fetch("/api/main?endpoint=admin_picture_status", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status }),
-      });
-    } finally {
-      setBusy(null);
-      onChanged();
-    }
-  };
-  if (!rows.length)
-    return <Typography color="text.secondary" className="rb-admin-hint">No pictures sent yet.</Typography>;
-  return (
-    <div className="rb-admin-pics">
-      <Typography component="h3" variant="h6" className="rb-admin-pics__h">
-        Pictures sent by readers ({rows.filter((r) => r.status === "pending").length} waiting)
-      </Typography>
-      <p className="rb-admin-hint">Approve → Download → put the file in public/words/ and push. The gallery updates by itself.</p>
-      <ul className="rb-admin-pics__list">
-        {rows.map((p) => (
-          <li key={p.picture_id} className={`rb-admin-pic is-${p.status}`}>
-            <img src={`/api/main?endpoint=admin_picture_image&id=${p.picture_id}`} alt={p.word} loading="lazy" width={160} height={160} />
-            <b className="rb-admin-pic__word">{p.word}</b>
-            <span className="rb-admin-pic__by">
-              {p.sender} · {p.email}
-            </span>
-            <span className="rb-admin-pic__by">
-              {displayDate(p.created_at)} · {Math.round(p.bytes / 1024)} KB · {p.status}
-            </span>
-            <span className="rb-admin-pic__actions">
-              <Button size="small" variant={p.status === "approved" ? "contained" : "outlined"} disabled={busy === p.picture_id} onClick={() => void setStatus(p.picture_id, "approved")}>
-                Approve
-              </Button>
-              <Button size="small" color="error" variant={p.status === "rejected" ? "contained" : "outlined"} disabled={busy === p.picture_id} onClick={() => void setStatus(p.picture_id, "rejected")}>
-                Reject
-              </Button>
-              <Button size="small" href={`/api/main?endpoint=admin_picture_image&id=${p.picture_id}&download=1`}>
-                Download
-              </Button>
-            </span>
-          </li>
-        ))}
-      </ul>
+    <div className="ad-kpi">
+      <span className="ad-kpi__label">{label}</span>
+      <b className="ad-kpi__value">{value}</b>
+      {delta !== undefined && delta !== null ? (
+        <span className={`ad-kpi__delta ${delta >= 0 ? "is-up" : "is-down"}`}>
+          {delta >= 0 ? "▲" : "▼"} {Math.abs(delta)}% vs previous
+        </span>
+      ) : (
+        hint && <span className="ad-kpi__hint">{hint}</span>
+      )}
     </div>
   );
 }
 
-export default function AdminDashboardPage() {
+function DailyChart({ daily }: { daily: Dash["daily"] }) {
+  const max = Math.max(1, ...daily.map((d) => d.page_views));
+  if (!daily.length) return <p className="ad-muted">No visits in this period yet.</p>;
+  return (
+    <figure className="ad-chart" aria-label="Page views per day">
+      <div className="ad-chart__bars">
+        {daily.map((d) => (
+          <span key={d.day} className="ad-chart__bar" style={{ height: `${Math.max(3, (d.page_views / max) * 100)}%` }} title={`${d.day}: ${d.page_views} page views, ${d.sessions} visits`}>
+            <span className="ad-sr">{`${d.day}: ${d.page_views}`}</span>
+          </span>
+        ))}
+      </div>
+      <figcaption className="ad-chart__axis">
+        <span>{daily[0].day}</span>
+        <span>peak {fmt(max)}/day</span>
+        <span>{daily[daily.length - 1].day}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+function Bars({ rows, label }: { rows: { name: string; value: number }[]; label: string }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  if (!rows.length) return <p className="ad-muted">Nothing yet.</p>;
+  return (
+    <ul className="ad-bars" aria-label={label}>
+      {rows.map((r) => (
+        <li key={r.name}>
+          <span className="ad-bars__name" title={r.name}>{r.name}</span>
+          <span className="ad-bars__track">
+            <span style={{ width: `${(r.value / max) * 100}%` }} />
+          </span>
+          <b>{fmt(r.value)}</b>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/* ── AI ── */
+function AiPanel({ days }: { days: number }) {
+  const [q, setQ] = useState("");
+  const summary = useMutation({ mutationFn: () => postJSON<{ text: string }>("admin_ai", { mode: "summary", days }) });
+  const ask = useMutation({ mutationFn: (question: string) => postJSON<{ text: string }>("admin_ai", { mode: "ask", question, days }) });
+  const examples = ["ఈ వారం ఎక్కువ చూసిన పేజీ ఏది?", "ఫోన్ నుంచి ఎంతమంది వచ్చారు?", "ముందటి కాలంతో పోలిస్తే ఎలా ఉంది?"];
+  return (
+    <section className="ad-card ad-ai" aria-labelledby="ad-ai-h">
+      <h2 id="ad-ai-h">AI assistant</h2>
+      <p className="ad-muted">Answers come only from the numbers on this dashboard. Names and emails are never sent to AI.</p>
+      <div className="ad-row">
+        <button type="button" className="ad-btn is-main" onClick={() => summary.mutate()} disabled={summary.isPending}>
+          {summary.isPending ? "Thinking…" : `Summary of last ${days} days`}
+        </button>
+      </div>
+      {summary.data && <p className="ad-ai__answer" lang="te">{summary.data.text}</p>}
+      {summary.error && <p className="ad-error" role="alert">{(summary.error as Error).message}</p>}
+      <form
+        className="ad-ai__ask"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (q.trim().length >= 3) ask.mutate(q.trim());
+        }}
+      >
+        <label className="ad-sr" htmlFor="ad-ai-q">Ask the dashboard</label>
+        <input id="ad-ai-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask in Telugu or English…" maxLength={300} />
+        <button type="submit" className="ad-btn" disabled={ask.isPending || q.trim().length < 3}>
+          {ask.isPending ? "…" : "Ask"}
+        </button>
+      </form>
+      <div className="ad-chips">
+        {examples.map((e) => (
+          <button key={e} type="button" onClick={() => { setQ(e); ask.mutate(e); }}>
+            {e}
+          </button>
+        ))}
+      </div>
+      {ask.data && <p className="ad-ai__answer" lang="te">{ask.data.text}</p>}
+      {ask.error && <p className="ad-error" role="alert">{(ask.error as Error).message}</p>}
+    </section>
+  );
+}
+
+/* ── Pictures sent by readers ── */
+function Pictures({ rows }: { rows: Picture[] }) {
+  const qc = useQueryClient();
+  const [filter, setFilter] = useState<"pending" | "all">("pending");
+  const [ai, setAi] = useState<Record<number, { fits: boolean | null; reason: string } | "busy" | string>>({});
+  const status = useMutation({
+    mutationFn: ({ id, s }: { id: number; s: Picture["status"] }) => postJSON("admin_picture_status", { id, status: s }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["dash"] }),
+  });
+  const check = async (id: number) => {
+    setAi((a) => ({ ...a, [id]: "busy" }));
+    try {
+      const r = await postJSON<{ fits: boolean | null; reason: string }>("admin_picture_ai", { id });
+      setAi((a) => ({ ...a, [id]: r }));
+    } catch (e) {
+      setAi((a) => ({ ...a, [id]: (e as Error).message }));
+    }
+  };
+  const shown = filter === "pending" ? rows.filter((r) => r.status === "pending") : rows;
+  return (
+    <section className="ad-card" aria-labelledby="ad-pics-h">
+      <div className="ad-row ad-row--between">
+        <h2 id="ad-pics-h">Pictures sent by readers</h2>
+        <div className="ad-seg" role="group" aria-label="Show">
+          <button type="button" aria-pressed={filter === "pending"} onClick={() => setFilter("pending")}>
+            Waiting ({rows.filter((r) => r.status === "pending").length})
+          </button>
+          <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
+            All ({rows.length})
+          </button>
+        </div>
+      </div>
+      <p className="ad-muted">Approve → Download → put the file in public/words/ and push. The gallery updates itself.</p>
+      {shown.length === 0 ? (
+        <p className="ad-muted">Nothing waiting.</p>
+      ) : (
+        <ul className="ad-pics">
+          {shown.map((p) => {
+            const a = ai[p.picture_id];
+            return (
+              <li key={p.picture_id} className={`ad-pic is-${p.status}`}>
+                <img src={`/api/main?endpoint=admin_picture_image&id=${p.picture_id}`} alt={p.word} loading="lazy" width={200} height={200} />
+                <b className="ad-pic__word">{p.word}</b>
+                <span className="ad-muted">
+                  {p.sender} · {when(p.created_at)} · {Math.round(p.bytes / 1024)} KB
+                </span>
+                {a === "busy" ? (
+                  <span className="ad-muted">AI is looking…</span>
+                ) : typeof a === "string" ? (
+                  <span className="ad-error">{a}</span>
+                ) : a ? (
+                  <span className={`ad-pic__ai ${a.fits ? "is-good" : a.fits === false ? "is-bad" : ""}`} lang="te">
+                    AI: {a.fits ? "fits" : a.fits === false ? "does not fit" : "unsure"} — {a.reason}
+                  </span>
+                ) : null}
+                <span className="ad-row">
+                  <button type="button" className={`ad-btn ${p.status === "approved" ? "is-good" : ""}`} onClick={() => status.mutate({ id: p.picture_id, s: "approved" })}>
+                    Approve
+                  </button>
+                  <button type="button" className={`ad-btn ${p.status === "rejected" ? "is-bad" : ""}`} onClick={() => status.mutate({ id: p.picture_id, s: "rejected" })}>
+                    Reject
+                  </button>
+                  <a className="ad-btn is-quiet" href={`/api/main?endpoint=admin_picture_image&id=${p.picture_id}&download=1`}>
+                    Download
+                  </a>
+                  <button type="button" className="ad-btn is-quiet" onClick={() => void check(p.picture_id)} disabled={a === "busy"}>
+                    AI check
+                  </button>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/* ── More: activity, sessions, GitHub, database ── */
+function More({ d }: { d: Dash }) {
+  const gh = useQuery({ queryKey: ["github"], queryFn: () => getJSON<Github>("/api/main?endpoint=admin_github"), staleTime: 5 * 60_000 });
+  const activityCols = useMemo<ColumnDef<Row, unknown>[]>(
+    () => [
+      col<Row>("created_at", "Time", (v) => when(v)),
+      col<Row>("event_name", "Event"),
+      col<Row>("page_path", "Page"),
+      col<Row>("letter", "Letter"),
+      col<Row>("detail", "Detail"),
+      col<Row>("success", "OK", (v) => (v === false ? "✕" : v === true ? "✓" : "—")),
+      col<Row>("device", "Device"),
+    ],
+    [],
+  );
+  const sessionCols = useMemo<ColumnDef<Row, unknown>[]>(
+    () => [
+      col<Row>("started_at", "Started", (v) => when(v)),
+      col<Row>("duration_seconds", "Time spent", (v) => duration(v as number)),
+      col<Row>("page_views", "Pages"),
+      col<Row>("first_page", "First page"),
+      col<Row>("last_page", "Last page"),
+      col<Row>("device", "Device"),
+    ],
+    [],
+  );
+  const runCols = useMemo<ColumnDef<Row, unknown>[]>(
+    () => [
+      col<Row>("name", "Workflow", (v, r) => <a href={String(r.url ?? "#")} target="_blank" rel="noopener noreferrer">{String(v)}</a>),
+      col<Row>("conclusion", "Result", (v) => <span className={`ad-tag is-${String(v)}`}>{String(v)}</span>),
+      col<Row>("branch", "Branch"),
+      col<Row>("updated_at", "Updated", (v) => when(v)),
+    ],
+    [],
+  );
+  const commitCols = useMemo<ColumnDef<Row, unknown>[]>(
+    () => [
+      col<Row>("message", "Commit", (v, r) => <a href={String(r.url ?? "#")} target="_blank" rel="noopener noreferrer">{String(v)}</a>),
+      col<Row>("author", "Author"),
+      col<Row>("date", "Date", (v) => when(v)),
+    ],
+    [],
+  );
+  return (
+    <>
+      <section className="ad-card">
+        <DataTable title="Recent activity" data={d.recent_activity} columns={activityCols} csvName="activity" />
+      </section>
+      <section className="ad-card">
+        <DataTable title="Recent visits" data={d.recent_sessions} columns={sessionCols} csvName="visits" />
+      </section>
+      <section className="ad-card">
+        <h2>GitHub · {gh.data?.repository ?? ""}</h2>
+        {gh.isLoading && <p className="ad-muted">Loading…</p>}
+        {gh.error && <p className="ad-error">{(gh.error as Error).message}</p>}
+        {gh.data?.errors?.length ? <p className="ad-muted">{gh.data.errors.join(" ")}</p> : null}
+        {gh.data && (
+          <div className="ad-grid2">
+            <DataTable title="Workflow runs" data={gh.data.workflow_runs} columns={runCols} pageSize={5} />
+            <DataTable title="Commits" data={gh.data.commits} columns={commitCols} pageSize={5} />
+          </div>
+        )}
+      </section>
+      <section className="ad-card">
+        <h2>Database</h2>
+        <ul className="ad-facts">
+          {Object.entries(d.table_counts).map(([k, v]) => (
+            <li key={k}>
+              <span>{k.replace(/_/g, " ")}</span>
+              <b>{fmt(v)}</b>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+/* ── page ── */
+const TABS = ["Overview", "People", "Pictures", "More"] as const;
+type Tab = (typeof TABS)[number];
+
+function Dashboard() {
   const router = useRouter();
+  const qc = useQueryClient();
   const [days, setDays] = useState(30);
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [github, setGithub] = useState<GithubData>(EMPTY_GITHUB);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
-  const [githubError, setGithubError] = useState("");
-  const [logoutBusy, setLogoutBusy] = useState(false);
+  const [tab, setTab] = useState<Tab>("Overview");
+  const dash = useQuery({
+    queryKey: ["dash", days],
+    queryFn: () => getJSON<Dash>(`/api/main?endpoint=admin_dashboard&days=${days}`),
+    refetchInterval: 5 * 60_000,
+    retry: (n, e) => !(e instanceof AuthError) && n < 2,
+  });
+  const logout = useMutation({
+    mutationFn: () => postJSON("admin_logout", {}),
+    onSettled: () => router.replace("/admin/login"),
+  });
 
-  const loadData = useCallback(async () => {
-    setError("");
-    setGithubError("");
-    setRefreshing(true);
-    try {
-      const [dashboardResult, githubResult] = await Promise.allSettled([
-        fetch(`/api/main?endpoint=admin_dashboard&days=${days}`, {
-          cache: "no-store",
-          credentials: "same-origin",
-        }),
-        fetch("/api/main?endpoint=admin_github", {
-          cache: "no-store",
-          credentials: "same-origin",
-        }),
-      ]);
-
-      if (dashboardResult.status === "rejected") {
-        setError("Dashboard data could not be reached. Try refreshing.");
-      } else {
-        const response = dashboardResult.value;
-        const payload = await response.json() as DashboardData & { error?: string };
-        if (response.status === 401) {
-          router.replace("/admin/login");
-          return;
-        }
-        if (!response.ok) {
-          setError(payload.error || "Dashboard data could not be loaded.");
-        } else {
-          setData(payload);
-        }
-      }
-
-      if (githubResult.status === "rejected") {
-        setGithubError("GitHub activity could not be reached.");
-      } else {
-        const response = githubResult.value;
-        const payload = await response.json() as GithubData & { error?: string };
-        if (response.status === 401) {
-          router.replace("/admin/login");
-          return;
-        }
-        if (!response.ok) {
-          setGithubError(payload.error || "GitHub activity could not be loaded.");
-        } else {
-          setGithub(payload);
-          setGithubError(payload.errors.join(" "));
-        }
-      }
-    } catch (loadError) {
-      console.error("[Admin dashboard] data load failed:", loadError);
-      setError("Dashboard data could not be loaded. Try refreshing.");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [days, router]);
-
+  const signedOut = dash.error instanceof AuthError;
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    if (signedOut) router.replace("/admin/login");
+  }, [signedOut, router]);
+  const d = dash.data;
+  if (signedOut) return null;
 
-  async function logout() {
-    setLogoutBusy(true);
-    try {
-      const response = await fetch("/api/main?endpoint=admin_logout", {
-        method: "POST",
-        credentials: "same-origin",
-      });
-      if (!response.ok) {
-        const result = await response.json() as { error?: string };
-        setError(result.error || "Logout failed. Please try again.");
-        return;
-      }
-      router.replace("/admin/login");
-    } catch {
-      setError("Logout failed because the server could not be reached.");
-    } finally {
-      setLogoutBusy(false);
-    }
-  }
-
-  const cards = useMemo(() => {
-    if (!data) return [];
-    return [
-      { label: "Page views", value: data.activity_summary.page_views },
-      { label: "Sessions", value: data.session_summary.sessions },
-      { label: "Active sessions", value: data.session_summary.open_sessions },
-      { label: "Avg. session", value: displayDuration(data.session_summary.average_duration_seconds) },
-      { label: "Logged events", value: data.activity_summary.events },
-      { label: "Session starts", value: data.activity_summary.session_starts },
-    ];
-  }, [data]);
-
-  /* ఒక్క చూపులో: విఫలమైన workflows, తెరిచిన PRs / issues */
-  const attention = useMemo(() => {
-    const list: string[] = [];
-    const failed = github.workflow_runs.filter((r) => r.conclusion === "failure");
-    if (failed.length) list.push(`${failed.length} workflow runs failed (${[...new Set(failed.map((r) => r.name))].slice(0, 3).join(", ")})`);
-    const prs = github.pull_requests.filter((p) => p.state === "open").length;
-    if (prs) list.push(`${prs} open pull requests`);
-    const issues = github.issues.filter((i) => i.state === "open").length;
-    if (issues) list.push(`${issues} open issues`);
-    return list;
-  }, [github]);
-
-  if (loading && !data) {
-    return (
-      <Box className="rb-admin-loading" role="status">
-        <CircularProgress />
-        <Typography>Loading private dashboard…</Typography>
-      </Box>
-    );
-  }
+  const userCols: ColumnDef<Row, unknown>[] = [
+    col<Row>("first_name", "First name"),
+    col<Row>("last_name", "Last name"),
+    col<Row>("email", "Email"),
+    col<Row>("login_count", "Logins"),
+    col<Row>("pictures", "Pictures"),
+    col<Row>("last_login_at", "Last login", (v) => when(v)),
+    col<Row>("created_at", "First login", (v) => when(v)),
+    col<Row>("device", "Device"),
+  ];
 
   return (
-    <Box component="main" className="rb-admin-page">
-      <Stack className="rb-admin-header" direction={{ xs: "column", sm: "row" }} spacing={2}>
-        <Box>
-          <Typography component="h1" variant="h4" className="rb-admin-title">
-            Site activity
-          </Typography>
-          <Typography color="text.secondary">
-            Private dashboard · signed in as {data?.username || "admin"}
-          </Typography>
-        </Box>
-        <Stack direction="row" spacing={1} alignItems="center">
-          <Select
-            size="small"
-            value={days}
-            aria-label="Activity period"
-            onChange={(event) => setDays(Number(event.target.value))}
-          >
-            <MenuItem value={7}>7 days</MenuItem>
-            <MenuItem value={30}>30 days</MenuItem>
-            <MenuItem value={90}>90 days</MenuItem>
-          </Select>
-          <Button
-            variant="outlined"
-            onClick={() => void loadData()}
-            disabled={refreshing}
-            startIcon={refreshing ? <CircularProgress size={16} /> : <RefreshIcon />}
-          >
-            Refresh
-          </Button>
-          <Button variant="text" onClick={() => void logout()} disabled={logoutBusy}>
-            {logoutBusy ? "Signing out…" : "Sign out"}
-          </Button>
-        </Stack>
-      </Stack>
+    <main className="ad">
+      <header className="ad-head">
+        <div>
+          <h1>Ratnalabala admin</h1>
+          <p className="ad-muted">Signed in as {d?.username ?? "…"}</p>
+        </div>
+        <div className="ad-row">
+          <div className="ad-seg" role="group" aria-label="Period">
+            {[7, 30, 90].map((n) => (
+              <button key={n} type="button" aria-pressed={days === n} onClick={() => setDays(n)}>
+                {n} days
+              </button>
+            ))}
+          </div>
+          <button type="button" className="ad-btn is-quiet" onClick={() => void qc.invalidateQueries()} disabled={dash.isFetching}>
+            {dash.isFetching ? "Refreshing…" : "Refresh"}
+          </button>
+          <button type="button" className="ad-btn is-quiet" onClick={() => logout.mutate()} disabled={logout.isPending}>
+            Sign out
+          </button>
+        </div>
+      </header>
 
-      {error && <Alert severity="error" role="alert" className="rb-admin-alert">{error}</Alert>}
-      {attention.length > 0 && (
-        <Alert severity="warning" className="rb-admin-alert">
-          <strong>చూడాల్సినవి:</strong> {attention.join(" · ")}
-        </Alert>
-      )}
+      {dash.isLoading && <p className="ad-muted" role="status">Loading…</p>}
+      {dash.error && !(dash.error instanceof AuthError) && <p className="ad-error" role="alert">{(dash.error as Error).message}</p>}
 
-      <Grid container spacing={2} className="rb-admin-stats">
-        {cards.map((card) => (
-          <Grid key={card.label} size={{ xs: 12, sm: 6, lg: 4 }}>
-            <Card elevation={0} className="rb-admin-stat-card">
-              <CardContent>
-                <Typography color="text.secondary">{card.label}</Typography>
-                <Typography component="p" variant="h4" className="rb-admin-stat-value">
-                  {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-        ))}
-      </Grid>
-
-      {data && (
+      {d && (
         <>
-          <Grid container spacing={2} className="rb-admin-summary-grid">
-            <Grid size={{ xs: 12, lg: 6 }}>
-              <Card elevation={0} className="rb-admin-section">
-                <CardContent>
-                  <Typography component="h2" variant="h6">Top pages</Typography>
-                  <Stack className="rb-admin-rank-list" component="ol" spacing={1}>
-                    {data.top_pages.map((row) => (
-                      <Box component="li" key={row.page_path}>
-                        <span>{row.page_path}</span><Chip size="small" label={row.count.toLocaleString()} />
-                      </Box>
-                    ))}
-                    {!data.top_pages.length && <Typography color="text.secondary">No page views for this period.</Typography>}
-                  </Stack>
-                </CardContent>
-              </Card>
-            </Grid>
-            <Grid size={{ xs: 12, lg: 6 }}>
-              <Card elevation={0} className="rb-admin-section">
-                <CardContent>
-                  <Typography component="h2" variant="h6">Event totals</Typography>
-                  <Stack className="rb-admin-rank-list" component="ol" spacing={1}>
-                    {data.top_events.map((row) => (
-                      <Box component="li" key={row.event_name}>
-                        <span>{row.event_name}</span><Chip size="small" label={row.count.toLocaleString()} />
-                      </Box>
-                    ))}
-                  </Stack>
-                </CardContent>
-              </Card>
-            </Grid>
-          </Grid>
+          {d.alerts && (
+            <ul className="ad-alerts" aria-label="Alerts">
+              {d.alerts.map((a, i) => (
+                <li key={i} className={`is-${a.level}`} lang="te">
+                  {a.text}
+                </li>
+              ))}
+            </ul>
+          )}
 
-          <section className="rb-admin-section" aria-labelledby="admin-users-h">
-            <Typography component="h2" variant="h5" id="admin-users-h">Google sign-ins</Typography>
-            {data.google_login ? (
-              <>
-                <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" className="rb-admin-chips">
-                  <Chip color="primary" label={`Users · ${(data.user_summary?.users ?? 0).toLocaleString()}`} />
-                  <Chip label={`New in ${days} days · ${(data.user_summary?.new_users ?? 0).toLocaleString()}`} />
-                  <Chip label={`Logins in ${days} days · ${(data.user_summary?.logins ?? 0).toLocaleString()}`} />
-                  <Chip label={`Active users · ${(data.user_summary?.active_users ?? 0).toLocaleString()}`} />
-                  <Chip color={(data.user_summary?.pending_pictures ?? 0) > 0 ? "warning" : "default"} label={`Pictures waiting · ${(data.user_summary?.pending_pictures ?? 0).toLocaleString()}`} />
-                </Stack>
-                <YGrid
-                  data={data.recent_users ?? []}
-                  rowKey="user_id"
-                  columns={USER_COLUMNS}
-                  search
-                  toolName="ratnalabala_admin_users"
-                />
-                <PictureReview rows={data.user_pictures ?? []} onChanged={() => void loadData()} />
-              </>
-            ) : (
-              <Typography color="text.secondary" className="rb-admin-hint">
-                Google sign-in is off. To turn it on, add GOOGLE_CLIENT_ID in Vercel → Settings → Environment Variables
-                (redirect URI: https://ratnalabala.vercel.app/api/auth/google) and redeploy. Sign-in stays optional for readers.
-              </Typography>
+          <div className="ad-kpis">
+            <Kpi label="Visits" value={fmt(d.activity_summary.sessions)} delta={change(d.activity_summary.sessions, d.previous_summary?.sessions)} />
+            <Kpi label="Page views" value={fmt(d.activity_summary.page_views)} delta={change(d.activity_summary.page_views, d.previous_summary?.page_views)} />
+            <Kpi label="Avg. visit" value={duration(d.session_summary.average_duration_seconds)} hint={`${fmt(d.session_summary.open_sessions)} open now`} />
+            <Kpi label="Google users" value={fmt(d.user_summary?.users ?? 0)} hint={`${fmt(d.user_summary?.new_users ?? 0)} new · ${fmt(d.user_summary?.logins ?? 0)} logins`} />
+            <Kpi label="Pictures waiting" value={fmt(d.user_summary?.pending_pictures ?? 0)} hint="sent by readers" />
+          </div>
+
+          <nav className="ad-tabs" role="tablist" aria-label="Sections">
+            {TABS.map((t) => (
+              <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+                {t}
+                {t === "Pictures" && (d.user_summary?.pending_pictures ?? 0) > 0 && <span className="ad-badge">{d.user_summary?.pending_pictures}</span>}
+              </button>
+            ))}
+          </nav>
+
+          <div role="tabpanel" aria-label={tab}>
+            {tab === "Overview" && (
+              <div className="ad-grid">
+                <section className="ad-card ad-span2">
+                  <h2>Page views per day</h2>
+                  <DailyChart daily={d.daily} />
+                </section>
+                <AiPanel days={days} />
+                <section className="ad-card">
+                  <h2>Top pages</h2>
+                  <Bars rows={d.top_pages.slice(0, 8).map((r) => ({ name: r.page_path, value: r.count }))} label="Top pages" />
+                </section>
+                <section className="ad-card">
+                  <h2>Devices</h2>
+                  <Bars rows={(d.devices ?? []).map((r) => ({ name: r.device, value: r.sessions }))} label="Devices" />
+                  <h2 className="ad-mt">What people do</h2>
+                  <Bars rows={d.top_events.slice(0, 6).map((r) => ({ name: r.event_name, value: r.count }))} label="Events" />
+                </section>
+              </div>
             )}
-          </section>
-
-          <section className="rb-admin-section">
-            <Typography component="h2" variant="h5">Daily traffic</Typography>
-            <YGrid
-              data={data.daily}
-              rowKey="day"
-              columns={[
-                { key: "day", label: "Date", type: "date" },
-                { key: "page_views", label: "Page views", type: "number" },
-                { key: "sessions", label: "Sessions", type: "number" },
-                { key: "events", label: "All events", type: "number" },
-              ]}
-              search
-              toolName="ratnalabala_admin_daily"
-            />
-          </section>
-
-          <section className="rb-admin-section">
-            <Typography component="h2" variant="h5">Recent sessions</Typography>
-            <Typography color="text.secondary">Database rows: {data.table_counts.session_rows.toLocaleString()}</Typography>
-            <YGrid
-              data={data.recent_sessions}
-              rowKey="session_id"
-              columns={SESSION_COLUMNS}
-              search
-              toolName="ratnalabala_admin_sessions"
-            />
-          </section>
-
-          <section className="rb-admin-section">
-            <Typography component="h2" variant="h5">Recent activity</Typography>
-            <Typography color="text.secondary">Database rows: {data.table_counts.activity_rows.toLocaleString()}</Typography>
-            <YGrid
-              data={data.recent_activity}
-              rowKey="activity_id"
-              columns={ACTIVITY_COLUMNS}
-              search
-              toolName="ratnalabala_admin_activity"
-            />
-          </section>
-
-          <section className="rb-admin-section">
-            <Stack className="rb-admin-section-heading" direction={{ xs: "column", sm: "row" }} spacing={1}>
-              <Box>
-                <Typography component="h2" variant="h5">GitHub activity</Typography>
-                <Typography color="text.secondary">{github.repository || "sandeep-miriyala/Ratnalabala"}</Typography>
-              </Box>
-            </Stack>
-            {githubError && <Alert severity="warning" className="rb-admin-alert">{githubError}</Alert>}
-            <Typography component="h3" variant="h6">Workflow runs</Typography>
-            <YGrid
-              data={github.workflow_runs}
-              rowKey="id"
-              columns={RUN_COLUMNS}
-              search
-              toolName="ratnalabala_admin_github_runs"
-            />
-            <Typography component="h3" variant="h6" className="rb-admin-subheading">Pull requests</Typography>
-            <YGrid
-              data={github.pull_requests}
-              rowKey="number"
-              columns={WORK_COLUMNS}
-              search
-              toolName="ratnalabala_admin_github_prs"
-            />
-            <Typography component="h3" variant="h6" className="rb-admin-subheading">Issues</Typography>
-            <YGrid
-              data={github.issues}
-              rowKey="number"
-              columns={WORK_COLUMNS}
-              search
-              toolName="ratnalabala_admin_github_issues"
-            />
-            <Typography component="h3" variant="h6" className="rb-admin-subheading">Commits</Typography>
-            <YGrid
-              data={github.commits}
-              rowKey="sha"
-              columns={COMMIT_COLUMNS}
-              search
-              toolName="ratnalabala_admin_github_commits"
-            />
-          </section>
-
-          <Card elevation={0} className="rb-admin-table-summary">
-            <CardContent>
-              <Typography component="h2" variant="h6">Database overview</Typography>
-              <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-                <Chip label={`user_activity · ${data.table_counts.activity_rows.toLocaleString()} rows`} />
-                <Chip label={`user_sessions · ${data.table_counts.session_rows.toLocaleString()} rows`} />
-                <Chip label={`Admin accounts · ${data.table_counts.admin_accounts}`} />
-                <Chip label={`Active admin logins · ${data.table_counts.active_logins}`} />
-              </Stack>
-            </CardContent>
-          </Card>
+            {tab === "People" && (
+              <section className="ad-card">
+                {d.google_login ? (
+                  <DataTable title={`Google sign-ins (${fmt(d.user_summary?.users ?? 0)})`} data={d.recent_users ?? []} columns={userCols} csvName="google-users" empty="Nobody has signed in yet." />
+                ) : (
+                  <p className="ad-muted">
+                    Google sign-in is off. Add GOOGLE_CLIENT_ID in Vercel → Settings → Environment Variables (redirect URI https://ratnalabala.vercel.app/api/auth/google) and redeploy.
+                  </p>
+                )}
+              </section>
+            )}
+            {tab === "Pictures" && <Pictures rows={d.user_pictures ?? []} />}
+            {tab === "More" && <More d={d} />}
+          </div>
         </>
       )}
-    </Box>
+    </main>
+  );
+}
+
+const client = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, staleTime: 30_000 } } });
+
+export default function AdminDashboardPage() {
+  return (
+    <QueryClientProvider client={client}>
+      <Dashboard />
+    </QueryClientProvider>
   );
 }

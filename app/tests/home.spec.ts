@@ -138,13 +138,16 @@ test.describe("ముంగిలి", () => {
 });
 
 test.describe("footer", () => {
-  test("చిన్నగా: ఒక్క వరుస లింకులు + కింది వరుస", async ({ page }) => {
+  test("ప్రాజెక్టు గురించి + చిన్నగా: ఒక్క వరుస లింకులు + కింది వరుస", async ({ page }) => {
     await page.goto("/");
     const foot = page.locator("footer.rb-foot");
-    await expect(foot.locator(".rb-foot__nav a")).toHaveCount(7);
+    await expect(foot.locator(".rb-foot__nav a")).toHaveCount(9);
     await expect(foot).toContainText("యుక్తిశాల AI");
+    await expect(foot.locator(".rb-foot__about")).toContainText("ప్రకటనలు లేవు");
+    // "గురించి" భాగం తప్ప మిగతా footer చిన్నగానే
     const box = await foot.boundingBox();
-    expect(box!.height, "footer మరీ ఎత్తుగా ఉంది").toBeLessThan(160);
+    const about = await foot.locator(".rb-foot__about").boundingBox();
+    expect(box!.height - about!.height, "footer మరీ ఎత్తుగా ఉంది").toBeLessThan(190);
   });
 });
 
@@ -192,11 +195,11 @@ test.describe("admin login", () => {
 });
 
 test.describe("ముంగిలి సరళంగా", () => {
-  test("మాలలు 6 గుంపులుగా, పేర్లు మాత్రమే", async ({ page }) => {
+  test("మాలలు 7 గుంపులుగా, పేర్లు మాత్రమే", async ({ page }) => {
     await page.goto("/");
     const groups = page.locator(".rb-mala-group");
-    await expect(groups).toHaveCount(6);
-    await expect(page.locator(".rb-mala-chip")).toHaveCount(26);
+    await expect(groups).toHaveCount(7);
+    await expect(page.locator(".rb-mala-chip")).toHaveCount(29);
     await expect(page.locator(".rb-countup")).toHaveCount(0);
   });
 

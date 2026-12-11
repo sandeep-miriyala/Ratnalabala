@@ -61,6 +61,13 @@ except Exception as _activity_error:
     def prune_activity(cron_secret):
         return 503, {"error": "activity agent unavailable"}
 
+# Admin AI (హెచ్చరికలు, సారాంశం, అడగండి, బొమ్మ తనిఖీ) — api/_admin_ai.py
+try:
+    import _admin_ai as admin_ai
+except Exception as _admin_ai_error:
+    print(f"[Ratnalabala] admin ai unavailable: {type(_admin_ai_error).__name__}: {_admin_ai_error}")
+    admin_ai = None
+
 # Google తో ప్రవేశం (ఐచ్ఛికం) — api/_users.py. విఫలమైనా మిగతా API నడుస్తుంది
 try:
     import _users as users
@@ -2398,6 +2405,7 @@ def handle_pdf_delete(doc_id: str) -> dict:
 
 ADMIN_PASSWORD_ITERATIONS = 600_000
 ADMIN_SESSION_HOURS = 8
+ADMIN_REMEMBER_HOURS = 30 * 24  # "ఈ పరికరంలో గుర్తుంచు" / Google admin
 ADMIN_SESSION_COOKIE = "rb_admin_session"
 ADMIN_MAX_LOGIN_BODY_BYTES = 4096
 ADMIN_USERNAME_PATTERN = re.compile(r"^[a-z0-9._-]{3,32}$")
@@ -2564,9 +2572,9 @@ def admin_login(raw: bytes) -> tuple[int, dict[str, Any], str | None]:
                     INSERT INTO admin_sessions (token_hash, username, expires_at)
                     VALUES (%s, %s, NOW() + make_interval(hours => %s))
                     """,
-                    (_admin_token_digest(token), username, ADMIN_SESSION_HOURS),
+                    (_admin_token_digest(token), username, ADMIN_REMEMBER_HOURS if payload.get("remember") is True else ADMIN_SESSION_HOURS),
                 )
-        return 200, {"username": username}, token
+        return 200, {"username": username, "remember": payload.get("remember") is True}, token
     except psycopg.Error as error:
         _admin_log(f"login database error: {type(error).__name__}")
         return 500, {"error": "Login is temporarily unavailable."}, None
@@ -2598,7 +2606,7 @@ def admin_session_for_google() -> str | None:
                     SELECT %s, username, NOW() + make_interval(hours => %s)
                     FROM admin_users WHERE username = %s AND is_active
                     """,
-                    (_admin_token_digest(token), ADMIN_SESSION_HOURS, username),
+                    (_admin_token_digest(token), ADMIN_REMEMBER_HOURS, username),
                 )
                 if cursor.rowcount != 1:
                     return None
@@ -2736,6 +2744,12 @@ def admin_dashboard(token: str, days: int) -> tuple[int, dict[str, Any]]:
                         WHERE created_at >= NOW() - make_interval(days => %s)
                         ORDER BY created_at DESC LIMIT 100
                     """,
+                    "devices": """
+                        SELECT COALESCE(device, 'unknown') AS device, COUNT(*) AS sessions
+                        FROM user_sessions
+                        WHERE started_at >= NOW() - make_interval(days => %s)
+                        GROUP BY 1 ORDER BY 2 DESC
+                    """,
                     "recent_sessions": """
                         SELECT session_id, started_at::text AS started_at,
                                last_seen_at::text AS last_seen_at, ended_at::text AS ended_at,
@@ -2760,6 +2774,28 @@ def admin_dashboard(token: str, days: int) -> tuple[int, dict[str, Any]]:
                 )
                 table_counts = dict(cursor.fetchone())
 
+                # ముందటి సమాన కాలంతో పోలిక (హెచ్చరికలు, AI సారాంశం కోసం)
+                cursor.execute(
+                    """
+                    SELECT COUNT(*) FILTER (WHERE event_name = 'page_view') AS page_views,
+                           COUNT(DISTINCT session_id) AS sessions,
+                           COUNT(*) FILTER (WHERE success IS FALSE) AS failures
+                    FROM user_activity
+                    WHERE created_at >= NOW() - make_interval(days => %s)
+                      AND created_at < NOW() - make_interval(days => %s)
+                    """,
+                    (days * 2, days),
+                )
+                previous_summary = dict(cursor.fetchone())
+                cursor.execute(
+                    """
+                    SELECT COUNT(*) FILTER (WHERE success IS FALSE) AS failures
+                    FROM user_activity WHERE created_at >= NOW() - make_interval(days => %s)
+                    """,
+                    (days,),
+                )
+                activity_summary["failures"] = cursor.fetchone()["failures"]
+
                 # Google తో ప్రవేశించినవారు (ఐచ్ఛికం) — table లేకపోతే తయారవుతుంది
                 user_stats: dict[str, Any] = {"user_summary": None, "recent_users": []}
                 if users is not None:
@@ -2777,6 +2813,7 @@ def admin_dashboard(token: str, days: int) -> tuple[int, dict[str, Any]]:
             "activity_summary": activity_summary,
             "session_summary": session_summary,
             "table_counts": table_counts,
+            "previous_summary": previous_summary,
             **result,
         }
     except psycopg.Error as error:
@@ -3083,7 +3120,7 @@ class handler(BaseHTTPRequestHandler):
             if is_admin:
                 admin_token = admin_session_for_google()
                 if admin_token:
-                    cookies.append(self._admin_cookie_headers(admin_token, ADMIN_SESSION_HOURS * 3600)["Set-Cookie"])
+                    cookies.append(self._admin_cookie_headers(admin_token, ADMIN_REMEMBER_HOURS * 3600)["Set-Cookie"])
             sep = "&" if "?" in back else "?"
             return self._send_redirect(f"{back}{sep}login=ok", cookies)
         except Exception as error:  # ఏం జరిగినా వాడుకరి పేజీకి తిరిగి వెళ్ళాలి
@@ -3303,6 +3340,8 @@ class handler(BaseHTTPRequestHandler):
                 except ValueError:
                     days = 30
                 status, payload = admin_dashboard(self._admin_session_token(), days)
+                if status == 200 and admin_ai is not None:
+                    payload["alerts"] = admin_ai.alerts(payload)  # లెక్కలతో, AI లేకుండా
                 self._send_json(status, payload, cache="no-store")
                 return
             if endpoint == "user_me":
@@ -3517,6 +3556,58 @@ class handler(BaseHTTPRequestHandler):
             self._send_json(status, payload, cache="no-store")
             return
 
+        # ── Admin AI: సారాంశం / అడగండి / బొమ్మ తనిఖీ ──
+        if endpoint in ("admin_ai", "admin_picture_ai"):
+            if not self._same_origin_request():
+                self._send_json(403, {"error": "Request origin was rejected."}, cache="no-store")
+                return
+            body = self._read_limited_json(4000) or {}
+            if admin_ai is None:
+                self._send_json(503, {"error": "AI అందుబాటులో లేదు."}, cache="no-store")
+                return
+            try:
+                if endpoint == "admin_ai":
+                    try:
+                        days = max(1, min(int(body.get("days", 30)), 90))
+                    except (TypeError, ValueError):
+                        days = 30
+                    status, dash = admin_dashboard(self._admin_session_token(), days)
+                    if status != 200:
+                        self._send_json(status, dash, cache="no-store")
+                        return
+                    mode = body.get("mode")
+                    if mode == "summary":
+                        result = {"text": admin_ai.summary(dash)}
+                    elif mode == "ask":
+                        result = {"text": admin_ai.ask(dash, str(body.get("question", "")))}
+                    else:
+                        result = {"alerts": admin_ai.alerts(dash)}
+                    self._send_json(200, result, cache="no-store")
+                    return
+                # బొమ్మ తనిఖీ
+                found: list = []
+
+                def work(cursor):
+                    pid = int(body.get("id", 0))
+                    image = users.picture_image(pid, admin_cursor=cursor) if users else None
+                    if image:
+                        cursor.execute("SELECT word FROM app_user_pictures WHERE picture_id = %s", (pid,))
+                        found.append((image, cursor.fetchone()["word"]))
+                    return 200, {}
+
+                status, payload = self._with_admin_cursor(work)
+                if status != 200 or not found:
+                    self._send_json(status if status != 200 else 404, payload if status != 200 else {"error": "బొమ్మ లేదు."}, cache="no-store")
+                    return
+                (data, kind), word = found[0]
+                self._send_json(200, admin_ai.picture_check(data, kind, word), cache="no-store")
+            except admin_ai.AdminAIError as error:
+                self._send_json(error.status, {"error": error.message}, cache="no-store")
+            except (TypeError, ValueError, psycopg.Error) as error:
+                log(f"[Admin AI] failed: {type(error).__name__}")
+                self._send_json(500, {"error": "AI పని కాలేదు."}, cache="no-store")
+            return
+
         if users is not None and endpoint == "admin_picture_status":
             if not self._same_origin_request():
                 self._send_json(403, {"error": "Request origin was rejected."}, cache="no-store")
@@ -3552,7 +3643,8 @@ class handler(BaseHTTPRequestHandler):
                 except Exception as error:
                     log(f"[Admin login] failed: {type(error).__name__}")
                     status, result, token = 500, {"error": "Login is temporarily unavailable."}, None
-                headers = self._admin_cookie_headers(token, 8 * 60 * 60) if token else {}
+                hours = ADMIN_REMEMBER_HOURS if result.get("remember") else ADMIN_SESSION_HOURS
+                headers = self._admin_cookie_headers(token, hours * 60 * 60) if token else {}
                 self._send_json(status, result, cache="no-store", extra_headers=headers)
                 return
 

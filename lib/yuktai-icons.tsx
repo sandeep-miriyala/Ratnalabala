@@ -213,3 +213,8 @@ export const VpnKeyTwoTone = yuktai("key", "VpnKeyTwoTone")
 export const WbSunnyTwoTone = yuktai("sun", "WbSunnyTwoTone")
 export const WhatsApp = yuktai("share", "WhatsApp")
 export const WifiOffRounded = yuktai("wifiOff", "WifiOffRounded")
+
+// ఆటలు, అంకెలు, పుస్తకాలు (కొత్త మాలలు)
+export const SportsEsportsTwoTone = yuktai("trophy", "SportsEsportsTwoTone")
+export const NumbersTwoTone = yuktai("grid", "NumbersTwoTone")
+export const LibraryBooksTwoTone = yuktai("book", "LibraryBooksTwoTone")

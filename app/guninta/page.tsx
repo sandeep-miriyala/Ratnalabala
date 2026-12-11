@@ -10,6 +10,7 @@ import { VolumeUpRounded as VolumeUpRoundedIcon } from "@/lib/yuktai-icons";
 import { StopRounded as StopRoundedIcon } from "@/lib/yuktai-icons";
 
 import { GridSection, GunintaGrid } from "@/app/components/TeluguDataGrid";
+import { say, sayAll, stopSpeaking } from "@/lib/speakTelugu";
 import { GUNINTA_MARKS, GUNINTA_NAMES, GUNINTA_SWARALU, GUNINTA_VYANJANALU } from "@/data/bhashaMala";
 
 /* ═══════════════════════════════════════════
@@ -29,71 +30,93 @@ function getGunintam(vyanjana: string, index: number): string {
 }
 
 /* ═══════════════════════════════════════════
-   TTS HOOK
+   TTS — Microsoft శ్రుతి / మోహన్ (lib/speakTelugu).
+   ముందు browser లోని speechSynthesis వాడేవాళ్ళం: చాలా ఫోన్‌లలో తెలుగు గొంతు లేక
+   ఏమీ వినిపించేది కాదు, వరుసగా చదవడం మధ్యలో ఆగిపోయేది. ఇప్పుడు ఎక్కడైనా ఒకేలా.
 ═══════════════════════════════════════════ */
-function useTTS() {
+type Voice = "female" | "male";
+
+function useTTS(voice: Voice) {
   const [speaking, setSpeaking] = useState<string | null>(null);
-  const stopRef = useRef(false);
-
-  const speak = useCallback((text: string) => {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    if (speaking === text) { setSpeaking(null); return; }
-    stopRef.current = false;
-
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang  = "te-IN";
-    u.rate  = 0.75;
-    u.pitch = 1.1;
-    const v = window.speechSynthesis.getVoices().find(v => v.lang.startsWith("te"));
-    if (v) u.voice = v;
-    u.onstart = () => setSpeaking(text);
-    u.onend   = () => setSpeaking(null);
-    u.onerror = () => setSpeaking(null);
-    window.speechSynthesis.speak(u);
-  }, [speaking]);
-
+  const speak = useCallback(
+    async (text: string) => {
+      if (speaking === text) {
+        stopSpeaking();
+        setSpeaking(null);
+        return;
+      }
+      setSpeaking(text);
+      try {
+        await say(text, { voice, rate: 0.9 });
+      } catch {
+        /* ఇంటర్నెట్ లేదు */
+      }
+      setSpeaking((cur) => (cur === text ? null : cur));
+    },
+    [speaking, voice],
+  );
   const stop = useCallback(() => {
-    window.speechSynthesis.cancel();
+    stopSpeaking();
     setSpeaking(null);
   }, []);
-
-  return { speak, stop, speaking };
+  return { speak, stop, speaking, setSpeaking };
 }
 
-function useSpeakRow() {
+/** ఒక వరుస, లేదా అన్ని వరుసలు (పూర్తి గుణింతం) — ప్రతి రూపం విడిగా, చిన్న విరామంతో */
+function useSpeakRow(voice: Voice, setSpeaking: (t: string | null) => void) {
   const [runningRow, setRunningRow] = useState<string | null>(null);
+  const [runningAll, setRunningAll] = useState(false);
   const stopRef = useRef(false);
 
+  const formsOf = (v: string) => GUNINTA_MARKS.map((_, i) => getGunintam(v, i));
+
   const speakRow = async (vyanjana: string, forms: string[]) => {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    if (runningRow === vyanjana) { setRunningRow(null); return; }
-    stopRef.current = false;
-    setRunningRow(vyanjana);
-
-    for (const form of forms) {
-      if (stopRef.current) break;
-      await new Promise<void>(res => {
-        const u = new SpeechSynthesisUtterance(form);
-        u.lang  = "te-IN"; u.rate = 0.7; u.pitch = 1.1;
-        const v = window.speechSynthesis.getVoices().find(v => v.lang.startsWith("te"));
-        if (v) u.voice = v;
-        u.onend = () => res(); u.onerror = () => res();
-        window.speechSynthesis.speak(u);
-      });
-      await new Promise(r => setTimeout(r, 350));
+    if (runningRow === vyanjana) {
+      stopSpeaking();
+      setRunningRow(null);
+      setSpeaking(null);
+      return;
     }
-    setRunningRow(null);
+    setRunningAll(false);
+    setRunningRow(vyanjana);
+    await sayAll(forms, { voice, rate: 0.9, gapMs: 120, onIndex: (i) => setSpeaking(forms[i]) }).catch(() => false);
+    setRunningRow((cur) => (cur === vyanjana ? null : cur));
+    setSpeaking(null);
   };
 
-  const stopRow = (vyanjana: string) => {
+  const speakAll = async (list: string[]) => {
+    if (runningAll) {
+      stopRef.current = true;
+      stopSpeaking();
+      setRunningAll(false);
+      setRunningRow(null);
+      setSpeaking(null);
+      return;
+    }
+    stopRef.current = false;
+    setRunningAll(true);
+    for (const v of list) {
+      if (stopRef.current) break;
+      setRunningRow(v);
+      document.getElementById(`gun-${v}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      const forms = formsOf(v);
+      const done = await sayAll(forms, { voice, rate: 0.9, gapMs: 120, onIndex: (i) => setSpeaking(forms[i]) }).catch(() => false);
+      if (!done) break;
+    }
+    setRunningAll(false);
+    setRunningRow(null);
+    setSpeaking(null);
+  };
+
+  const stopRow = () => {
     stopRef.current = true;
-    window.speechSynthesis.cancel();
+    stopSpeaking();
     setRunningRow(null);
+    setRunningAll(false);
+    setSpeaking(null);
   };
 
-  return { speakRow, stopRow, runningRow };
+  return { speakRow, stopRow, runningRow, speakAll, runningAll };
 }
 
 /* ═══════════════════════════════════════════
@@ -154,7 +177,7 @@ function GunintaRow({
   speak: (t: string) => void;
   speaking: string | null;
   speakRow: (v: string, f: string[]) => void;
-  stopRow: (v: string) => void;
+  stopRow: () => void;
   runningRow: string | null;
 }) {
   const forms = GUNINTA_MARKS.map((_, i) => getGunintam(vyanjana, i));
@@ -162,9 +185,9 @@ function GunintaRow({
   const color = "#2d6a4f";
 
   return (
-    <Card elevation={0} sx={{
-      border: `1px solid ${alpha(color, 0.15)}`, borderRadius: "14px",
-      overflow: "hidden", mb: 1.5,
+    <Card id={`gun-${vyanjana}`} elevation={0} sx={{
+      border: `1px solid ${alpha(isRunning ? "#c0392b" : color, isRunning ? 0.6 : 0.15)}`, borderRadius: "14px",
+      overflow: "hidden", mb: 1.5, scrollMarginTop: 120,
     }}>
       {/* Row header */}
       <Box sx={{ background: alpha(color, 0.07), px: 2, py: 1, borderBottom: `1px solid ${alpha(color, 0.1)}` }}>
@@ -185,7 +208,7 @@ function GunintaRow({
           <Tooltip title={isRunning ? "ఆపు" : `${vyanjana} గుణింతం అన్నీ వినండి`} arrow>
             <IconButton
               size="small"
-              onClick={() => isRunning ? stopRow(vyanjana) : speakRow(vyanjana, forms)}
+              onClick={() => isRunning ? stopRow() : speakRow(vyanjana, forms)}
               sx={{
                 color: isRunning ? "#c0392b" : color,
                 border: `1px solid ${alpha(isRunning ? "#c0392b" : color, 0.3)}`,
@@ -219,8 +242,9 @@ function GunintaRow({
 ═══════════════════════════════════════════ */
 export default function GunintaMala() {
   const [selectedVyanjana, setSelectedVyanjana] = useState<string | null>(null);
-  const { speak, stop, speaking } = useTTS();
-  const { speakRow, stopRow, runningRow } = useSpeakRow();
+  const [voice, setVoice] = useState<Voice>("female");
+  const { speak, speaking, setSpeaking } = useTTS(voice);
+  const { speakRow, stopRow, runningRow, speakAll, runningAll } = useSpeakRow(voice, setSpeaking);
   const color = "#2d6a4f";
 
   const visibleList = selectedVyanjana ? [selectedVyanjana] : VYANJANALU;
@@ -304,10 +328,36 @@ export default function GunintaMala() {
         </CardContent>
       </Card>
 
+      {/* ▶ పూర్తి గుణింతం వినండి + గొంతు */}
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems="center" justifyContent="center" sx={{ mb: 2.5 }}>
+        <Button
+          variant="contained"
+          size="large"
+          onClick={() => void speakAll(visibleList)}
+          startIcon={runningAll ? <StopRoundedIcon /> : <VolumeUpRoundedIcon />}
+          sx={{ background: runningAll ? "#c0392b" : color, fontWeight: 800, fontSize: "1.05rem", px: 3, minHeight: 52, borderRadius: "14px", textTransform: "none" }}
+        >
+          {runningAll ? "ఆపు" : selectedVyanjana ? `${selectedVyanjana} గుణింతం పూర్తిగా వినండి` : "అన్ని గుణింతాలూ పూర్తిగా వినండి"}
+        </Button>
+        <Stack direction="row" role="group" aria-label="గొంతు" sx={{ border: `1px solid ${alpha(color, 0.35)}`, borderRadius: "12px", p: 0.4 }}>
+          {(["female", "male"] as const).map((v) => (
+            <Button key={v} size="small" aria-pressed={voice === v} onClick={() => setVoice(v)}
+              sx={{ textTransform: "none", fontWeight: 700, minHeight: 40, borderRadius: "9px", px: 1.6, ...(voice === v ? { background: color, color: "#fff", "&:hover": { background: color } } : { color }) }}>
+              {v === "female" ? "స్త్రీ స్వరం" : "మగ స్వరం"}
+            </Button>
+          ))}
+        </Stack>
+      </Stack>
+      {runningAll && runningRow && (
+        <Typography role="status" sx={{ textAlign: "center", mb: 2, fontWeight: 700, color }}>
+          ఇప్పుడు: {runningRow} గుణింతం · {speaking ?? ""}
+        </Typography>
+      )}
+
       {/* Tip */}
       <Box sx={{ mb: 2.5, p: 1.5, borderRadius: "10px", background: alpha("#1a5276", 0.05), border: `1px dashed ${alpha("#1a5276", 0.2)}` }}>
         <Typography sx={{ fontSize: 14, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif", textAlign: "center" }}>
-          💡 గుణింత రూపం click చేస్తే వినిపిస్తుంది · row లో 🔊 నొక్కితే ఆ వ్యంజనం అన్ని గుణింతాలు వినిపిస్తాయి
+          గుణింత రూపం నొక్కితే వినిపిస్తుంది · వరుస పక్కన గొంతు గుర్తు నొక్కితే ఆ అక్షరం గుణింతం అంతా వినిపిస్తుంది
         </Typography>
       </Box>
 
