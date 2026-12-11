@@ -1,21 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MALA_GROUPS } from "@/lib/malas";
+import TechStack from "@/app/components/TechStack";
 
 export const metadata: Metadata = {
   title: "గురించి — రత్నాలబాల జ్ఞానమాల ప్రాజెక్టు",
   description: "రత్నాలబాల – జ్ఞానమాల: ఎవరు, ఎందుకు, ఏమేమి ఉన్నాయి, ఎలా తయారైంది. ఉచిత తెలుగు నేర్చుకునే వేదిక.",
 };
 
-const TECH: [string, string][] = [
-  ["వెబ్‌సైట్", "Next.js (React) — వేగంగా, ఫోన్‌లోనూ; ఇన్‌స్టాల్ చేసుకునే యాప్ (PWA), Android APK"],
-  ["సర్వర్", "Python (Vercel functions) — పంచాంగం, శోధన, అక్షరాల ఫాంట్లు, ప్రవేశం"],
-  ["Database", "Neon PostgreSQL — పేరు లేని సందర్శన గణాంకాలు; ప్రవేశించినవారి ఖాతా (ఐచ్ఛికం)"],
-  ["గొంతు", "Microsoft తెలుగు గొంతులు (శ్రుతి, మోహన్); అవసరమైతే Google గొంతు"],
-  ["AI", "Groq లోని ఓపెన్ మోడల్స్ — ప్రశ్నలకు జవాబులు, సామెతలు, admin సారాంశం"],
-  ["బొమ్మలు", "Cloudflare Workers AI తో పదాల కార్టూన్లు; GitHub Actions తనంతట తానే గ్యాలరీలోకి"],
-  ["రూపం", "యుక్తి (yuktai) — మా సొంత UI, బొమ్మల (icons) లైబ్రరీ; 60+ ఉచిత తెలుగు ఫాంట్లు"],
-];
 
 export default function AboutPage() {
   const malaCount = MALA_GROUPS.reduce((n, g) => n + g.items.length, 0);
@@ -61,15 +53,8 @@ export default function AboutPage() {
       </section>
 
       <section>
-        <h2>ఎలా తయారైంది?</h2>
-        <dl className="rb-about__tech">
-          {TECH.map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
+        <h2>ఎలా తయారైంది? (సాంకేతికత)</h2>
+        <TechStack />
       </section>
 
       <section>

@@ -3529,3 +3529,14 @@ a.rb-user__row { text-decoration: none; }
 .rb-emoji-icon { display: inline-block; vertical-align: -0.18em; margin-inline-end: 0.3em; flex-shrink: 0; }
 .rb-emoji-icon:only-child { margin-inline-end: 0; }
 .rb-emoji-sq { display: inline-block; width: .9em; height: .9em; margin-inline-end: .35em; vertical-align: -0.1em; border-radius: 2px; }
+
+/* ═══ గురించి: సాంకేతికత (TechStack) ═══ */
+.rb-techstack { display: grid; gap: 10px; }
+.rb-techstack__lead { margin: 0 0 4px; color: var(--muted-text); }
+.rb-techstack__group { border: 1px solid var(--border); border-radius: 14px; padding: 4px 14px; background: var(--surface-elevated, #fff); }
+.rb-techstack__group summary { cursor: pointer; font-weight: 800; font-size: 1.08rem; padding: 10px 0; min-height: 44px; }
+.rb-techstack__group summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; border-radius: 8px; }
+.rb-techstack__count { font-weight: 400; color: var(--muted-text); }
+.rb-techstack__group .rb-about__tech div:last-child { border-bottom: 0; }
+.rb-techstack__group .rb-about__tech div { grid-template-columns: minmax(150px, 34%) 1fr; }
+@media (max-width: 520px) { .rb-techstack__group .rb-about__tech div { grid-template-columns: 1fr; } }
