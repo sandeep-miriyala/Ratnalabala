@@ -5,13 +5,16 @@ import { expect, test } from "@playwright/test";
 const TE_DIGIT = /[౦-౯]/;
 
 test.describe("పేరు పట్టీ (ప్రతి పేజీ పైన)", () => {
-  test("త్రివర్ణ ఉపశీర్షిక, తెలుగు గడియారం, పాఠం, పేజీ వేగం", async ({ page }) => {
+  test("త్రివర్ణ ఉపశీర్షిక, తెలుగు గడియారం, పాఠం; పేజీ వేగం ?debug=1 తో మాత్రమే", async ({ page }) => {
     await page.goto("/");
     const brand = page.locator(".rb-brand");
     await expect(brand.locator(".rb-brand__tag")).toHaveText(/రత్నాలబాల\s*—\s*పద్యాలవాల\s*—\s*భావాలమాల/);
     await expect(brand.locator(".rb-tclock__time")).toHaveText(TE_DIGIT);
     await expect(brand.locator(".rb-brand__lesson")).toContainText("పాఠం");
-    await expect(brand.locator(".rb-brand__speed")).toContainText("సెకన్లలో తెరుచుకుంది");
+    // పేజీ వేగం పాఠకులకు కనిపించదు; ?debug=1 తో మాత్రమే
+    await expect(brand.locator(".rb-brand__speed")).toHaveCount(0);
+    await page.goto("/?debug=1");
+    await expect(page.locator(".rb-brand__speed")).toContainText("సెకన్లలో తెరుచుకుంది", { timeout: 10_000 });
   });
 
   test("గడియారం నొక్కితే పంచాంగం; అంకెలు మారతాయి, గుర్తుంటాయి", async ({ page }) => {
@@ -314,5 +317,40 @@ test.describe("Google తో ప్రవేశం (ఐచ్ఛికం)", () 
     await page.goto("/geeta?login=failed");
     await expect(page.getByRole("status").filter({ hasText: "ప్రవేశం కాలేదు" })).toBeVisible();
     await expect(page).toHaveURL(/\/geeta$/);
+  });
+});
+
+test.describe("నా పేజీ (ప్రవేశించాక)", () => {
+  const user = { name: "సీత రామ", first_name: "సీత", last_name: "రామ", email: "sita@example.com", picture: "", has_photo: false, since: "2026-12-01 10:00:00+00", logins: 4, settings: {} };
+
+  test("ప్రవేశించని వారికి: Google బటన్ ఇదే పేజీకి తిరిగి", async ({ page }) => {
+    await page.route("**/api/main?endpoint=user_me", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: true, user: null }) }));
+    await page.goto("/naa-peji");
+    await expect(page.getByRole("heading", { name: "నా పేజీ" })).toBeVisible();
+    await expect(page.locator("main").getByRole("link", { name: /Google తో ప్రవేశించండి/ })).toHaveAttribute("href", /next=%2Fnaa-peji/);
+  });
+
+  test("పేరు, నాలుగు పెట్టెలు; settings ఖాతాలో దాచడం; పదం తెలుగులోనే", async ({ page }) => {
+    let saved: unknown = null;
+    await page.route("**/api/main?endpoint=user_me", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: true, user }) }));
+    await page.route("**/api/main?endpoint=user_pictures", (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"pictures":[]}' }));
+    await page.route("**/api/main?endpoint=user_settings", async (r) => {
+      saved = JSON.parse(r.request().postData() || "{}");
+      await r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+    });
+    await page.goto("/naa-peji");
+    await expect(page.getByRole("heading", { name: "నమస్కారం, సీత!" })).toBeVisible();
+    await expect(page.getByText("సీత రామ · sita@example.com")).toBeVisible();
+    for (const h of ["నా ఫోటో", "నా అక్షరాలు, రంగు", "పదం కోసం బొమ్మ పంపండి", "నా ఖాతా"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
+
+    await page.getByRole("button", { name: /చీకటి/ }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.getByRole("button", { name: /నా ఖాతాలో దాచు/ }).click();
+    await expect(page.getByRole("status").filter({ hasText: "దాచాం" })).toBeVisible();
+    expect((saved as { settings: { theme: string } }).settings.theme).toBe("dark");
+
+    await page.getByLabel("పదం (తెలుగులో)").fill("cow");
+    await expect(page.getByText("తెలుగు అక్షరాలు మాత్రమే.")).toBeVisible();
+    await expect(page.getByRole("button", { name: /పంపండి/ })).toBeDisabled();
   });
 });

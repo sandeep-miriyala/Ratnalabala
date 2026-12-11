@@ -76,18 +76,23 @@ export default function GoToTopButton() {
   return (
     <>
     <Zoom in={showDown} unmountOnExit>
-      <Fab variant="extended" onClick={goToBottom} aria-label="పేజీ చివరికి వెళ్ళండి" sx={sx}>
+      {/* చిన్న గుండ్రని బాణం: పాఠాన్ని కప్పకుండా (పేరు screen reader కు, title మౌస్‌కు) */}
+      <Fab size="medium" onClick={goToBottom} aria-label="పేజీ చివరికి వెళ్ళండి" title="కిందికి" sx={{ ...sx, width: 48, height: 48, minHeight: 48, px: 0 }}>
         <KeyboardArrowDownRoundedIcon />
-        <Box component="span">కిందికి</Box>
       </Fab>
     </Zoom>
     <Zoom in={show} unmountOnExit>
       <Fab
-        variant="extended"
+        size="medium"
         onClick={goToTop}
         aria-label="పేజీ పైకి వెళ్ళండి"
+        title="పైకి"
         sx={{
           ...fabSx,
+          width: 48,
+          height: 48,
+          minHeight: 48,
+          px: 0,
           bgcolor: "var(--surface-elevated)",
           color: "var(--foreground)",
           border: "2px solid var(--border-strong)",
@@ -96,7 +101,6 @@ export default function GoToTopButton() {
         }}
       >
         <KeyboardArrowUpRoundedIcon />
-        <Box component="span">పైకి</Box>
       </Fab>
     </Zoom>
     </>

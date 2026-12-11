@@ -25,6 +25,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import secrets
@@ -78,6 +79,26 @@ CREATE TABLE IF NOT EXISTS app_user_sessions (
     expires_at    TIMESTAMPTZ NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_app_user_sessions_expiry ON app_user_sessions (expires_at);
+-- పేరు విడిగా, నా settings, నా ఫోటో (పాత tables కూ తనంతట తామే చేరతాయి)
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS first_name VARCHAR(100);
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS last_name VARCHAR(100);
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS settings JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS photo BYTEA;
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS photo_type VARCHAR(20);
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS photo_updated_at TIMESTAMPTZ;
+-- వాడుకరులు పంపే పదం బొమ్మలు: admin ఆమోదించాకే site లోకి (public/words)
+CREATE TABLE IF NOT EXISTS app_user_pictures (
+    picture_id   BIGSERIAL PRIMARY KEY,
+    user_id      BIGINT NOT NULL REFERENCES app_users(user_id) ON DELETE CASCADE,
+    word         VARCHAR(60) NOT NULL,
+    image        BYTEA NOT NULL,
+    image_type   VARCHAR(20) NOT NULL,
+    status       VARCHAR(10) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    reviewed_at  TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS ix_app_user_pictures_status ON app_user_pictures (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS ix_app_user_pictures_user ON app_user_pictures (user_id, created_at DESC);
 """
 
 _schema_ready = False
@@ -207,6 +228,8 @@ def save_login(claims: dict[str, Any], device: str) -> tuple[str, dict[str, Any]
     """వ్యక్తిని నమోదు చేసి session token, user, is_admin ఇస్తుంది."""
     email = str(claims["email"]).strip().lower()[:320]
     name = str(claims.get("name") or email.split("@")[0])[:200]
+    first = str(claims.get("given_name") or name.split(" ")[0])[:100]
+    last = str(claims.get("family_name") or "")[:100] or None
     picture = str(claims.get("picture") or "")[:1000]
     if not picture.startswith("https://"):
         picture = ""
@@ -217,14 +240,15 @@ def save_login(claims: dict[str, Any], device: str) -> tuple[str, dict[str, Any]
             ensure_schema(cursor)
             cursor.execute(
                 """
-                INSERT INTO app_users (google_sub, email, name, picture_url, login_count, last_login_at)
-                VALUES (%s, %s, %s, %s, 1, NOW())
+                INSERT INTO app_users (google_sub, email, name, first_name, last_name, picture_url, login_count, last_login_at)
+                VALUES (%s, %s, %s, %s, %s, %s, 1, NOW())
                 ON CONFLICT (google_sub) DO UPDATE
-                   SET email = EXCLUDED.email, name = EXCLUDED.name, picture_url = EXCLUDED.picture_url,
+                   SET email = EXCLUDED.email, name = EXCLUDED.name, first_name = EXCLUDED.first_name,
+                       last_name = EXCLUDED.last_name, picture_url = EXCLUDED.picture_url,
                        login_count = app_users.login_count + 1, last_login_at = NOW(), is_active = TRUE
                 RETURNING user_id, email, name, picture_url, login_count, created_at::text AS created_at
                 """,
-                (str(claims["sub"]), email, name, picture or None),
+                (str(claims["sub"]), email, name, first, last, picture or None),
             )
             user = dict(cursor.fetchone())
             cursor.execute(
@@ -253,13 +277,41 @@ def clear_oauth_cookie() -> str:
 # ── 3. ఎవరు లోపల ఉన్నారు / బయటకు / ఖాతా తొలగింపు ─────────────────────────
 
 def _public(user: dict[str, Any]) -> dict[str, Any]:
+    photo_v = user.get("photo_v")
     return {
         "name": user.get("name") or "",
+        "first_name": user.get("first_name") or "",
+        "last_name": user.get("last_name") or "",
         "email": user.get("email") or "",
-        "picture": user.get("picture_url") or "",
+        # మనం upload చేసిన ఫోటో ఉంటే అదే; లేకపోతే Google బొమ్మ
+        "picture": f"/api/main?endpoint=user_photo&v={photo_v}" if photo_v else (user.get("picture_url") or ""),
+        "has_photo": bool(photo_v),
         "since": user.get("created_at") or "",
         "logins": user.get("login_count") or 0,
+        "settings": user.get("settings") or {},
     }
+
+
+USER_FIELDS = """u.user_id, u.email, u.name, u.first_name, u.last_name, u.picture_url, u.login_count,
+    u.created_at::text AS created_at, u.settings,
+    CASE WHEN u.photo IS NULL THEN NULL ELSE EXTRACT(EPOCH FROM u.photo_updated_at)::bigint END AS photo_v"""
+
+
+def _user_by_token(cursor, token: str) -> dict[str, Any] | None:
+    """cookie token → వాడుకరి (చెల్లుబాటు అయితే). cursor dict_row తో ఉండాలి."""
+    if not token or not TOKEN_RE.fullmatch(token):
+        return None
+    ensure_schema(cursor)
+    cursor.execute(
+        f"""
+        SELECT {USER_FIELDS}
+        FROM app_user_sessions s JOIN app_users u ON u.user_id = s.user_id
+        WHERE s.token_hash = %s AND s.expires_at > NOW() AND u.is_active
+        """,
+        (token_digest(token),),
+    )
+    row = cursor.fetchone()
+    return dict(row) if row else None
 
 
 def me(token: str) -> dict[str, Any]:
@@ -269,19 +321,10 @@ def me(token: str) -> dict[str, Any]:
     try:
         with psycopg.connect(DB_URL, connect_timeout=5, row_factory=dict_row) as conn:
             with conn.cursor() as cursor:
-                ensure_schema(cursor)
-                cursor.execute(
-                    """
-                    SELECT u.user_id, u.email, u.name, u.picture_url, u.login_count, u.created_at::text AS created_at
-                    FROM app_user_sessions s JOIN app_users u ON u.user_id = s.user_id
-                    WHERE s.token_hash = %s AND s.expires_at > NOW() AND u.is_active
-                    """,
-                    (token_digest(token),),
-                )
-                row = cursor.fetchone()
+                row = _user_by_token(cursor, token)
                 if row:
                     cursor.execute("UPDATE app_user_sessions SET last_seen_at = NOW() WHERE token_hash = %s", (token_digest(token),))
-                    base["user"] = _public(dict(row))
+                    base["user"] = _public(row)
     except psycopg.Error as error:
         log(f"me failed: {type(error).__name__}")
     return base
@@ -335,9 +378,232 @@ def admin_summary(cursor, days: int) -> dict[str, Any]:
     summary = dict(cursor.fetchone())
     cursor.execute(
         """
-        SELECT user_id, name, email, login_count, created_at::text AS created_at, last_login_at::text AS last_login_at,
+        SELECT user_id, first_name, last_name, name, email, login_count, created_at::text AS created_at, last_login_at::text AS last_login_at,
+               (photo IS NOT NULL) AS has_photo,
+               (SELECT COUNT(*) FROM app_user_pictures p WHERE p.user_id = u.user_id) AS pictures,
                (SELECT device FROM app_user_logins l WHERE l.user_id = u.user_id ORDER BY logged_in_at DESC LIMIT 1) AS device
-        FROM app_users u ORDER BY last_login_at DESC LIMIT 100
+        FROM app_users u ORDER BY last_login_at DESC LIMIT 500
         """
     )
-    return {"user_summary": summary, "recent_users": [dict(r) for r in cursor.fetchall()]}
+    recent = [dict(r) for r in cursor.fetchall()]
+    cursor.execute(
+        """
+        SELECT p.picture_id, p.word, p.status, p.created_at::text AS created_at, length(p.image) AS bytes,
+               u.email, COALESCE(NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), ''), u.name) AS sender
+        FROM app_user_pictures p JOIN app_users u ON u.user_id = p.user_id
+        ORDER BY (p.status = 'pending') DESC, p.created_at DESC LIMIT 200
+        """
+    )
+    pictures = [dict(r) for r in cursor.fetchall()]
+    cursor.execute("SELECT COUNT(*) AS n FROM app_user_pictures WHERE status = 'pending'")
+    summary["pending_pictures"] = cursor.fetchone()["n"]
+    return {"user_summary": summary, "recent_users": recent, "user_pictures": pictures}
+
+
+# ── 5. నా పేజీ: ఫోటో, settings, పదం బొమ్మలు ────────────────────────────────
+
+IMAGE_MAX_BYTES = 300_000  # browser లోనే చిన్నదిగా చేసి (≤ 512px webp) పంపుతాం
+PICTURES_PER_DAY = 20
+WORD_RE = re.compile(r"^[\u0C00-\u0C7F\u200C\u200D ]{1,40}$")  # తెలుగు అక్షరాలు, ఖాళీ మాత్రమే
+FONT_VALUE_RE = re.compile(r"^[\w .()-]{1,80}$")
+
+
+def image_type(data: bytes) -> str | None:
+    """ఫైల్ మొదటి bytes చూసి నిజమైన బొమ్మేనా అని (పేరు / header నమ్మకుండా)."""
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    return None
+
+
+def decode_image(value: Any) -> tuple[bytes, str] | None:
+    """'data:image/webp;base64,....' → (bytes, type). పెద్దవి, బొమ్మ కానివి None."""
+    import base64
+    import binascii
+
+    if not isinstance(value, str) or len(value) > IMAGE_MAX_BYTES * 4 // 3 + 100:
+        return None
+    payload = value.split(",", 1)[1] if value.startswith("data:") and "," in value else value
+    try:
+        data = base64.b64decode(payload, validate=True)
+    except (binascii.Error, ValueError):
+        return None
+    if not data or len(data) > IMAGE_MAX_BYTES:
+        return None
+    kind = image_type(data)
+    return (data, kind) if kind else None
+
+
+def clean_settings(raw: Any) -> dict[str, Any] | None:
+    """అనుమతించిన settings మాత్రమే: ఫాంట్ పేరు, అక్షర పరిమాణం, రంగు (theme), రూపం (style)."""
+    if not isinstance(raw, dict):
+        return None
+    out: dict[str, Any] = {}
+    font = raw.get("font")
+    if isinstance(font, str) and FONT_VALUE_RE.fullmatch(font):
+        out["font"] = font
+    size = raw.get("size")
+    if isinstance(size, (int, float)) and 0.6 <= float(size) <= 3:
+        out["size"] = round(float(size), 2)
+    if raw.get("theme") in ("light", "dark"):
+        out["theme"] = raw["theme"]
+    if raw.get("style") in ("chat", "classic"):
+        out["style"] = raw["style"]
+    return out
+
+
+def _with_user(token: str, work):
+    """లోపల ఉన్న వాడుకరితో ఒక పని. (status, payload)."""
+    if not enabled():
+        return 503, {"error": "Google ప్రవేశం ఏర్పాటు కాలేదు."}
+    try:
+        with psycopg.connect(DB_URL, connect_timeout=8, row_factory=dict_row) as conn:
+            with conn.cursor() as cursor:
+                user = _user_by_token(cursor, token)
+                if not user:
+                    return 401, {"error": "మళ్ళీ ప్రవేశించండి."}
+                return work(cursor, user)
+    except psycopg.Error as error:
+        log(f"user action failed: {type(error).__name__}")
+        return 500, {"error": "ఇప్పుడు కుదరలేదు. కొద్దిసేపటి తర్వాత ప్రయత్నించండి."}
+
+
+def save_photo(token: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    image = decode_image(body.get("image"))
+    if not image:
+        return 400, {"error": "బొమ్మ (jpg / png / webp, 300 KB లోపు) మాత్రమే."}
+
+    def work(cursor, user):
+        cursor.execute(
+            "UPDATE app_users SET photo = %s, photo_type = %s, photo_updated_at = NOW() WHERE user_id = %s",
+            (image[0], image[1], user["user_id"]),
+        )
+        return 200, {"ok": True}
+
+    return _with_user(token, work)
+
+
+def delete_photo(token: str) -> tuple[int, dict[str, Any]]:
+    def work(cursor, user):
+        cursor.execute("UPDATE app_users SET photo = NULL, photo_type = NULL, photo_updated_at = NULL WHERE user_id = %s", (user["user_id"],))
+        return 200, {"ok": True}
+
+    return _with_user(token, work)
+
+
+def get_photo(token: str) -> tuple[bytes, str] | None:
+    result: list[tuple[bytes, str]] = []
+
+    def work(cursor, user):
+        cursor.execute("SELECT photo, photo_type FROM app_users WHERE user_id = %s AND photo IS NOT NULL", (user["user_id"],))
+        row = cursor.fetchone()
+        if row:
+            result.append((bytes(row["photo"]), row["photo_type"]))
+        return 200, {}
+
+    _with_user(token, work)
+    return result[0] if result else None
+
+
+def save_settings(token: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    settings = clean_settings(body.get("settings"))
+    if settings is None:
+        return 400, {"error": "settings సరిగ్గా లేవు."}
+
+    def work(cursor, user):
+        cursor.execute("UPDATE app_users SET settings = %s::jsonb WHERE user_id = %s", (json.dumps(settings), user["user_id"]))
+        return 200, {"ok": True, "settings": settings}
+
+    return _with_user(token, work)
+
+
+def send_picture(token: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    word = re.sub(r"\s+", " ", str(body.get("word") or "")).strip()
+    if not WORD_RE.fullmatch(word):
+        return 400, {"error": "పదం తెలుగు అక్షరాల్లో రాయండి (40 అక్షరాల లోపు)."}
+    image = decode_image(body.get("image"))
+    if not image:
+        return 400, {"error": "బొమ్మ (jpg / png / webp, 300 KB లోపు) మాత్రమే."}
+
+    def work(cursor, user):
+        cursor.execute(
+            "SELECT COUNT(*) AS n FROM app_user_pictures WHERE user_id = %s AND created_at > NOW() - INTERVAL '1 day'",
+            (user["user_id"],),
+        )
+        if cursor.fetchone()["n"] >= PICTURES_PER_DAY:
+            return 429, {"error": f"ఒక రోజులో {PICTURES_PER_DAY} బొమ్మలు మాత్రమే. రేపు మళ్ళీ పంపండి."}
+        cursor.execute(
+            "INSERT INTO app_user_pictures (user_id, word, image, image_type) VALUES (%s, %s, %s, %s) RETURNING picture_id",
+            (user["user_id"], word, image[0], image[1]),
+        )
+        return 200, {"ok": True, "id": cursor.fetchone()["picture_id"]}
+
+    return _with_user(token, work)
+
+
+def my_pictures(token: str) -> tuple[int, dict[str, Any]]:
+    def work(cursor, user):
+        cursor.execute(
+            """
+            SELECT picture_id AS id, word, status, created_at::text AS created_at
+            FROM app_user_pictures WHERE user_id = %s ORDER BY created_at DESC LIMIT 100
+            """,
+            (user["user_id"],),
+        )
+        return 200, {"pictures": [dict(r) for r in cursor.fetchall()]}
+
+    return _with_user(token, work)
+
+
+def picture_image(picture_id: int, token: str = "", admin_cursor=None) -> tuple[bytes, str] | None:
+    """వాడుకరి తన బొమ్మను, లేదా admin (admin_cursor ఇస్తే) ఏ బొమ్మనైనా."""
+    if admin_cursor is not None:
+        admin_cursor.execute("SELECT image, image_type FROM app_user_pictures WHERE picture_id = %s", (picture_id,))
+        row = admin_cursor.fetchone()
+        return (bytes(row["image"]), row["image_type"]) if row else None
+    found: list[tuple[bytes, str]] = []
+
+    def work(cursor, user):
+        cursor.execute(
+            "SELECT image, image_type FROM app_user_pictures WHERE picture_id = %s AND user_id = %s",
+            (picture_id, user["user_id"]),
+        )
+        row = cursor.fetchone()
+        if row:
+            found.append((bytes(row["image"]), row["image_type"]))
+        return 200, {}
+
+    _with_user(token, work)
+    return found[0] if found else None
+
+
+def delete_my_picture(token: str, picture_id: int) -> tuple[int, dict[str, Any]]:
+    def work(cursor, user):
+        cursor.execute(
+            "DELETE FROM app_user_pictures WHERE picture_id = %s AND user_id = %s AND status <> 'approved'",
+            (picture_id, user["user_id"]),
+        )
+        return (200, {"ok": True}) if cursor.rowcount else (404, {"error": "దొరకలేదు."})
+
+    return _with_user(token, work)
+
+
+def admin_set_picture_status(cursor, picture_id: int, status: str) -> bool:
+    if status not in ("pending", "approved", "rejected"):
+        return False
+    ensure_schema(cursor)
+    cursor.execute(
+        "UPDATE app_user_pictures SET status = %s, reviewed_at = NOW() WHERE picture_id = %s",
+        (status, picture_id),
+    )
+    return cursor.rowcount == 1
+
+
+def admin_user_photo(cursor, user_id: int) -> tuple[bytes, str] | None:
+    ensure_schema(cursor)
+    cursor.execute("SELECT photo, photo_type FROM app_users WHERE user_id = %s AND photo IS NOT NULL", (user_id,))
+    row = cursor.fetchone()
+    return (bytes(row["photo"]), row["photo_type"]) if row else None

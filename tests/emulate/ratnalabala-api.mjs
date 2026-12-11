@@ -96,9 +96,11 @@ export const ratnalabalaApi = defineEmulator({
       // Google ప్రవేశం (ఐచ్ఛికం): cookie rb_user=emu ఉంటే ప్రవేశించినట్టు
       if (endpoint === "user_me") {
         const signed = /(?:^|;\s*)rb_user=emu/.test(c.req.header("cookie") || "");
-        return c.json({ enabled: true, user: signed ? { name: "పరీక్ష", email: "test@example.com", picture: "", since: "", logins: 3 } : null });
+        return c.json({ enabled: true, user: signed ? { name: "పరీక్ష వాడుకరి", first_name: "పరీక్ష", last_name: "వాడుకరి", email: "test@example.com", picture: "", has_photo: false, since: "", logins: 3, settings: {} } : null });
       }
       if (endpoint === "user_logout" || endpoint === "user_delete") return c.json({ ok: true });
+      if (endpoint === "user_pictures") return c.json({ pictures: [] });
+      if (["user_photo", "user_photo_delete", "user_settings", "user_picture", "user_picture_delete"].includes(endpoint)) return c.json({ ok: true });
 
       if (endpoint === "track" || endpoint === "activity") {
         state.tracked += 1;

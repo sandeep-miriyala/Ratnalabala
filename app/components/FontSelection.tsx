@@ -26,6 +26,7 @@ import MyFontsDialog from "./MyFontsDialog";
 // YuktAI icons wherever one fits; MUI only where YuktAI has no matching icon
 import { SearchIcon, CheckIcon, CloseIcon } from "@yuktishaalaa/yuktai";
 import type { TeluguFont } from "@/app/types/fonts";
+import "@/lib/accountSettings"; // window.__rbPendingSettings type
 import { useDeviceFontBounds } from "./useDeviceFontBounds";
 // Fonts come only from main.py; a font's file loads only when it's chosen
 import { DEFAULT_FONT as API_DEFAULT_FONT, fontStack, loadTeluguFont, setFontListFromApi, useTeluguFonts } from "@/lib/teluguFonts";
@@ -217,6 +218,14 @@ export default function FontControlsTelugu({
   const [agentReason, setAgentReason] = useState<string | null>(null);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [loadTime, setLoadTime] = useState<number | null>(null);
+  const [showDebug, setShowDebug] = useState(false);
+  useEffect(() => {
+    try {
+      setShowDebug(new URLSearchParams(window.location.search).has("debug"));
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   /* ---------- 1. Device class, known before the first paint ---------- */
   useIsomorphicLayoutEffect(() => {
@@ -325,6 +334,29 @@ export default function FontControlsTelugu({
       window.removeEventListener("load", measure);
       if (timer) window.clearTimeout(timer);
     };
+  }, []);
+
+  /* ---------- 8. నా ఖాతా settings (నా పేజీ / ప్రవేశం తర్వాత) ---------- */
+  // ఇప్పటి ఎంపిక <html data-rb-font / data-rb-size> లో — నా పేజీ "ఖాతాలో దాచు" ఇక్కడ చదువుతుంది
+  useEffect(() => {
+    document.documentElement.dataset.rbFont = fontFamily;
+    document.documentElement.dataset.rbSize = String(fontSize);
+  }, [fontFamily, fontSize]);
+
+  useEffect(() => {
+    const apply = async (s?: { font?: string; size?: number }) => {
+      if (!s) return;
+      window.__rbPendingSettings = undefined;
+      manualChoiceThisVisit = true; // agent మళ్ళీ మార్చకూడదు
+      setAgentReason(null);
+      if (s.size) setFontSize(clampRef.current(s.size));
+      if (s.font && (await loadTeluguFont(s.font as TeluguFont))) setFontFamily(s.font as TeluguFont);
+    };
+    void apply(window.__rbPendingSettings);
+    const onApply = (e: Event) => void apply((e as CustomEvent<{ font?: string; size?: number }>).detail);
+    window.addEventListener("rb-apply-settings", onApply);
+    return () => window.removeEventListener("rb-apply-settings", onApply);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* ---------- actions ---------- */
@@ -607,8 +639,8 @@ export default function FontControlsTelugu({
             {device && <> · {DEVICE_TE[device]}</>}
           </Typography>
 
-          {/* ⚡ Load time — small, on the same line, so it doesn't add height */}
-          {loadTime !== null && (
+          {/* ⚡ Load time: పాఠకులకు అక్కర్లేని సాంకేతిక సమాచారం — ?debug=1 తో మాత్రమే */}
+          {loadTime !== null && showDebug && (
             <Box
               sx={{
                 display: "inline-flex",

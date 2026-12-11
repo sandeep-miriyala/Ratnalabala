@@ -85,7 +85,6 @@ const DEFAULT_SIZE = 1.0;
 /* అక్షరాల సెట్టింగ్‌ల పట్టీ: మొదటిసారి 15 సెకన్లు తెరిచి ఉంటుంది, తర్వాత
    "అ అక్షరాలు" అనే చిన్న బటన్‌గా ముడుచుకుంటుంది. ఒకసారి ముడుచుకున్నాక ఈ పరికరంలో
    మళ్ళీ ముడుచుకునే ఉంటుంది (పాఠకుడు బటన్ నొక్కితే తెరుచుకుంటుంది). */
-const FONT_BAR_MS = 15_000;
 const FONT_BAR_KEY = "rb-fontbar-closed";
 let fontBarClosedThisVisit = false;
 
@@ -101,27 +100,10 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
   // Admin పేజీలు చదవడానికి కాదు: ఫాంట్ పట్టీ అక్కర్లేదు
   const isAdmin = !!pathname?.startsWith("/admin");
 
-  const [fontBarOpen, setFontBarOpen] = useState(true);
+  // ఫాంట్ పట్టీ మొదట మూసి ఉంటుంది (పాఠం ముందు కనిపించాలి); ⚙ → "అక్షరాలు" నొక్కితేనే తెరుచుకుంటుంది
+  const [fontBarOpen, setFontBarOpen] = useState(false);
   const [fontBarAsked, setFontBarAsked] = useState(false); // ⚙ నుంచి తెరిచారా (చాట్ ముఖ పేజీలోనూ చూపించాలి)
   const fontBarRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    let closedBefore = fontBarClosedThisVisit;
-    try { closedBefore ||= localStorage.getItem(FONT_BAR_KEY) === "1"; } catch { /* storage blocked */ }
-    // ?tour=1 (demo వీడియో రికార్డింగ్): పట్టీ చూపించం, ఈ పరికరంలో గుర్తు కూడా పెట్టం
-    try { closedBefore ||= new URLSearchParams(window.location.search).has("tour"); } catch { /* ignore */ }
-    if (closedBefore) { setFontBarOpen(false); return; }
-    const close = () => {
-      // పాఠకుడు ఇప్పుడే సెట్టింగ్‌లు వాడుతుంటే మూయకూడదు — మరో 15 సెకన్లు
-      const el = fontBarRef.current;
-      if (el && (el.matches(":hover") || el.contains(document.activeElement))) { timer = window.setTimeout(close, FONT_BAR_MS); return; }
-      fontBarClosedThisVisit = true;
-      try { localStorage.setItem(FONT_BAR_KEY, "1"); } catch { /* ignore */ }
-      setFontBarOpen(false);
-    };
-    let timer = window.setTimeout(close, FONT_BAR_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
-
   const [chatOpen, setChatOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);

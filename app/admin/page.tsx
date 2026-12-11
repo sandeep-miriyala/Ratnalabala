@@ -77,12 +77,27 @@ type DashboardData = {
   recent_activity: ActivityRow[];
   recent_sessions: SessionRow[];
   google_login?: boolean;
-  user_summary?: { users: number; new_users: number; logins: number; active_users: number } | null;
+  user_summary?: { users: number; new_users: number; logins: number; active_users: number; pending_pictures?: number } | null;
   recent_users?: UserRow[];
+  user_pictures?: PictureRow[];
+};
+
+type PictureRow = {
+  picture_id: number;
+  word: string;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+  bytes: number;
+  email: string;
+  sender: string;
 };
 
 type UserRow = {
   user_id: number;
+  first_name: string | null;
+  last_name: string | null;
+  has_photo?: boolean;
+  pictures?: number;
   name: string | null;
   email: string;
   login_count: number;
@@ -93,8 +108,10 @@ type UserRow = {
 };
 
 const USER_COLUMNS: GridColumn<UserRow>[] = [
-  { key: "name", label: "Name", type: "text" },
+  { key: "first_name", label: "First name", type: "text" },
+  { key: "last_name", label: "Last name", type: "text" },
   { key: "email", label: "Email", type: "text" },
+  { key: "pictures", label: "Pictures sent", type: "number" },
   { key: "login_count", label: "Logins", type: "number" },
   { key: "last_login_at", label: "Last login", type: "date", render: (value) => displayDate(value) },
   { key: "created_at", label: "First login", type: "date", render: (value) => displayDate(value) },
@@ -240,6 +257,61 @@ const RUN_COLUMNS: GridColumn<WorkflowRun>[] = [
   { key: "jobs", label: "Jobs and steps", sortable: false, render: (value) => <Box className="rb-admin-job-details">{formatWorkflowJobs(value)}</Box> },
   { key: "url", label: "Details", sortable: false, render: repositoryLink },
 ];
+
+/* వాడుకరులు పంపిన పదం బొమ్మలు: చూడండి → ఆమోదించు / వద్దు → Download (<పదం>.webp)
+   ఆమోదించినదాన్ని public/words/ లో వేసి push చేస్తే చాలు: గ్యాలరీ, thumb, జాబితా తనంతట తామే. */
+function PictureReview({ rows, onChanged }: { rows: PictureRow[]; onChanged: () => void }) {
+  const [busy, setBusy] = useState<number | null>(null);
+  const setStatus = async (id: number, status: PictureRow["status"]) => {
+    setBusy(id);
+    try {
+      await fetch("/api/main?endpoint=admin_picture_status", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status }),
+      });
+    } finally {
+      setBusy(null);
+      onChanged();
+    }
+  };
+  if (!rows.length)
+    return <Typography color="text.secondary" className="rb-admin-hint">No pictures sent yet.</Typography>;
+  return (
+    <div className="rb-admin-pics">
+      <Typography component="h3" variant="h6" className="rb-admin-pics__h">
+        Pictures sent by readers ({rows.filter((r) => r.status === "pending").length} waiting)
+      </Typography>
+      <p className="rb-admin-hint">Approve → Download → put the file in public/words/ and push. The gallery updates by itself.</p>
+      <ul className="rb-admin-pics__list">
+        {rows.map((p) => (
+          <li key={p.picture_id} className={`rb-admin-pic is-${p.status}`}>
+            <img src={`/api/main?endpoint=admin_picture_image&id=${p.picture_id}`} alt={p.word} loading="lazy" width={160} height={160} />
+            <b className="rb-admin-pic__word">{p.word}</b>
+            <span className="rb-admin-pic__by">
+              {p.sender} · {p.email}
+            </span>
+            <span className="rb-admin-pic__by">
+              {displayDate(p.created_at)} · {Math.round(p.bytes / 1024)} KB · {p.status}
+            </span>
+            <span className="rb-admin-pic__actions">
+              <Button size="small" variant={p.status === "approved" ? "contained" : "outlined"} disabled={busy === p.picture_id} onClick={() => void setStatus(p.picture_id, "approved")}>
+                Approve
+              </Button>
+              <Button size="small" color="error" variant={p.status === "rejected" ? "contained" : "outlined"} disabled={busy === p.picture_id} onClick={() => void setStatus(p.picture_id, "rejected")}>
+                Reject
+              </Button>
+              <Button size="small" href={`/api/main?endpoint=admin_picture_image&id=${p.picture_id}&download=1`}>
+                Download
+              </Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -467,6 +539,7 @@ export default function AdminDashboardPage() {
                   <Chip label={`New in ${days} days · ${(data.user_summary?.new_users ?? 0).toLocaleString()}`} />
                   <Chip label={`Logins in ${days} days · ${(data.user_summary?.logins ?? 0).toLocaleString()}`} />
                   <Chip label={`Active users · ${(data.user_summary?.active_users ?? 0).toLocaleString()}`} />
+                  <Chip color={(data.user_summary?.pending_pictures ?? 0) > 0 ? "warning" : "default"} label={`Pictures waiting · ${(data.user_summary?.pending_pictures ?? 0).toLocaleString()}`} />
                 </Stack>
                 <YGrid
                   data={data.recent_users ?? []}
@@ -475,6 +548,7 @@ export default function AdminDashboardPage() {
                   search
                   toolName="ratnalabala_admin_users"
                 />
+                <PictureReview rows={data.user_pictures ?? []} onChanged={() => void loadData()} />
               </>
             ) : (
               <Typography color="text.secondary" className="rb-admin-hint">

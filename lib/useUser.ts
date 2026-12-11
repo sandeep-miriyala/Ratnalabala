@@ -6,8 +6,20 @@
    ఒకే request: navbar లో ఎన్ని బటన్లు ఉన్నా /api/main?endpoint=user_me ఒక్కసారే. */
 
 import { useCallback, useEffect, useState } from "react";
+import { applyAccountSettingsOnce, type AccountSettings } from "@/lib/accountSettings";
 
-export type AppUser = { name: string; email: string; picture: string; since: string; logins: number };
+export type AppUser = {
+  name: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  /** మనం upload చేసిన ఫోటో లేదా Google బొమ్మ (లేకపోతే "") */
+  picture: string;
+  has_photo: boolean;
+  since: string;
+  logins: number;
+  settings: AccountSettings;
+};
 type State = { ready: boolean; enabled: boolean; user: AppUser | null };
 
 let state: State = { ready: false, enabled: false, user: null };
@@ -22,7 +34,11 @@ function load(force = false): Promise<void> {
   if (request && !force) return request;
   request = fetch("/api/main?endpoint=user_me", { credentials: "same-origin", cache: "no-store" })
     .then((r) => (r.ok ? r.json() : { enabled: false, user: null }))
-    .then((d: { enabled?: boolean; user?: AppUser | null }) => set({ ready: true, enabled: !!d.enabled, user: d.user ?? null }))
+    .then((d: { enabled?: boolean; user?: AppUser | null }) => {
+      set({ ready: true, enabled: !!d.enabled, user: d.user ?? null });
+      // ప్రవేశించిన వారికి: ఖాతాలో దాచిన ఫాంట్ / పరిమాణం / రంగు ఏ పరికరంలోనైనా
+      if (d.user) applyAccountSettingsOnce(d.user.settings);
+    })
     .catch(() => set({ ready: true, enabled: false, user: null }));
   return request;
 }
@@ -44,8 +60,14 @@ export function signInHref(path?: string): string {
   return `/api/auth/google/start?next=${encodeURIComponent(here || "/")}`;
 }
 
+/** నా పేజీలో మార్పుల తర్వాత మళ్ళీ తెచ్చుకోవడానికి */
+export const refreshUser = () => load(true);
+
+const INITIAL: State = { ready: false, enabled: false, user: null };
+
 export function useUser() {
-  const [s, setS] = useState<State>(state);
+  // మొదట server లాగే "ఇంకా తెలియదు" — hydration సరిపోలాలి; తర్వాత effect లో అసలు స్థితి
+  const [s, setS] = useState<State>(INITIAL);
   useEffect(() => {
     listeners.add(setS);
     void load();

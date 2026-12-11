@@ -35,3 +35,25 @@ CREATE TABLE IF NOT EXISTS app_user_sessions (
     expires_at    TIMESTAMPTZ NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_app_user_sessions_expiry ON app_user_sessions (expires_at);
+
+-- ── నా పేజీ (తర్వాత జోడించినవి; api/_users.py తనంతట తానే చేరుస్తుంది) ──
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS first_name VARCHAR(100);   -- Google given_name
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS last_name VARCHAR(100);    -- Google family_name
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS settings JSONB NOT NULL DEFAULT '{}'::jsonb;  -- ఫాంట్, పరిమాణం, రంగు, ముంగిలి రూపం
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS photo BYTEA;               -- నా ఫోటో (256px, 300 KB లోపు)
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS photo_type VARCHAR(20);
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS photo_updated_at TIMESTAMPTZ;
+
+-- పాఠకులు పదం కోసం పంపే బొమ్మలు: admin ఆమోదిస్తే Download చేసి public/words/ లో వేస్తారు
+CREATE TABLE IF NOT EXISTS app_user_pictures (
+    picture_id   BIGSERIAL PRIMARY KEY,
+    user_id      BIGINT NOT NULL REFERENCES app_users(user_id) ON DELETE CASCADE,
+    word         VARCHAR(60) NOT NULL,
+    image        BYTEA NOT NULL,
+    image_type   VARCHAR(20) NOT NULL,
+    status       VARCHAR(10) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    reviewed_at  TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS ix_app_user_pictures_status ON app_user_pictures (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS ix_app_user_pictures_user ON app_user_pictures (user_id, created_at DESC);

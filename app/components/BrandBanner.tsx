@@ -64,7 +64,15 @@ function Toran() {
 export default function BrandBanner() {
   const [lesson, setLesson] = useState<number | null>(null);
   const sec = useLoadSeconds();
-  useEffect(() => setLesson(lessonNumber()), []);
+  const [debug, setDebug] = useState(false);
+  useEffect(() => {
+    setLesson(lessonNumber());
+    try {
+      setDebug(new URLSearchParams(window.location.search).has("debug"));
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   return (
     <div className="rb-brand">
@@ -94,7 +102,8 @@ export default function BrandBanner() {
               <BookIcon size={18} aria-hidden="true" /> పాఠం {lesson} <span aria-hidden="true">→</span>
             </Link>
           )}
-          {sec && (
+          {/* "ఈ పేజీ n సెకన్లలో తెరుచుకుంది" — పాఠకులకు అక్కర్లేదు: ?debug=1 తో మాత్రమే */}
+          {sec && debug && (
             <span className="rb-brand__speed">
               <SpeedIcon size={14} aria-hidden="true" /> ఈ పేజీ {toTeluguDigits(sec)} ({sec}) సెకన్లలో తెరుచుకుంది
             </span>

@@ -3001,6 +3001,47 @@ class handler(BaseHTTPRequestHandler):
         item = cookie.get(name)
         return item.value if item else ""
 
+    def _send_image(self, image: tuple[bytes, str] | None, cache: str = "private, max-age=86400", filename: str = ""):
+        """బొమ్మ bytes (నా ఫోటో / పంపిన బొమ్మ). లేకపోతే 404."""
+        if not image:
+            self._send_json(404, {"error": "బొమ్మ లేదు."}, cache="no-store")
+            return
+        data, kind = image
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", cache)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'none'; sandbox")
+        if filename:
+            from urllib.parse import quote as _q
+            self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{_q(filename)}")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _with_admin_cursor(self, work):
+        """admin session ఉంటేనే work(cursor). (status, payload) లేదా work ఇచ్చింది."""
+        if not RATNALABALA_DATABASE_URL:
+            return 503, {"error": "Admin database is not configured."}
+        with psycopg.connect(RATNALABALA_DATABASE_URL, connect_timeout=5, row_factory=dict_row) as conn:
+            with conn.cursor() as cursor:
+                if not _require_admin_session(cursor, self._admin_session_token()):
+                    return 401, {"error": "Please sign in again."}
+                return work(cursor)
+
+    def _read_limited_json(self, limit: int) -> dict | None:
+        try:
+            length = int(self.headers.get("Content-Length", 0) or 0)
+        except ValueError:
+            return None
+        if length <= 0 or length > limit:
+            return None
+        try:
+            body = json.loads(self.rfile.read(length))
+        except ValueError:
+            return None
+        return body if isinstance(body, dict) else None
+
     def _site_host(self) -> str:
         host = (self.headers.get("x-forwarded-host", "") or self.headers.get("Host", "")).split(",")[0].strip()
         return host if re.fullmatch(r"[A-Za-z0-9.-]+(:\d+)?", host) else ""
@@ -3268,6 +3309,55 @@ class handler(BaseHTTPRequestHandler):
                 payload = users.me(self._cookie(users.USER_COOKIE)) if users else {"enabled": False, "user": None}
                 self._send_json(200, payload, cache="no-store")
                 return
+            # ── నా పేజీ (ప్రవేశించిన వారికి మాత్రమే) ──
+            if users is not None and endpoint in ("user_photo", "user_pictures", "user_picture_image"):
+                token = self._cookie(users.USER_COOKIE)
+                if endpoint == "user_photo":
+                    self._send_image(users.get_photo(token))
+                elif endpoint == "user_pictures":
+                    status, payload = users.my_pictures(token)
+                    self._send_json(status, payload, cache="no-store")
+                else:
+                    try:
+                        pid = int(query.get("id", ["0"])[0])
+                    except ValueError:
+                        pid = 0
+                    self._send_image(users.picture_image(pid, token) if pid > 0 else None)
+                return
+            # ── Admin: వాడుకరులు పంపిన బొమ్మలు, ఫోటోలు ──
+            if users is not None and endpoint in ("admin_picture_image", "admin_user_photo"):
+                try:
+                    item_id = int(query.get("id", ["0"])[0])
+                except ValueError:
+                    item_id = 0
+                download = query.get("download", [""])[0] == "1"
+                try:
+                    found: list = []
+
+                    def work(cursor):
+                        if endpoint == "admin_user_photo":
+                            found.append(users.admin_user_photo(cursor, item_id))
+                        else:
+                            found.append(users.picture_image(item_id, admin_cursor=cursor))
+                            if download and found[0]:
+                                cursor.execute("SELECT word FROM app_user_pictures WHERE picture_id = %s", (item_id,))
+                                found.append(cursor.fetchone()["word"])
+                        return 200, {}
+
+                    status, payload = self._with_admin_cursor(work)
+                except psycopg.Error as error:
+                    log(f"[Admin] image failed: {type(error).__name__}")
+                    status, payload = 500, {"error": "failed"}
+                if status != 200:
+                    self._send_json(status, payload, cache="no-store")
+                    return
+                image = found[0] if found else None
+                name = ""
+                if download and image and len(found) > 1:
+                    ext = {"image/webp": "webp", "image/png": "png", "image/jpeg": "jpg"}.get(image[1], "img")
+                    name = f"{found[1]}.{ext}"
+                self._send_image(image, cache="private, no-store", filename=name)
+                return
             if endpoint == "google_start":
                 nxt = query.get("next", ["/"])[0]
                 host = self._site_host()
@@ -3399,6 +3489,50 @@ class handler(BaseHTTPRequestHandler):
                     users.logout(token)
             headers = {"Set-Cookie": users.user_cookie("", 0, self._is_https())} if users else {}
             self._send_json(200 if ok else 400, {"ok": ok}, cache="no-store", extra_headers=headers)
+            return
+
+        # ── నా పేజీ: ఫోటో, settings, పదం బొమ్మ పంపడం ──
+        if users is not None and endpoint in ("user_photo", "user_photo_delete", "user_settings", "user_picture", "user_picture_delete"):
+            if not self._same_origin_request():
+                self._send_json(403, {"error": "Request origin was rejected."}, cache="no-store")
+                return
+            body = self._read_limited_json(600_000) if endpoint != "user_photo_delete" else {}
+            if body is None:
+                self._send_json(400, {"error": "పంపినది సరిగ్గా లేదు (బొమ్మ 300 KB లోపు)."}, cache="no-store")
+                return
+            token = self._cookie(users.USER_COOKIE)
+            if endpoint == "user_photo":
+                status, payload = users.save_photo(token, body)
+            elif endpoint == "user_photo_delete":
+                status, payload = users.delete_photo(token)
+            elif endpoint == "user_settings":
+                status, payload = users.save_settings(token, body)
+            elif endpoint == "user_picture":
+                status, payload = users.send_picture(token, body)
+            else:
+                try:
+                    status, payload = users.delete_my_picture(token, int(body.get("id", 0)))
+                except (TypeError, ValueError):
+                    status, payload = 400, {"error": "id"}
+            self._send_json(status, payload, cache="no-store")
+            return
+
+        if users is not None and endpoint == "admin_picture_status":
+            if not self._same_origin_request():
+                self._send_json(403, {"error": "Request origin was rejected."}, cache="no-store")
+                return
+            body = self._read_limited_json(2000) or {}
+            try:
+                pid, new_status = int(body.get("id", 0)), str(body.get("status", ""))
+                status, payload = self._with_admin_cursor(
+                    lambda cursor: (200, {"ok": True}) if users.admin_set_picture_status(cursor, pid, new_status) else (400, {"error": "status"})
+                )
+            except (TypeError, ValueError):
+                status, payload = 400, {"error": "id"}
+            except psycopg.Error as error:
+                log(f"[Admin] picture status failed: {type(error).__name__}")
+                status, payload = 500, {"error": "failed"}
+            self._send_json(status, payload, cache="no-store")
             return
 
         if endpoint in ("admin_login", "admin_logout"):

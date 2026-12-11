@@ -19,10 +19,11 @@ export default function HomeChoice({ poets }: { poets: React.ReactNode }) {
     );
   return (
     <>
-      <HomeHero />
-      <div className="rb-container rb-ask-wrap">
+      {/* మొదట అసలు పని: అడిగే పెట్టె. తర్వాత బొమ్మల పట్టీ (HomeHero) */}
+      <div className="rb-container rb-ask-wrap rb-ask-wrap--first">
         <RatnaChat />
       </div>
+      <HomeHero />
       <RatnalabalaHighlights poets={poets} hideHero />
     </>
   );

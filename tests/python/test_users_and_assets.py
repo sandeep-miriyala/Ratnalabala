@@ -153,3 +153,39 @@ class AutoFontTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MyPageTests(unittest.TestCase):
+    """నా పేజీ: settings, బొమ్మ తనిఖీలు (database లేకుండా)."""
+
+    def test_clean_settings_keeps_only_allowed(self):
+        got = users.clean_settings({"font": "Gurajada", "size": 1.234, "theme": "dark", "style": "classic", "x": 1})
+        self.assertEqual(got, {"font": "Gurajada", "size": 1.23, "theme": "dark", "style": "classic"})
+        self.assertEqual(users.clean_settings({"font": "a<b>", "size": 99, "theme": "pink"}), {})
+        self.assertIsNone(users.clean_settings("nope"))
+
+    def test_image_type_by_magic_bytes(self):
+        self.assertEqual(users.image_type(b"RIFF\x00\x00\x00\x00WEBPVP8 "), "image/webp")
+        self.assertEqual(users.image_type(b"\xff\xd8\xff\xe0rest"), "image/jpeg")
+        self.assertEqual(users.image_type(b"\x89PNG\r\n\x1a\nrest"), "image/png")
+        self.assertIsNone(users.image_type(b"<svg onload=alert(1)>"))
+        self.assertIsNone(users.image_type(b"GIF89a"))
+
+    def test_decode_image_limits(self):
+        import base64
+
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 100
+        self.assertEqual(users.decode_image("data:image/png;base64," + base64.b64encode(png).decode())[1], "image/png")
+        self.assertIsNone(users.decode_image("data:image/png;base64,!!!notbase64"))
+        big = b"\x89PNG\r\n\x1a\n" + b"0" * (users.IMAGE_MAX_BYTES + 1)
+        self.assertIsNone(users.decode_image(base64.b64encode(big).decode()))
+        self.assertIsNone(users.decode_image(None))
+
+    def test_word_rule_is_telugu_only(self):
+        self.assertTrue(users.WORD_RE.fullmatch("ఢంకా బజాయించు"))
+        for bad in ("cow", "<b>", "ఆవు1", "", "అ" * 41):
+            self.assertIsNone(users.WORD_RE.fullmatch(bad), bad)
+
+    def test_actions_need_setup(self):
+        with mock.patch.dict(os.environ, {"GOOGLE_CLIENT_ID": ""}):
+            self.assertEqual(users.save_settings("x" * 43, {"settings": {}})[0], 503)

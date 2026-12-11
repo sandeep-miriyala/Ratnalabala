@@ -5,8 +5,9 @@
    GOOGLE_CLIENT_ID సర్వర్‌లో లేకపోతే ఏమీ చూపించదు. */
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Popover, Tooltip } from "@yuktishaalaa/yuktai/ui";
-import { LoginIcon, LogoutIcon, ShieldCheckIcon, DeleteIcon } from "@yuktishaalaa/yuktai/icons";
+import { LoginIcon, LogoutIcon, ShieldCheckIcon, DeleteIcon, PersonIcon } from "@yuktishaalaa/yuktai/icons";
 import { useUser, takeLoginResult } from "@/lib/useUser";
 
 const RESULT_TEXT = {
@@ -20,6 +21,23 @@ const RESULT_TEXT = {
 
 function initial(name: string) {
   return Array.from(name.trim())[0]?.toUpperCase() || "?";
+}
+
+/** ఫోటో ఉంటే ఫోటో, లేకపోతే పేరు మొదటి అక్షరం */
+function Avatar({ user, big = false }: { user: { name: string; first_name?: string; picture?: string }; big?: boolean }) {
+  const [broken, setBroken] = useState(false);
+  const cls = `rb-user__avatar${big ? " is-big" : ""}`;
+  if (user.picture && !broken)
+    return (
+      <span className={cls} aria-hidden="true">
+        <img src={user.picture} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+      </span>
+    );
+  return (
+    <span className={cls} aria-hidden="true">
+      {initial(user.first_name || user.name)}
+    </span>
+  );
 }
 
 function Panel({ onDone }: { onDone: () => void }) {
@@ -46,12 +64,15 @@ function Panel({ onDone }: { onDone: () => void }) {
   return (
     <div className="rb-user__panel">
       <div className="rb-user__who">
-        <span className="rb-user__avatar is-big" aria-hidden="true">{initial(user.name)}</span>
+        <Avatar user={user} big />
         <span>
           <b>{user.name}</b>
           <span className="rb-user__email">{user.email}</span>
         </span>
       </div>
+      <Link href="/naa-peji" className="rb-user__action is-main" onClick={onDone}>
+        <PersonIcon size={18} aria-hidden="true" /> నా పేజీ — ఫోటో, settings, బొమ్మలు
+      </Link>
       <button
         type="button"
         className="rb-user__action"
@@ -161,13 +182,13 @@ export default function UserButton({ variant = "bar" }: { variant?: "bar" | "com
     <>
       {variant === "row" ? (
         <button type="button" className="rb-user__row" onClick={open} aria-haspopup="dialog" aria-expanded={!!anchor}>
-          <span className="rb-user__avatar" aria-hidden="true">{initial(user.name)}</span>
+          <Avatar user={user} />
           <span>{user.name}</span>
         </button>
       ) : (
         <Tooltip title={label}>
           <button type="button" className="rb-user__btn" onClick={open} aria-label={label} aria-haspopup="dialog" aria-expanded={!!anchor}>
-            <span className="rb-user__avatar" aria-hidden="true">{initial(user.name)}</span>
+            <Avatar user={user} />
           </button>
         </Tooltip>
       )}
