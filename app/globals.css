@@ -3232,6 +3232,63 @@ a.rb-user__row { text-decoration: none; }
 :root[data-theme="dark"] .rb-pk__page .is-reading { background: #5a4a10; box-shadow: 0 0 0 3px #5a4a10; }
 .rb-pk__pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-weight: 700; }
 :root[data-theme="dark"] .rb-pk__book, :root[data-theme="dark"] .rb-pk__page { background: #17202e; }
+/* పుస్తకమాల: tabs, వ్యాసం విభాగాలు, మీ రచన పంపండి */
+.rb-pk__tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 16px; padding: 4px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-elevated, #fff); }
+.rb-pk__tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 4px 6px; border: 0; border-radius: 12px; background: transparent; color: var(--foreground); font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
+.rb-pk__tabs button[aria-selected="true"] { background: var(--primary); color: #fff; }
+.rb-pk__tabs button:focus-visible, .rb-pk__book:focus-visible, .rb-pk__linkbtn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+@media (max-width: 480px) { .rb-pk__tabs button { flex-direction: column; gap: 2px; font-size: .9rem; min-height: 58px; } }
+.rb-pk__books--wide { grid-template-columns: 1fr; }
+.rb-pk__bsum { color: var(--foreground); line-height: 1.7; font-size: .98rem; }
+.rb-pk__titlebox { flex: 1; min-width: 0; }
+.rb-pk__meta { margin: 2px 0 0; color: var(--muted-text); font-size: .92rem; }
+.rb-pk__jump { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; font-weight: 700; }
+.rb-pk__jump select { flex: 1; min-width: 0; min-height: 46px; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--background); color: var(--foreground); font: inherit; }
+.rb-pk__page { white-space: normal; }
+.rb-pk__page p { margin: 0 0 1em; }
+.rb-pk__page p:last-child { margin-bottom: 0; }
+.rb-pk__page a { color: var(--primary); overflow-wrap: anywhere; }
+.rb-pk__h { margin: 0 0 .6em; font-size: 1.25em; line-height: 1.6; color: var(--primary); }
+.rb-pk__empty { color: var(--muted-text); }
+.rb-pk__empty-box { display: grid; justify-items: center; gap: 12px; padding: 28px 16px; border: 1px dashed var(--border-strong); border-radius: 20px; text-align: center; }
+.rb-pk__empty-box p { margin: 0; font-size: 1.05rem; }
+.rb-pk__linkbtn { padding: 0; border: 0; background: none; color: var(--primary); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.rb-pk__msg { margin: 8px 0; line-height: 1.6; }
+.rb-pk__msg.is-good { color: #0f5d1a; font-weight: 700; }
+:root[data-theme="dark"] .rb-pk__msg.is-good { color: #8fdc9b; }
+:root[data-theme="dark"] .rb-pk__msg.is-bad { color: #ffb4ab; }
+.rb-pk__send { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface-elevated, #fff); }
+.rb-pk__send--in { justify-items: start; }
+.rb-pk__send--in p { margin: 0; line-height: 1.7; }
+.rb-pk__h2 { margin: 0; font-size: 1.3rem; color: var(--primary); }
+.rb-pk__h3 { margin: 8px 0; font-size: 1.05rem; }
+.rb-pk__hint--left { text-align: start; margin: 0; }
+.rb-pk__send textarea { width: 100%; box-sizing: border-box; min-height: 240px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--background); color: var(--foreground); font: inherit; font-size: 1.08rem; line-height: 1.8; resize: vertical; }
+.rb-pk__send input:focus-visible, .rb-pk__send textarea:focus-visible, .rb-pk__jump select:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
+.rb-pk__count { margin-inline-start: 8px; color: var(--muted-text); font-weight: 400; }
+.rb-pk__row2 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; align-items: end; }
+@media (max-width: 640px) { .rb-pk__row2 { grid-template-columns: 1fr; } }
+.rb-pk__kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
+.rb-pk__kinds legend { width: 100%; margin-bottom: 6px; padding: 0; font-weight: 700; }
+.rb-pk__kinds label { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 14px; border: 1px solid var(--border-strong); border-radius: 999px; font-weight: 700; cursor: pointer; }
+.rb-pk__kinds label.is-on { border-color: var(--primary); background: var(--primary); color: #fff; }
+.rb-pk__kinds input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rb-pk__kinds label:focus-within { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.rb-pk__file { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.rb-pk__chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 4px 4px 12px; border-radius: 999px; background: #e6f0ff; color: #0b3d91; font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; }
+.rb-pk__chip button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+:root[data-theme="dark"] .rb-pk__chip { background: #1d3357; color: #cfe0ff; }
+.rb-pk__consent { display: flex; align-items: flex-start; gap: 10px; line-height: 1.6; cursor: pointer; }
+.rb-pk__consent input { width: 22px; height: 22px; margin-top: 3px; flex: none; accent-color: var(--primary); }
+.rb-pk__sendrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.rb-pk__mine { border-top: 1px solid var(--border); padding-top: 6px; }
+.rb-pk__mine ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rb-pk__mine li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 14px; }
+.rb-pk__mine-title { flex: 1; min-width: 180px; display: grid; gap: 2px; font-weight: 700; }
+.rb-pk__mine-title a { color: var(--primary); }
+.rb-pk__mine-title small { color: var(--muted-text); font-weight: 400; }
+.rb-pk__mine-note { color: #6b4a00 !important; }
+:root[data-theme="dark"] .rb-pk__send, :root[data-theme="dark"] .rb-pk__tabs { background: #17202e; }
 .rb-alogin__remember { display: flex; align-items: flex-start; gap: 10px; font-size: .95rem; line-height: 1.5; cursor: pointer; }
 .rb-alogin__remember input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--primary); }
 
@@ -3322,6 +3379,20 @@ a.rb-user__row { text-decoration: none; }
 .ad-pic__ai { padding: 6px 8px; border-radius: 8px; background: var(--border); font-size: .88rem; line-height: 1.5; }
 .ad-pic__ai.is-good { background: #e3f6e6; color: #0b5a17; }
 .ad-pic__ai.is-bad { background: #fde8e6; color: #8c1d17; }
+/* Admin: Writings */
+.ad-wr { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.ad-wr__item { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; }
+.ad-wr__item.is-pending { border-color: #e07b00; }
+.ad-wr__item h3 { font-size: 1.08rem; line-height: 1.5; }
+.ad-wr__status { padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 800; text-transform: capitalize; background: rgba(161, 92, 0, .12); color: #7a4500; }
+.ad-wr__status.is-approved { background: rgba(15, 122, 31, .12); color: #0b5a17; }
+.ad-wr__status.is-rejected { background: rgba(179, 38, 30, .1); color: #8c1d17; }
+.ad-wr__preview { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--border); line-height: 1.8; font-size: .98rem; white-space: pre-line; }
+.ad-wr__edit { display: grid; gap: 10px; }
+.ad-field { display: grid; gap: 4px; font-weight: 700; font-size: .92rem; }
+.ad-field input, .ad-field textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-weight: 400; font-size: 1rem; line-height: 1.7; }
+.ad-field textarea { min-height: 280px; resize: vertical; }
+.ad-field input:focus-visible, .ad-field textarea:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
 :root[data-theme="dark"] .ad-card, :root[data-theme="dark"] .ad-kpi, :root[data-theme="dark"] .ad-seg { background: #17202e; border-color: #2b3a52; }
 :root[data-theme="dark"] .ad-ai__answer { background: #1d2a3d; }
 :root[data-theme="dark"] .ad-table th { background: #1d2a3d; }

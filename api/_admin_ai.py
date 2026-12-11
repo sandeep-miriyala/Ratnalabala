@@ -5,6 +5,7 @@
 #   summary(dash)           ఈ కాలం సారాంశం, సాదా తెలుగులో (3–5 వాక్యాలు)
 #   ask(dash, question)     "నిన్న ఎంతమంది ఫోన్‌లో వచ్చారు?" — dashboard అంకెల నుంచే జవాబు
 #   picture_check(...)      పాఠకుడు పంపిన బొమ్మ ఆ పదానికి సరిపోతుందా? (vision model)
+#   writing_check(...)      పాఠకుడు పంపిన రచన: తెలుగులో ఉందా, అందరికీ తగినదా, చిన్న సారాంశం
 #
 # AI కి వెళ్ళేది: లెక్కలు మాత్రమే (మొత్తాలు, పేజీల పేర్లు, రోజువారీ అంకెలు).
 # వాడుకరుల పేర్లు, email లు, session id లు ఎప్పుడూ పంపము.
@@ -135,6 +136,9 @@ def alerts(dash: dict[str, Any]) -> list[dict[str, str]]:
     waiting = int((dash.get("user_summary") or {}).get("pending_pictures") or 0)
     if waiting:
         out.append({"level": "info", "text": f"పాఠకులు పంపిన {waiting} బొమ్మలు మీ పరిశీలన కోసం ఆగాయి."})
+    writings_waiting = int((dash.get("user_summary") or {}).get("pending_writings") or 0)
+    if writings_waiting:
+        out.append({"level": "info", "text": f"పాఠకులు పంపిన {writings_waiting} రచనలు మీ పరిశీలన కోసం ఆగాయి (Writings tab)."})
 
     if not out:
         out.append({"level": "good", "text": "అసాధారణ మార్పులు ఏమీ లేవు."})
@@ -188,3 +192,30 @@ def picture_check(image: bytes, image_type: str, word: str) -> dict[str, Any]:
         except ValueError:
             pass
     return {"fits": None, "reason": text[:300]}
+
+
+def writing_check(title: str, body: str) -> dict[str, Any]:
+    """రచన ప్రచురణకు తగినదా — {"fits": bool|None, "reason": str, "summary": str}. మొదటి 6,000 అక్షరాలే AI కి."""
+    text = (body or "").strip()
+    if not text:
+        return {"fits": None, "reason": "పాఠం లేదు — PDF మాత్రమే పంపారు. PDF తెరిచి చూడండి.", "summary": ""}
+    prompt = (
+        "ఇది తెలుగు నేర్చుకునే కుటుంబాల ఉచిత website లో ప్రచురించడానికి ఒక పాఠకుడు పంపిన రచన. "
+        "చూడు: (1) ఎక్కువగా తెలుగులో ఉందా, (2) అందరికీ (పిల్లలు సహా) తగినదా — ద్వేషం, అసభ్యత, హింస, ప్రకటనలు, "
+        "వ్యక్తిగత వివరాలు (ఫోన్, చిరునామా) ఉండకూడదు, (3) అర్థవంతమైన రచనా (చెత్త / విరిగిన అక్షరాలు కాదు). "
+        'JSON మాత్రమే ఇవ్వు: {"fits": true లేదా false, "reason": "ఒక చిన్న తెలుగు వాక్యం", "summary": "రెండు వాక్యాల తెలుగు సారాంశం"}\n\n'
+        f"శీర్షిక: {title[:150]}\n\nరచన:\n{text[:6000]}"
+    )
+    out = _chat([{"role": "user", "content": prompt}], CHAT_MODEL, max_tokens=500)
+    match = re.search(r"\{.*\}", out, re.S)
+    if match:
+        try:
+            data = json.loads(match.group(0))
+            return {
+                "fits": bool(data.get("fits")),
+                "reason": str(data.get("reason", ""))[:300],
+                "summary": str(data.get("summary", ""))[:600],
+            }
+        except ValueError:
+            pass
+    return {"fits": None, "reason": out[:300], "summary": ""}

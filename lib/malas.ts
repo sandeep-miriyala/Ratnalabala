@@ -87,7 +87,7 @@ export const MALA_GROUPS: MalaGroup[] = [
       { label: "కథామాల", path: "/kathamala", intro: "నీతికథలు, చిన్న కథల డిజిటల్ సంగ్రహం", Icon: ChromeReaderModeTwoToneIcon },
       { label: "గీతామాల", path: "/geeta", intro: "భగవద్గీత శ్లోకాలు — చదవండి, వినండి", Icon: TempleHinduTwoToneIcon },
       { label: "వాచకమాల", path: "/news", intro: "తెలుగు వార్తలు చదవండి, వినండి", Icon: NewspaperTwoToneIcon },
-      { label: "పుస్తకమాల", path: "/pustakamala", intro: "శైలిమాల పుస్తకాలు — చదవండి, మొత్తం వినండి", Icon: LibraryBooksTwoToneIcon },
+      { label: "పుస్తకమాల", path: "/pustakamala", intro: "పుస్తకాలు, వ్యాసాలు, మీ రచనలు — చదవండి, వినండి", Icon: LibraryBooksTwoToneIcon },
       { label: "PDF ప్రశ్నోత్తరి", path: "/prashnottari", intro: "మీ తెలుగు PDF పై ప్రశ్నలు — జవాబు పేజీ సంఖ్యతో", Icon: QuizTwoToneIcon },
     ],
   },

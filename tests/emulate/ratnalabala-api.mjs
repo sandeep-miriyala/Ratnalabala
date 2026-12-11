@@ -52,7 +52,7 @@ export function filterAndPaginate(all, search, type, page, pageSize) {
 
 export const ratnalabalaApi = defineEmulator({
   name: "ratnalabala",
-  state: () => ({ aksharalu: loadAksharalu(), tracked: 0 }),
+  state: () => ({ aksharalu: loadAksharalu(), tracked: 0, writings: [] }),
   setup({ app, state }) {
     const handle = async (c) => {
       const q = Object.fromEntries(new URL(c.req.url).searchParams);
@@ -101,6 +101,26 @@ export const ratnalabalaApi = defineEmulator({
       if (endpoint === "user_logout" || endpoint === "user_delete") return c.json({ ok: true });
       if (endpoint === "user_pictures") return c.json({ pictures: [] });
       if (["user_photo", "user_photo_delete", "user_settings", "user_picture", "user_picture_delete"].includes(endpoint)) return c.json({ ok: true });
+
+      // పాఠకుల రచనలు: ఒకటి ఆమోదించినది ఎప్పుడూ ఉంటుంది; పంపినవి "admin చూడాల్సి ఉంది" లో
+      const SAMPLE = {
+        id: 1, title: "మా ఊరి చెరువు", kind: "vyasam", author: "పరీక్ష రచయిత", date: "2026-12-01", has_pdf: false,
+        body: "మా ఊరి చివర ఒక పెద్ద చెరువు ఉంది. వేసవిలో పిల్లలందరూ అక్కడే ఆడుకుంటారు.\n\nసాయంత్రం అయితే కొంగలు గుంపులుగా వస్తాయి. చెరువు గట్టున కూర్చుని చూడటం నాకు చాలా ఇష్టం.",
+      };
+      if (endpoint === "writings") return c.json({ writings: [{ ...SAMPLE, body: undefined, chars: SAMPLE.body.length }] });
+      if (endpoint === "writing") return q.id === "1" ? c.json(SAMPLE) : c.json({ error: "రచన దొరకలేదు." }, 404);
+      if (endpoint === "user_writings") return c.json({ writings: state.writings });
+      if (endpoint === "user_writing") {
+        const body = await c.req.json().catch(() => ({}));
+        const id = 100 + state.writings.length;
+        state.writings.unshift({ id, title: body.title, kind: body.kind, status: "pending", note: null, created_at: "2026-12-11 10:00:00+00", chars: (body.body || "").length, has_pdf: !!body.pdf });
+        return c.json({ ok: true, id });
+      }
+      if (endpoint === "user_writing_delete") {
+        const body = await c.req.json().catch(() => ({}));
+        state.writings = state.writings.filter((w) => w.id !== body.id);
+        return c.json({ ok: true });
+      }
 
       if (endpoint === "track" || endpoint === "activity") {
         state.tracked += 1;

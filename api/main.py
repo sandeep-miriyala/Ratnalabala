@@ -75,6 +75,13 @@ except Exception as _users_error:
     print(f"[Ratnalabala] google login unavailable: {type(_users_error).__name__}: {_users_error}")
     users = None
 
+# పాఠకుల రచనలు (వ్యాసం, కథ, కవిత) — api/_writings.py. ప్రవేశం (users) ఉంటేనే
+try:
+    import _writings as writings
+except Exception as _writings_error:
+    print(f"[Ratnalabala] writings unavailable: {type(_writings_error).__name__}: {_writings_error}")
+    writings = None
+
 # ═══════════════════════════════════════════════════════════════
 # CONFIG
 # ═══════════════════════════════════════════════════════════════
@@ -2801,6 +2808,8 @@ def admin_dashboard(token: str, days: int) -> tuple[int, dict[str, Any]]:
                 if users is not None:
                     try:
                         user_stats = users.admin_summary(cursor, days)
+                        if writings is not None and user_stats.get("user_summary") is not None:
+                            user_stats["user_summary"]["pending_writings"] = writings.pending_count(cursor)
                     except psycopg.Error as error:
                         _admin_log(f"user summary failed: {type(error).__name__}")
                         conn.rollback()
@@ -3053,6 +3062,21 @@ class handler(BaseHTTPRequestHandler):
         if filename:
             from urllib.parse import quote as _q
             self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{_q(filename)}")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _send_pdf(self, pdf: tuple[bytes, str] | None, writing_id: int, cache: str):
+        """రచనతో వచ్చిన PDF — బ్రౌజర్‌లోనే తెరుచుకుంటుంది (inline)."""
+        if not pdf:
+            self._send_json(404, {"error": "PDF లేదు."}, cache="no-store")
+            return
+        data = pdf[0]
+        self.send_response(200)
+        self.send_header("Content-Type", "application/pdf")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", cache)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Disposition", f'inline; filename="ratnalabala-rachana-{writing_id}.pdf"')
         self.end_headers()
         self.wfile.write(data)
 
@@ -3363,6 +3387,59 @@ class handler(BaseHTTPRequestHandler):
                         pid = 0
                     self._send_image(users.picture_image(pid, token) if pid > 0 else None)
                 return
+            # ── రచనలు: అందరికీ (ఆమోదించినవి), నావి, admin ──
+            if writings is not None and endpoint in ("writings", "writing", "writing_pdf"):
+                try:
+                    wid = int(query.get("id", ["0"])[0] or 0)
+                except ValueError:
+                    wid = 0
+                try:
+                    with psycopg.connect(RATNALABALA_DATABASE_URL, connect_timeout=8, row_factory=dict_row) as conn:
+                        with conn.cursor() as cursor:
+                            if endpoint == "writings":
+                                self._send_json(200, {"writings": writings.public_list(cursor)}, cache="public, max-age=60, s-maxage=60")
+                            elif endpoint == "writing":
+                                item = writings.public_one(cursor, wid) if wid > 0 else None
+                                if item:
+                                    self._send_json(200, item, cache="public, max-age=300, s-maxage=300")
+                                else:
+                                    self._send_json(404, {"error": "రచన దొరకలేదు."}, cache="no-store")
+                            else:
+                                self._send_pdf(writings.public_pdf(cursor, wid) if wid > 0 else None, wid, "public, max-age=3600")
+                except psycopg.Error as error:
+                    log(f"[Writings] read failed: {type(error).__name__}")
+                    self._send_json(503, {"error": "రచనలు ఇప్పుడు రాలేదు.", "writings": []}, cache="no-store")
+                return
+            if writings is not None and endpoint == "user_writings":
+                status, payload = writings.mine(self._cookie(users.USER_COOKIE))
+                self._send_json(status, payload, cache="no-store")
+                return
+            if writings is not None and endpoint in ("admin_writings", "admin_writing", "admin_writing_pdf"):
+                try:
+                    wid = int(query.get("id", ["0"])[0] or 0)
+                except ValueError:
+                    wid = 0
+                found: list = []
+
+                def wwork(cursor):
+                    if endpoint == "admin_writings":
+                        return 200, writings.admin_list(cursor)
+                    if endpoint == "admin_writing":
+                        item = writings.admin_one(cursor, wid)
+                        return (200, item) if item else (404, {"error": "not found"})
+                    found.append(writings.admin_pdf(cursor, wid))
+                    return 200, {}
+
+                try:
+                    status, payload = self._with_admin_cursor(wwork)
+                except psycopg.Error as error:
+                    log(f"[Admin] writings failed: {type(error).__name__}")
+                    status, payload = 500, {"error": "failed"}
+                if endpoint == "admin_writing_pdf" and status == 200:
+                    self._send_pdf(found[0] if found else None, wid, "private, no-store")
+                else:
+                    self._send_json(status, payload, cache="no-store")
+                return
             # ── Admin: వాడుకరులు పంపిన బొమ్మలు, ఫోటోలు ──
             if users is not None and endpoint in ("admin_picture_image", "admin_user_photo"):
                 try:
@@ -3556,8 +3633,45 @@ class handler(BaseHTTPRequestHandler):
             self._send_json(status, payload, cache="no-store")
             return
 
+        # ── రచన పంపడం / తీసేయడం (ప్రవేశించిన వారు) ──
+        if writings is not None and endpoint in ("user_writing", "user_writing_delete"):
+            if not self._same_origin_request():
+                self._send_json(403, {"error": "Request origin was rejected."}, cache="no-store")
+                return
+            body = self._read_limited_json(3_600_000)
+            if body is None:
+                self._send_json(400, {"error": "పంపినది సరిగ్గా లేదు (PDF 2.5 MB లోపు)."}, cache="no-store")
+                return
+            token = self._cookie(users.USER_COOKIE)
+            if endpoint == "user_writing":
+                status, payload = writings.create(token, body)
+            else:
+                try:
+                    status, payload = writings.delete_mine(token, int(body.get("id", 0)))
+                except (TypeError, ValueError):
+                    status, payload = 400, {"error": "id"}
+            self._send_json(status, payload, cache="no-store")
+            return
+
+        # ── Admin: రచన ఆమోదం / తిరస్కారం / సవరణ / తొలగింపు ──
+        if writings is not None and endpoint == "admin_writing_status":
+            if not self._same_origin_request():
+                self._send_json(403, {"error": "Request origin was rejected."}, cache="no-store")
+                return
+            body = self._read_limited_json(400_000)
+            if body is None:
+                self._send_json(400, {"error": "bad request"}, cache="no-store")
+                return
+            try:
+                status, payload = self._with_admin_cursor(lambda cursor: writings.admin_review(cursor, body))
+            except psycopg.Error as error:
+                log(f"[Admin] writing status failed: {type(error).__name__}")
+                status, payload = 500, {"error": "failed"}
+            self._send_json(status, payload, cache="no-store")
+            return
+
         # ── Admin AI: సారాంశం / అడగండి / బొమ్మ తనిఖీ ──
-        if endpoint in ("admin_ai", "admin_picture_ai"):
+        if endpoint in ("admin_ai", "admin_picture_ai", "admin_writing_ai"):
             if not self._same_origin_request():
                 self._send_json(403, {"error": "Request origin was rejected."}, cache="no-store")
                 return
@@ -3583,6 +3697,21 @@ class handler(BaseHTTPRequestHandler):
                     else:
                         result = {"alerts": admin_ai.alerts(dash)}
                     self._send_json(200, result, cache="no-store")
+                    return
+                if endpoint == "admin_writing_ai":
+                    got: list = []
+
+                    def wcheck(cursor):
+                        item = writings.admin_one(cursor, int(body.get("id", 0))) if writings else None
+                        if item:
+                            got.append(item)
+                        return 200, {}
+
+                    status, payload = self._with_admin_cursor(wcheck)
+                    if status != 200 or not got:
+                        self._send_json(status if status != 200 else 404, payload if status != 200 else {"error": "రచన లేదు."}, cache="no-store")
+                        return
+                    self._send_json(200, admin_ai.writing_check(got[0]["title"], got[0]["body"]), cache="no-store")
                     return
                 # బొమ్మ తనిఖీ
                 found: list = []

@@ -1,6 +1,6 @@
 # Admin dashboard
 
-`/admin` (పేజీ కింద "Admin" link). నాలుగు tabs: **Overview** · **People** · **Pictures** · **More**.
+`/admin` (పేజీ కింద "Admin" link). ఐదు tabs: **Overview** · **People** · **Pictures** · **Writings** · **More**.
 
 ## ప్రవేశం
 - Password: `ADMIN_USERNAME` / `ADMIN_INITIAL_PASSWORD` (Vercel). "30 రోజులు గుర్తుంచు" టిక్ చేస్తే ఆ పరికరంలో 30 రోజులు.
@@ -12,5 +12,11 @@
 - **Picture AI check**: పంపిన బొమ్మ ఆ పదానికి సరిపోతుందా, పిల్లలకు తగినదా. Vision model: `GROQ_VISION_MODEL` (default `meta-llama/llama-4-scout-17b-16e-instruct`); Groq లో ఆ మోడల్ మారితే ఇక్కడ పేరు మార్చండి.
 - ఐచ్ఛికం: `ADMIN_AI_MODEL` (default: `GROQ_CHAT_MODEL`).
 
+## Writings (పాఠకుల రచనలు)
+- Google తో ప్రవేశించిన వారు పుస్తకమాల → **పంపండి** లో వ్యాసం / కథ / కవిత / పుస్తకం పంపుతారు (పాఠం, లేదా PDF / Word ఫైల్ — అక్షరాలు తనంతట తానే పెట్టెలోకి). రోజుకు 5.
+- **Writings** tab: Read & review → పాఠం / శీర్షిక సరిచేయవచ్చు → **Approve** (వెంటనే పుస్తకమాల → రచనలు లో, మొత్తం వినడంతో) / **Reject** (రచయితకు note) / **AI check** (తెలుగులో ఉందా, అందరికీ తగినదా, సారాంశం) / **Delete**.
+- రచయిత తన "నా పేజీ"లో status, మీ note చూస్తాడు. ఆమోదించినవి admin మాత్రమే తీయగలరు.
+- Table: `app_user_writings` (DatabaseScripts/07_user_writings.sql) — తనంతట తానే తయారవుతుంది.
+
 ## Code
-`app/admin/page.tsx` (TanStack Query), `app/admin/DataTable.tsx` (TanStack Table: search, sort, pages, CSV), `api/_admin_ai.py`.
+`app/admin/page.tsx` (TanStack Query), `app/admin/DataTable.tsx` (TanStack Table: search, sort, pages, CSV), `api/_admin_ai.py`, `api/_writings.py`.

@@ -2,8 +2,9 @@
 
 /* Admin dashboard — సరళంగా, ఒకే చూపులో.
    పైన: హెచ్చరికలు (లెక్కలతో) + 5 ముఖ్య అంకెలు (ముందటి కాలంతో పోలిక).
-   నాలుగు tabs మాత్రమే: Overview (చార్ట్, పేజీలు, పరికరాలు, AI) · People (Google వాడుకరులు)
-   · Pictures (పాఠకులు పంపినవి + AI తనిఖీ) · More (activity, sessions, GitHub, database).
+   ఐదు tabs: Overview (చార్ట్, పేజీలు, పరికరాలు, AI) · People (Google వాడుకరులు)
+   · Pictures (పాఠకులు పంపిన బొమ్మలు + AI తనిఖీ) · Writings (పాఠకుల రచనలు: చదవడం, సవరణ, ఆమోదం, AI)
+   · More (activity, sessions, GitHub, database).
    డేటా: TanStack Query (cache, refresh); పట్టికలు: TanStack Table (DataTable). */
 
 import { useEffect, useMemo, useState } from "react";
@@ -28,12 +29,16 @@ type Dash = {
   recent_activity: Row[];
   recent_sessions: Row[];
   google_login?: boolean;
-  user_summary?: { users: number; new_users: number; logins: number; active_users: number; pending_pictures?: number } | null;
+  user_summary?: { users: number; new_users: number; logins: number; active_users: number; pending_pictures?: number; pending_writings?: number } | null;
   recent_users?: Row[];
   user_pictures?: Picture[];
   alerts?: Alert[];
 };
 type Picture = { picture_id: number; word: string; status: "pending" | "approved" | "rejected"; created_at: string; bytes: number; email: string; sender: string };
+type WritingRow = {
+  id: number; title: string; kind: string; author: string | null; status: "pending" | "approved" | "rejected"; note: string | null;
+  created_at: string; reviewed_at: string | null; chars: number; has_pdf: boolean; preview: string; email: string; sender: string;
+};
 type Github = { repository: string; commits: Row[]; pull_requests: Row[]; issues: Row[]; workflow_runs: Row[]; errors: string[] };
 
 class AuthError extends Error {}
@@ -260,6 +265,174 @@ function Pictures({ rows }: { rows: Picture[] }) {
   );
 }
 
+/* ── Writings: పాఠకులు పంపిన వ్యాసాలు, కథలు, కవితలు ── */
+const KIND_EN: Record<string, string> = { vyasam: "Essay", katha: "Story", kavita: "Poem", pustakam: "Book", itara: "Other" };
+
+function WritingEditor({ row, onDone }: { row: WritingRow; onDone: () => void }) {
+  const qc = useQueryClient();
+  const full = useQuery({
+    queryKey: ["writing", row.id],
+    queryFn: () => getJSON<{ title: string; body: string }>(`/api/main?endpoint=admin_writing&id=${row.id}`),
+  });
+  const [title, setTitle] = useState<string | null>(null);
+  const [body, setBody] = useState<string | null>(null);
+  const [note, setNote] = useState(row.note ?? "");
+  const [ai, setAi] = useState<{ fits: boolean | null; reason: string; summary: string } | string | null>(null);
+  const save = useMutation({
+    mutationFn: (payload: Record<string, unknown>) => postJSON("admin_writing_status", { id: row.id, ...payload }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["writings"] });
+      void qc.invalidateQueries({ queryKey: ["dash"] });
+      void qc.invalidateQueries({ queryKey: ["writing", row.id] });
+      onDone();
+    },
+  });
+  const t = title ?? full.data?.title ?? row.title;
+  const b = body ?? full.data?.body ?? "";
+  const edits = () => ({
+    ...(title !== null && title !== full.data?.title ? { title } : {}),
+    ...(body !== null && body !== full.data?.body ? { body } : {}),
+  });
+  const check = async () => {
+    setAi("busy");
+    try {
+      setAi(await postJSON<{ fits: boolean | null; reason: string; summary: string }>("admin_writing_ai", { id: row.id }));
+    } catch (e) {
+      setAi((e as Error).message);
+    }
+  };
+  return (
+    <div className="ad-wr__edit">
+      {full.isLoading && <p className="ad-muted">Loading text…</p>}
+      {full.error && <p className="ad-error">{(full.error as Error).message}</p>}
+      <label className="ad-field">
+        <span>Title</span>
+        <input value={t} onChange={(e) => setTitle(e.target.value)} maxLength={150} lang="te" />
+      </label>
+      <label className="ad-field">
+        <span>Text ({b.length.toLocaleString("en-IN")} characters) — fix typos before approving</span>
+        <textarea value={b} onChange={(e) => setBody(e.target.value)} rows={14} lang="te" />
+      </label>
+      <label className="ad-field">
+        <span>Note to the writer (shown on their page)</span>
+        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} lang="te" placeholder="ఉదా: చాలా బాగుంది! / ఇంకొంచెం తెలుగులో రాయండి" />
+      </label>
+      {ai === "busy" ? (
+        <p className="ad-muted">AI is reading…</p>
+      ) : typeof ai === "string" ? (
+        <p className="ad-error">{ai}</p>
+      ) : ai ? (
+        <p className={`ad-pic__ai ${ai.fits ? "is-good" : ai.fits === false ? "is-bad" : ""}`} lang="te">
+          AI: {ai.fits ? "fits" : ai.fits === false ? "does not fit" : "unsure"} — {ai.reason}
+          {ai.summary && <><br />సారాంశం: {ai.summary}</>}
+        </p>
+      ) : null}
+      {save.error && <p className="ad-error">{(save.error as Error).message}</p>}
+      <div className="ad-row">
+        <button type="button" className="ad-btn is-good" disabled={save.isPending} onClick={() => save.mutate({ status: "approved", note, ...edits() })}>
+          {Object.keys(edits()).length ? "Save & approve" : "Approve"}
+        </button>
+        <button type="button" className="ad-btn is-bad" disabled={save.isPending} onClick={() => save.mutate({ status: "rejected", note, ...edits() })}>
+          Reject
+        </button>
+        {Object.keys(edits()).length > 0 && (
+          <button type="button" className="ad-btn" disabled={save.isPending} onClick={() => save.mutate({ status: row.status, note, ...edits() })}>
+            Save only
+          </button>
+        )}
+        <button type="button" className="ad-btn is-quiet" onClick={() => void check()} disabled={ai === "busy"}>
+          AI check
+        </button>
+        <button
+          type="button"
+          className="ad-btn is-quiet"
+          disabled={save.isPending}
+          onClick={() => {
+            if (window.confirm("Delete this writing for good?")) save.mutate({ delete: true });
+          }}
+        >
+          Delete
+        </button>
+        <button type="button" className="ad-btn is-quiet" onClick={onDone}>
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Writings() {
+  const list = useQuery({
+    queryKey: ["writings"],
+    queryFn: () => getJSON<{ writings: WritingRow[]; pending: number }>("/api/main?endpoint=admin_writings"),
+  });
+  const [filter, setFilter] = useState<"pending" | "all">("pending");
+  const [openId, setOpenId] = useState<number | null>(null);
+  const rows = list.data?.writings ?? [];
+  const shown = filter === "pending" ? rows.filter((r) => r.status === "pending") : rows;
+  return (
+    <section className="ad-card" aria-labelledby="ad-wr-h">
+      <div className="ad-row ad-row--between">
+        <h2 id="ad-wr-h">Writings sent by readers</h2>
+        <div className="ad-seg" role="group" aria-label="Show">
+          <button type="button" aria-pressed={filter === "pending"} onClick={() => setFilter("pending")}>
+            Waiting ({rows.filter((r) => r.status === "pending").length})
+          </button>
+          <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
+            All ({rows.length})
+          </button>
+        </div>
+      </div>
+      <p className="ad-muted">Read → fix typos if needed → Approve. Approved writings appear at once in పుస్తకమాల → మీ రచనలు, with read-aloud.</p>
+      {list.isLoading && <p className="ad-muted">Loading…</p>}
+      {list.error && <p className="ad-error">{(list.error as Error).message}</p>}
+      {!list.isLoading && shown.length === 0 && <p className="ad-muted">Nothing waiting.</p>}
+      <ul className="ad-wr">
+        {shown.map((w) => (
+          <li key={w.id} className={`ad-wr__item is-${w.status}`}>
+            <div className="ad-row ad-row--between">
+              <h3 lang="te">{w.title}</h3>
+              <span className={`ad-wr__status is-${w.status}`}>{w.status}</span>
+            </div>
+            <p className="ad-muted">
+              {KIND_EN[w.kind] ?? w.kind} · by {w.author || "—"} · sent by {w.sender} ({w.email}) · {when(w.created_at)} · {fmt(w.chars)} chars
+              {w.has_pdf ? " · PDF" : ""}
+            </p>
+            {w.note && <p className="ad-muted" lang="te">Note: {w.note}</p>}
+            {openId === w.id ? (
+              <WritingEditor row={w} onDone={() => setOpenId(null)} />
+            ) : (
+              <>
+                {w.preview && (
+                  <p className="ad-wr__preview" lang="te">
+                    {w.preview}
+                    {w.chars > w.preview.length ? "…" : ""}
+                  </p>
+                )}
+                <div className="ad-row">
+                  <button type="button" className="ad-btn" onClick={() => setOpenId(w.id)}>
+                    Read &amp; review
+                  </button>
+                  {w.has_pdf && (
+                    <a className="ad-btn is-quiet" href={`/api/main?endpoint=admin_writing_pdf&id=${w.id}`} target="_blank" rel="noopener">
+                      Open PDF
+                    </a>
+                  )}
+                  {w.status === "approved" && (
+                    <a className="ad-btn is-quiet" href={`/pustakamala?r=${w.id}`} target="_blank" rel="noopener">
+                      View on site
+                    </a>
+                  )}
+                </div>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /* ── More: activity, sessions, GitHub, database ── */
 function More({ d }: { d: Dash }) {
   const gh = useQuery({ queryKey: ["github"], queryFn: () => getJSON<Github>("/api/main?endpoint=admin_github"), staleTime: 5 * 60_000 });
@@ -339,7 +512,7 @@ function More({ d }: { d: Dash }) {
 }
 
 /* ── page ── */
-const TABS = ["Overview", "People", "Pictures", "More"] as const;
+const TABS = ["Overview", "People", "Pictures", "Writings", "More"] as const;
 type Tab = (typeof TABS)[number];
 
 function Dashboard() {
@@ -420,7 +593,11 @@ function Dashboard() {
             <Kpi label="Page views" value={fmt(d.activity_summary.page_views)} delta={change(d.activity_summary.page_views, d.previous_summary?.page_views)} />
             <Kpi label="Avg. visit" value={duration(d.session_summary.average_duration_seconds)} hint={`${fmt(d.session_summary.open_sessions)} open now`} />
             <Kpi label="Google users" value={fmt(d.user_summary?.users ?? 0)} hint={`${fmt(d.user_summary?.new_users ?? 0)} new · ${fmt(d.user_summary?.logins ?? 0)} logins`} />
-            <Kpi label="Pictures waiting" value={fmt(d.user_summary?.pending_pictures ?? 0)} hint="sent by readers" />
+            <Kpi
+              label="Waiting for you"
+              value={fmt((d.user_summary?.pending_pictures ?? 0) + (d.user_summary?.pending_writings ?? 0))}
+              hint={`${fmt(d.user_summary?.pending_pictures ?? 0)} pictures · ${fmt(d.user_summary?.pending_writings ?? 0)} writings`}
+            />
           </div>
 
           <nav className="ad-tabs" role="tablist" aria-label="Sections">
@@ -428,6 +605,7 @@ function Dashboard() {
               <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
                 {t}
                 {t === "Pictures" && (d.user_summary?.pending_pictures ?? 0) > 0 && <span className="ad-badge">{d.user_summary?.pending_pictures}</span>}
+                {t === "Writings" && (d.user_summary?.pending_writings ?? 0) > 0 && <span className="ad-badge">{d.user_summary?.pending_writings}</span>}
               </button>
             ))}
           </nav>
@@ -464,6 +642,7 @@ function Dashboard() {
               </section>
             )}
             {tab === "Pictures" && <Pictures rows={d.user_pictures ?? []} />}
+            {tab === "Writings" && <Writings />}
             {tab === "More" && <More d={d} />}
           </div>
         </>

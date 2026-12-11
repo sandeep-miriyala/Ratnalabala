@@ -357,7 +357,7 @@ function BooksTab({ files }: { files: string[] }) {
     <div className="rb-stack">
       <p className="rb-lede">PDF అయితే &ldquo;చదవండి&rdquo; తో ఇక్కడే తెరుచుకుంటుంది. EPUB ఫైళ్ళు ఫోన్‌లో Google Play Books / Apple Books లో తెరవండి.</p>
       <p className="rb-lede">
-        <a href="/pustakamala" className="rb-btn rb-btn--primary rb-btn--sm">పుస్తకమాల — పేజీ పేజీ చదవండి, మొత్తం పుస్తకం వినండి</a>
+        <a href="/pustakamala" className="rb-btn rb-btn--primary rb-btn--sm">పుస్తకమాల — పుస్తకాలు, వ్యాసాలు చదవండి, మొత్తం వినండి</a>
       </p>
       <YGrid<BookRow>
         data={rows}

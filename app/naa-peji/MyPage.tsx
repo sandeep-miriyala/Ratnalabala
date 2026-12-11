@@ -1,7 +1,7 @@
 "use client";
 
 /* నా పేజీ — Google తో ప్రవేశించాక. సరళంగా, నాలుగు పెట్టెలు:
-   1. నా ఫోటో   2. నా అక్షరాలు (settings)   3. పదం కోసం బొమ్మ పంపండి   4. నా ఖాతా
+   1. నా ఫోటో   2. నా అక్షరాలు (settings)   3. పదం కోసం బొమ్మ పంపండి   4. నా రచనలు   5. నా ఖాతా
    అన్నీ ఐచ్ఛికం. బొమ్మలు browser లోనే చిన్నవిగా చేసి పంపుతాం (lib/imageResize). */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -22,11 +22,13 @@ import {
   ClockIcon,
   LoginIcon,
   ShieldCheckIcon,
+  PenIcon,
 } from "@yuktishaalaa/yuktai/icons";
 import { useUser, refreshUser, signInHref } from "@/lib/useUser";
 import { shrinkImage } from "@/lib/imageResize";
 import { applySettings, currentSettings, type AccountSettings } from "@/lib/accountSettings";
 import { useTeluguFonts } from "@/lib/teluguFonts";
+import { MyWritings } from "@/app/pustakamala/SendWriting";
 
 type Sent = { id: number; word: string; status: "pending" | "approved" | "rejected"; created_at: string };
 
@@ -349,7 +351,23 @@ function PictureCard() {
   );
 }
 
-/* ── 4. నా ఖాతా ── */
+/* ── 4. నా రచనలు (వ్యాసం, కథ, కవిత) — పంపడం పుస్తకమాలలో ── */
+function WritingsCard() {
+  return (
+    <section className="rb-me__card" aria-labelledby="me-writ">
+      <h2 id="me-writ" className="rb-me__h">
+        <PenIcon size={22} aria-hidden="true" /> నా రచనలు
+      </h2>
+      <p className="rb-me__hint">వ్యాసం, కథ, కవిత, పుస్తకం (PDF కూడా) పంపండి. admin ఆమోదించాక పుస్తకమాల &quot;మీ రచనలు&quot; లో అందరూ చదవవచ్చు, వినవచ్చు.</p>
+      <Link href="/pustakamala?tab=pampandi" className="rb-me__btn is-main">
+        <SendIcon size={18} aria-hidden="true" /> రచన పంపండి
+      </Link>
+      <MyWritings />
+    </section>
+  );
+}
+
+/* ── 5. నా ఖాతా ── */
 function AccountCard() {
   const { signOut, deleteAccount } = useUser();
   const [confirm, setConfirm] = useState(false);
@@ -371,7 +389,7 @@ function AccountCard() {
           </button>
         ) : (
           <span className="rb-me__confirm" role="group" aria-label="ఖాతా తొలగింపు">
-            ఫోటో, settings, పంపిన బొమ్మలు అన్నీ తొలగుతాయి.
+            ఫోటో, settings, పంపిన బొమ్మలు, రచనలు అన్నీ తొలగుతాయి.
             <button type="button" className="rb-me__btn is-danger" onClick={() => void deleteAccount()}>
               అవును, తొలగించు
             </button>
@@ -405,7 +423,7 @@ export default function MyPage() {
             <PersonIcon size={40} />
           </span>
           <h1 className="rb-me__title">నా పేజీ</h1>
-          <p>ప్రవేశిస్తే: మీ ఫోటో, మీకు నచ్చిన ఫాంట్ / పరిమాణం / రంగు ఏ పరికరంలోనైనా, పదాలకు మీ బొమ్మలు పంపడం.</p>
+          <p>ప్రవేశిస్తే: మీ ఫోటో, మీకు నచ్చిన ఫాంట్ / పరిమాణం / రంగు ఏ పరికరంలోనైనా, పదాలకు మీ బొమ్మలు, మీ రచనలు పంపడం.</p>
           <a href={href} className="rb-user__signin">
             <LoginIcon size={18} aria-hidden="true" /> Google తో ప్రవేశించండి
           </a>
@@ -437,6 +455,7 @@ export default function MyPage() {
         <PhotoCard picture={user.has_photo ? user.picture : ""} hasPhoto={user.has_photo} initial={initial} />
         <SettingsCard saved={user.settings} />
         <PictureCard />
+        <WritingsCard />
         <AccountCard />
       </div>
     </div>
