@@ -61,6 +61,13 @@ except Exception as _activity_error:
     def prune_activity(cron_secret):
         return 503, {"error": "activity agent unavailable"}
 
+# Google తో ప్రవేశం (ఐచ్ఛికం) — api/_users.py. విఫలమైనా మిగతా API నడుస్తుంది
+try:
+    import _users as users
+except Exception as _users_error:
+    print(f"[Ratnalabala] google login unavailable: {type(_users_error).__name__}: {_users_error}")
+    users = None
+
 # ═══════════════════════════════════════════════════════════════
 # CONFIG
 # ═══════════════════════════════════════════════════════════════
@@ -311,8 +318,40 @@ FONT_FILES: dict[str, tuple[tuple[str, ...], int, bool]] = {
     "SeelaVeerraju": (("SeelaVeerraju.otf", "SeelaVeerraju.ttf"), 400, False),
     "SPBalasubrahmanyam": (("SPBalasubrahmanyam.otf", "SPBalasubrahmanyam.ttf"), 400, False),
     "Syamala Ramana": (("Syamala Ramana.otf",), 400, False),
-    "Ramsha": (("Ramsha.otf",), 400, False),
 }
+
+# ── కొత్త ఫాంట్లు తమంతట తామే ──────────────────────────────────────
+# public/Fonts/ లో ఫైల్ వేస్తే చాలు: scripts/auto-assets.mjs (build / GitHub Action)
+# దాన్ని api/fonts_auto.json లో రాస్తుంది, ఇక్కడ జాబితాలో కలుస్తుంది.
+# తెలుగు పేరు కావాలంటే పై FONT_CATALOG / FONT_FILES లో ఒక్కో లైన్ జోడించండి (అప్పుడు ఇది దాటవేస్తుంది).
+_FONT_AUTO_FILE = Path(__file__).resolve().parent / "fonts_auto.json"
+
+
+def _load_auto_fonts() -> list[dict]:
+    try:
+        items = json.loads(_FONT_AUTO_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    added = []
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        value, file = str(item.get("value", "")).strip(), str(item.get("file", "")).strip()
+        # పేరు/ఫైల్ సురక్షితంగా ఉంటేనే (url / CSS లోకి వెళ్తాయి)
+        if not value or value in FONT_VALUES or not re.fullmatch(r"[\w .()-]{1,80}", value):
+            continue
+        if not re.fullmatch(r"[\w .()-]{1,120}\.(?:ttf|otf|woff2?)", file, re.IGNORECASE) or "/" in file:
+            continue
+        label = str(item.get("label") or value)[:80]
+        weight = 700 if item.get("weight") == 700 else 400
+        FONT_CATALOG.append({"label": label, "value": value})
+        FONT_FILES[value] = ((file,), weight, bool(item.get("italic")))
+        FONT_VALUES.add(value)
+        added.append(value)
+    return added
+
+
+_AUTO_FONTS = _load_auto_fonts()
 
 # ప్రత్యేక OpenType సెట్టింగ్‌లు (అరుదు)
 FONT_FEATURES = {"SPBalasubrahmanyam": '"liga" 1, "calt" 1'}
@@ -488,7 +527,7 @@ def _call_svara_once(text: str, gender: str) -> tuple[bytes, str]:
     }
     call_url = f"{SVARA_SPACE_BASE}/gradio_api/call/{SVARA_API_NAME}"
 
-    with httpx.Client(timeout=90, headers=_svara_headers()) as client:
+    with httpx.Client(timeout=httpx.Timeout(20, connect=8), headers=_svara_headers()) as client:
         post_res = client.post(call_url, json=payload)
         post_res.raise_for_status()
         event_id = post_res.json()["event_id"]
@@ -552,8 +591,9 @@ def handle_svara_tts(text: str, voice_choice: str) -> tuple[bytes, str]:
     gender = "Female" if normalized in ("female", "f", "woman") else "Male"
     log(f"[Svara TTS] received voice_choice={voice_choice!r} -> gender={gender}")
 
-    MAX_ATTEMPTS = 3
-    RETRY_DELAYS_SECONDS = [3, 5]  # one fewer than MAX_ATTEMPTS
+    # ఉచిత Space నిద్రపోతే ఎక్కువసేపు ఆగకూడదు: /api/tts 25 సెకన్లలో Microsoft గొంతుకు మారుతుంది
+    MAX_ATTEMPTS = 2
+    RETRY_DELAYS_SECONDS = [2]  # one fewer than MAX_ATTEMPTS
 
     last_error: Exception | None = None
     for attempt in range(1, MAX_ATTEMPTS + 1):
@@ -2532,6 +2572,42 @@ def admin_login(raw: bytes) -> tuple[int, dict[str, Any], str | None]:
         return 500, {"error": "Login is temporarily unavailable."}, None
 
 
+def admin_session_for_google() -> str | None:
+    """ADMIN_GOOGLE_EMAILS లోని Gmail తో వచ్చినవారికి admin session (password అక్కర్లేదు).
+    admin_users లో ఖాతా లేకపోతే password లేని (ఎవరూ ఊహించలేని) hash తో ఒకటి తయారు —
+    ADMIN_INITIAL_PASSWORD తో password ప్రవేశం మాత్రం ఎప్పటిలాగే పనిచేస్తుంది."""
+    if not RATNALABALA_DATABASE_URL:
+        return None
+    username = os.environ.get("ADMIN_USERNAME", "sandeep").strip().lower()
+    if not ADMIN_USERNAME_PATTERN.fullmatch(username):
+        return None
+    token = secrets.token_urlsafe(32)
+    try:
+        with psycopg.connect(RATNALABALA_DATABASE_URL, connect_timeout=5) as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    INSERT INTO admin_users (username, password_salt, password_hash, hash_iterations)
+                    VALUES (%s, %s, %s, %s) ON CONFLICT (username) DO NOTHING
+                    """,
+                    (username, secrets.token_bytes(16), secrets.token_bytes(32), ADMIN_PASSWORD_ITERATIONS),
+                )
+                cursor.execute(
+                    """
+                    INSERT INTO admin_sessions (token_hash, username, expires_at)
+                    SELECT %s, username, NOW() + make_interval(hours => %s)
+                    FROM admin_users WHERE username = %s AND is_active
+                    """,
+                    (_admin_token_digest(token), ADMIN_SESSION_HOURS, username),
+                )
+                if cursor.rowcount != 1:
+                    return None
+        return token
+    except psycopg.Error as error:
+        _admin_log(f"google admin session failed: {type(error).__name__}")
+        return None
+
+
 def admin_logout(token: str) -> tuple[int, dict[str, Any]]:
     if not token or not ADMIN_TOKEN_PATTERN.fullmatch(token):
         return 200, {"ok": True}
@@ -2684,7 +2760,18 @@ def admin_dashboard(token: str, days: int) -> tuple[int, dict[str, Any]]:
                 )
                 table_counts = dict(cursor.fetchone())
 
+                # Google తో ప్రవేశించినవారు (ఐచ్ఛికం) — table లేకపోతే తయారవుతుంది
+                user_stats: dict[str, Any] = {"user_summary": None, "recent_users": []}
+                if users is not None:
+                    try:
+                        user_stats = users.admin_summary(cursor, days)
+                    except psycopg.Error as error:
+                        _admin_log(f"user summary failed: {type(error).__name__}")
+                        conn.rollback()
+
         return 200, {
+            **user_stats,
+            "google_login": bool(users and users.enabled()),
             "username": username,
             "days": days,
             "activity_summary": activity_summary,
@@ -2905,6 +2992,63 @@ class handler(BaseHTTPRequestHandler):
         session_cookie = cookie.get(ADMIN_SESSION_COOKIE)
         return session_cookie.value if session_cookie else ""
 
+    def _cookie(self, name: str) -> str:
+        cookie = SimpleCookie()
+        try:
+            cookie.load(self.headers.get("Cookie", ""))
+        except (CookieError, ValueError):
+            return ""
+        item = cookie.get(name)
+        return item.value if item else ""
+
+    def _site_host(self) -> str:
+        host = (self.headers.get("x-forwarded-host", "") or self.headers.get("Host", "")).split(",")[0].strip()
+        return host if re.fullmatch(r"[A-Za-z0-9.-]+(:\d+)?", host) else ""
+
+    def _is_https(self) -> bool:
+        return self.headers.get("x-forwarded-proto", "").lower() == "https"
+
+    def _send_redirect(self, location: str, cookies: list[str] | None = None, status: int = 303):
+        self.send_response(status)
+        self.send_header("Location", location)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        for value in cookies or []:
+            self.send_header("Set-Cookie", value)
+        self.end_headers()
+
+    def _google_callback(self):
+        """Google → (POST form) id_token. state/nonce cookie తో సరిచూసి, నమోదు, cookie, పేజీకి తిరిగి."""
+        back = "/"
+        try:
+            length = int(self.headers.get("Content-Length", 0) or 0)
+        except ValueError:
+            length = 0
+        try:
+            if users is None or not users.enabled():
+                return self._send_redirect("/?login=off")
+            saved = users.read_oauth_cookie(self._cookie(users.OAUTH_COOKIE))
+            form = parse_qs(self.rfile.read(min(length, 16_384)).decode("utf-8", "replace")) if 0 < length <= 16_384 else {}
+            if not saved:
+                return self._send_redirect("/?login=expired", [users.clear_oauth_cookie()])
+            state, nonce, back = saved
+            if not secrets.compare_digest((form.get("state") or [""])[0], state):
+                return self._send_redirect(f"{back}{'&' if '?' in back else '?'}login=failed", [users.clear_oauth_cookie()])
+            claims = users.verify_id_token((form.get("id_token") or [""])[0], nonce)
+            if not claims:
+                return self._send_redirect(f"{back}{'&' if '?' in back else '?'}login=failed", [users.clear_oauth_cookie()])
+            token, _user, is_admin = users.save_login(claims, users.device_of(self.headers.get("User-Agent", "")))
+            cookies = [users.clear_oauth_cookie(), users.user_cookie(token, users.USER_SESSION_DAYS * 86400, self._is_https())]
+            if is_admin:
+                admin_token = admin_session_for_google()
+                if admin_token:
+                    cookies.append(self._admin_cookie_headers(admin_token, ADMIN_SESSION_HOURS * 3600)["Set-Cookie"])
+            sep = "&" if "?" in back else "?"
+            return self._send_redirect(f"{back}{sep}login=ok", cookies)
+        except Exception as error:  # ఏం జరిగినా వాడుకరి పేజీకి తిరిగి వెళ్ళాలి
+            log(f"[Google login] callback failed: {type(error).__name__}")
+            return self._send_redirect(f"{back}{'&' if '?' in back else '?'}login=failed")
+
     def _same_origin_request(self) -> bool:
         # Vercel లో Host ఒక్కోసారి లోపలి పేరు; అసలు domain x-forwarded-host లో వస్తుంది
         origin = self.headers.get("Origin", "")
@@ -3120,6 +3264,19 @@ class handler(BaseHTTPRequestHandler):
                 status, payload = admin_dashboard(self._admin_session_token(), days)
                 self._send_json(status, payload, cache="no-store")
                 return
+            if endpoint == "user_me":
+                payload = users.me(self._cookie(users.USER_COOKIE)) if users else {"enabled": False, "user": None}
+                self._send_json(200, payload, cache="no-store")
+                return
+            if endpoint == "google_start":
+                nxt = query.get("next", ["/"])[0]
+                host = self._site_host()
+                if users is None or not users.enabled() or not host:
+                    self._send_redirect("/?login=off", status=302)
+                    return
+                location, cookie = users.start(host, nxt)
+                self._send_redirect(location, [cookie], status=302)
+                return
             if endpoint == "admin_github":
                 status, payload = admin_github_activity(self._admin_session_token())
                 self._send_json(status, payload, cache="no-store")
@@ -3222,6 +3379,26 @@ class handler(BaseHTTPRequestHandler):
             raw = self.rfile.read(min(length, 64_000)) if length > 0 else b""
             status, result = save_activity(raw)
             self._send_json(status, result)
+            return
+
+        # Google నుంచి తిరిగి (వేరే site నుంచి వచ్చే POST — state/nonce cookie తో రక్షణ)
+        if endpoint == "google_callback":
+            self._google_callback()
+            return
+
+        if endpoint in ("user_logout", "user_delete"):
+            if not self._same_origin_request():
+                self._send_json(403, {"error": "Request origin was rejected."}, cache="no-store")
+                return
+            token = self._cookie(users.USER_COOKIE) if users else ""
+            ok = True
+            if users is not None:
+                if endpoint == "user_delete":
+                    ok = users.delete_account(token)
+                else:
+                    users.logout(token)
+            headers = {"Set-Cookie": users.user_cookie("", 0, self._is_https())} if users else {}
+            self._send_json(200 if ok else 400, {"ok": ok}, cache="no-store", extra_headers=headers)
             return
 
         if endpoint in ("admin_login", "admin_logout"):

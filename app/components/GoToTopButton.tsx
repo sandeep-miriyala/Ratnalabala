@@ -37,7 +37,11 @@ export default function GoToTopButton() {
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
+    // పేజీ తర్వాత పెరిగితే (పాఠం, బొమ్మలు లోడ్ అయ్యాక) కూడా మళ్ళీ లెక్క — scroll చేయకపోయినా
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onScroll) : null;
+    ro?.observe(document.body);
     return () => {
+      ro?.disconnect();
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);

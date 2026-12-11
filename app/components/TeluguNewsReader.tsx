@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { noteTtsFallback } from "@/lib/ttsNotice";
 import {
   Box,
   Button,
@@ -493,6 +494,7 @@ export default function TeluguNewsReader() {
         throw new Error(data.error || "వాయిస్ తయారు కాలేదు.");
       }
 
+      noteTtsFallback(res);
       const blob = await res.blob();
       if (requestId !== requestIdRef.current) return null;
 

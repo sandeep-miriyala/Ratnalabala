@@ -119,3 +119,18 @@ test("package.json లో vercel-labs సాధనాలు", () => {
   const all = { ...pkg.dependencies, ...pkg.devDependencies };
   for (const p of ["mcp-handler", "@json-render/core", "@json-render/react", "ffmpeg-static", "emulate"]) expect(all[p], p).toBeTruthy();
 });
+
+test.describe("/api/tts — Svara గొంతు", () => {
+  test("Svara అందుబాటులో లేకపోతే అదే రకం Microsoft గొంతు, వేగంగా", async ({ request }) => {
+    const started = Date.now();
+    const res = await request.post("/api/tts", { data: { text: "నమస్కారం", source: "svara", voice: "female" }, timeout: 60_000 });
+    expect(Date.now() - started).toBeLessThan(45_000);
+    // పరీక్షల్లో Svara (emulator) ఎప్పుడూ విఫలం → fallback. Internet లేని యంత్రంలో Microsoft/Google కూడా రావు (500).
+    expect([200, 500]).toContain(res.status());
+    if (res.status() === 200) {
+      expect(res.headers()["x-tts-fallback"]).toBe("svara-unavailable");
+      expect(res.headers()["x-tts-source"]).toMatch(/^(edge|google)$/);
+      expect(res.headers()["content-type"]).toContain("audio/");
+    }
+  });
+});

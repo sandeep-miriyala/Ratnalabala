@@ -1,0 +1,54 @@
+# బొమ్మలు, ఫాంట్లు — తమంతట తామే.
+# main లో public/CarttonByLetter, public/words, public/Fonts లో ఏ ఫైల్ వేసినా ఇది నడుస్తుంది:
+#   • .webp / .jpg / .avif కార్టూన్లు → .png, ప్రతి బొమ్మకు చిన్న thumb, index.json
+#   • public/words లో .png / .jpg → .webp
+#   • కొత్త ఫాంట్ ఫైల్ → api/fonts_auto.json (site font జాబితాలో కనిపిస్తుంది)
+# మారినవి ఒక commit గా main లోకి వెళ్తాయి (మీరు ఏమీ చేయనక్కర్లేదు).
+# చేతితో కూడా: Actions → "Auto assets" → Run workflow.
+name: Auto assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "public/CarttonByLetter/**"
+      - "public/words/**"
+      - "public/Fonts/**"
+      - "scripts/auto-assets.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-assets
+  cancel-in-progress: false
+
+jobs:
+  assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      # మొత్తం project install అవసరం లేదు — బొమ్మలు మార్చే sharp మాత్రమే
+      - name: Install sharp
+        run: npm i --prefix "$RUNNER_TEMP/sharp" --no-audit --no-fund sharp
+
+      - name: Convert pictures, register fonts
+        env:
+          SHARP_FROM: ${{ runner.temp }}/sharp/
+        run: node scripts/auto-assets.mjs
+
+      - name: Commit changes
+        run: |
+          git add -A public/CarttonByLetter public/words api/fonts_auto.json
+          if git diff --cached --quiet; then echo "మార్చాల్సింది ఏమీ లేదు"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "బొమ్మలు, ఫాంట్లు: తమంతట తామే సరిచేశాం"
+          git push

@@ -21,14 +21,14 @@ import { ExpandLessRounded as ExpandLessRoundedIcon } from "@/lib/yuktai-icons";
 import { LightModeRounded as LightModeRoundedIcon } from "@/lib/yuktai-icons";
 import { DarkModeRounded as DarkModeRoundedIcon } from "@/lib/yuktai-icons";
 import { ChatBubbleOutlineRounded as ChatBubbleOutlineRoundedIcon } from "@/lib/yuktai-icons";
-import { ChevronRightRounded as ChevronRightRoundedIcon } from "@/lib/yuktai-icons";
 import { ArrowForwardRounded as ArrowForwardRoundedIcon } from "@/lib/yuktai-icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ModuleFavoriteButton from "@/app/components/ModuleFavoriteButton";
+import UserButton, { LoginResultNote } from "@/app/components/UserButton";
 import StyleToggle from "@/app/components/ask/StyleToggle";
-import { MALA_GROUPS, type Mala, type MalaGroup } from "@/lib/malas";
+import { MALA_GROUPS, type MalaGroup } from "@/lib/malas";
 
 type NavItem = { label: string; path: string };
 type NavGroup = { label: string; Icon: MalaGroup["Icon"]; items: NavItem[] };
@@ -150,103 +150,90 @@ function DesktopGroup({ group, compact, pathname }: { group: NavGroup; compact: 
     <>
       <Button
         onClick={(e) => setAnchor(e.currentTarget)}
-        aria-haspopup="dialog"
+        aria-haspopup="true"
         aria-expanded={open}
         endIcon={open ? <ExpandLessRoundedIcon /> : <ExpandMoreRoundedIcon />}
         className={cx("rb-nav__pill", compact && "is-compact", isActive && "is-active")}
       >
         {text}
       </Button>
-      <MegaMenu anchor={anchor} onClose={() => setAnchor(null)} focusGroup={groupIndex} pathname={pathname} />
+      <GroupMenu anchor={anchor} onClose={() => setAnchor(null)} groupIndex={groupIndex} pathname={pathname} />
     </>
   );
 }
 
-/* ─── పెద్ద మెనూ (mega menu): ఏ గుంపు నొక్కినా అన్ని గుంపులూ ఒకేసారి ───
-   • ప్రతి గుంపుకు ఒక రంగు; నొక్కిన గుంపు ఆ రంగుతో వెలుగుతుంది, focus దాని మొదటి మాల మీద.
-   • మాలల పేర్లు మాత్రమే (సగం తెగిన వివరణలు లేవు). ఏ మాల మీద mouse / focus ఉంటే
-     దాని పూర్తి వివరణ కింది పట్టీలో కనిపిస్తుంది.
-   • మెల్లగా జారి వస్తుంది, వెనుక పేజీ కొంచెం మసకబారుతుంది (కదలిక వద్దన్న వారికి కదలిక లేదు). */
+/* ─── గుంపు మెనూ: నొక్కిన గుంపు మాలలు మాత్రమే, ఆ బటన్ కిందే చిన్న పెట్టెలో ───
+   • ఒక్కో మాల: బొమ్మ + పేరు + ఒక్క లైన్ వివరణ (పూర్తిగా, కత్తిరించకుండా).
+   • గుంపుకు ఒక రంగు. ↑ ↓ బాణాలతో, Tab తో కదలవచ్చు; Esc తో మూసివేయవచ్చు.
+   • "అన్ని మాలలు" — జ్ఞానమాల పేజీకి (అన్నీ ఒకే చోట). */
 const GROUP_COLORS = ["#c25e00", "#0b5cad", "#0f7a1f", "#8a2846", "#6b3fa0", "#00707a"];
-const menuName = (m: Mala) => m.label;
 
-function MegaMenu({ anchor, onClose, focusGroup, pathname }: { anchor: HTMLElement | null; onClose: () => void; focusGroup: number; pathname: string | null }) {
+function GroupMenu({ anchor, onClose, groupIndex, pathname }: { anchor: HTMLElement | null; onClose: () => void; groupIndex: number; pathname: string | null }) {
+  const g = MALA_GROUPS[groupIndex] ?? MALA_GROUPS[0];
+  const listRef = useRef<HTMLUListElement>(null);
   const open = Boolean(anchor);
-  const top = anchor?.closest("header")?.getBoundingClientRect().bottom ?? 0;
-  const first = MALA_GROUPS[focusGroup]?.items[0] ?? MALA_GROUPS[0].items[0];
-  const [peek, setPeek] = useState<{ m: Mala; gi: number }>({ m: first, gi: focusGroup });
+  // తెరవగానే మొదటి మాల మీద focus (కీబోర్డ్‌తో వెంటనే ↑ ↓); మూసినప్పుడు తిరిగి గుంపు బటన్ మీదకు
   useEffect(() => {
-    if (open) setPeek({ m: first, gi: focusGroup });
-  }, [open, first, focusGroup]);
-  // మసక తెర menu bar కింద నుంచే మొదలవ్వాలి (bar మసకబారకూడదు)
-  useEffect(() => {
-    if (open) document.documentElement.style.setProperty("--rb-mega-top", `${Math.round(top)}px`);
-  }, [open, top]);
-  const peekColor = GROUP_COLORS[peek.gi % GROUP_COLORS.length];
+    if (!open) return;
+    let tries = 0;
+    let id = 0;
+    const focusFirst = () => {
+      const first = listRef.current?.querySelector<HTMLAnchorElement>("a");
+      if (first) first.focus({ preventScroll: true });
+      else if (tries++ < 10) id = requestAnimationFrame(focusFirst);
+    };
+    id = requestAnimationFrame(focusFirst);
+    const button = anchor;
+    return () => {
+      cancelAnimationFrame(id);
+      if (button && document.activeElement && !document.activeElement.closest(".rb-dd") && document.activeElement !== document.body) return;
+      button?.focus({ preventScroll: true });
+    };
+  }, [open, anchor]);
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const links = Array.from(listRef.current?.querySelectorAll<HTMLAnchorElement>("a") ?? []);
+    const i = links.indexOf(document.activeElement as HTMLAnchorElement);
+    const next = links[(i + (e.key === "ArrowDown" ? 1 : -1) + links.length) % links.length];
+    next?.focus();
+    e.preventDefault();
+  };
   return (
     <Popover
       open={open}
       onClose={onClose}
-      anchorReference="anchorPosition"
-      anchorPosition={{ top, left: 0 }}
-      marginThreshold={0}
-      transitionDuration={{ enter: 200, exit: 120 }}
-      slotProps={{ paper: { className: "rb-mega" } }}
+      anchorEl={anchor}
+      anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+      transformOrigin={{ vertical: "top", horizontal: "left" }}
+      transitionDuration={{ enter: 160, exit: 100 }}
+      slotProps={{ paper: { className: "rb-dd", style: { "--g": GROUP_COLORS[groupIndex % GROUP_COLORS.length] } as React.CSSProperties } }}
     >
-      <nav aria-label="అన్ని మాలలు" className="rb-mega__in">
-        {MALA_GROUPS.map((g, gi) => (
-          <section
-            key={g.label}
-            className={cx("rb-mega__col", gi === focusGroup && "is-focus")}
-            aria-labelledby={`mega-${gi}`}
-            style={{ "--g": GROUP_COLORS[gi % GROUP_COLORS.length], "--i": gi } as React.CSSProperties}
-          >
-            <h2 id={`mega-${gi}`} className="rb-mega__h">
-              <span className="rb-mega__hbadge" aria-hidden="true">
-                <g.Icon className="rb-mega__hicon" />
-              </span>
-              {g.label}
-              <span className="rb-mega__count" aria-label={`${g.items.length} మాలలు`}>{g.items.length}</span>
-            </h2>
-            <ul>
-              {g.items.map((m, mi) => {
-                const active = isActivePath(m.path, pathname);
-                const show = () => setPeek({ m, gi });
-                return (
-                  <li key={m.path}>
-                    <Link
-                      href={m.path}
-                      onClick={onClose}
-                      onMouseEnter={show}
-                      onFocus={show}
-                      aria-current={active ? "page" : undefined}
-                      aria-describedby="rb-mega-peek"
-                      className={cx("rb-mega__link", active && "is-active", peek.m === m && "is-peek")}
-                      autoFocus={gi === focusGroup && mi === 0}
-                    >
-                      <m.Icon className="rb-mega__icon" aria-hidden="true" />
-                      <span className="rb-mega__name">{menuName(m)}</span>
-                      <ChevronRightRoundedIcon className="rb-mega__go" aria-hidden="true" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
-      </nav>
-      <div className="rb-mega__peek" style={{ "--g": peekColor } as React.CSSProperties}>
-        <span className="rb-mega__peekicon" aria-hidden="true">
-          <peek.m.Icon />
-        </span>
-        <p id="rb-mega-peek" className="rb-mega__peektext" aria-live="polite">
-          <b>{menuName(peek.m)}</b>
-          <span>{peek.m.intro}</span>
+      <nav aria-label={`${g.label} మాలలు`} onKeyDown={onKey}>
+        <p className="rb-dd__h">
+          <g.Icon className="rb-dd__hicon" aria-hidden="true" /> {g.label}
         </p>
-        <Link href={peek.m.path} onClick={onClose} className="rb-mega__open" tabIndex={-1}>
-          తెరవండి <ArrowForwardRoundedIcon aria-hidden="true" />
+        <ul ref={listRef} className="rb-dd__list">
+          {g.items.map((m) => {
+            const active = isActivePath(m.path, pathname);
+            return (
+              <li key={m.path}>
+                <Link href={m.path} onClick={onClose} aria-current={active ? "page" : undefined} className={cx("rb-dd__link", active && "is-active")}>
+                  <span className="rb-dd__icon" aria-hidden="true">
+                    <m.Icon />
+                  </span>
+                  <span className="rb-dd__text">
+                    <span className="rb-dd__name">{m.label}</span>
+                    <span className="rb-dd__intro">{m.intro}</span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <Link href="/gnanamala" onClick={onClose} className="rb-dd__all">
+          అన్ని మాలలు ఒకే చోట <ArrowForwardRoundedIcon aria-hidden="true" />
         </Link>
-      </div>
+      </nav>
     </Popover>
   );
 }
@@ -278,6 +265,7 @@ function DesktopNav({ compact, pathname, withFavorite }: { compact: boolean; pat
       {withFavorite && <ModuleFavoriteButton />}
       <StyleToggle compact={compact} />
       <ThemeToggleButton variant={compact ? "icon" : "bar"} />
+      <UserButton />
     </>
   );
 }
@@ -323,6 +311,10 @@ function NavDrawer({ open, onClose, pathname }: { open: boolean; onClose: () => 
             <SearchRoundedIcon aria-hidden />
             <InputBase value={query} onChange={(e) => setQuery(e.target.value)} placeholder="మాల పేరు వెతకండి" inputProps={{ "aria-label": "మాల పేరు వెతకండి", type: "search" }} />
           </label>
+        </div>
+
+        <div className="rb-drawer__user">
+          <UserButton variant="row" />
         </div>
 
         <div className="rb-drawer__body">
@@ -450,6 +442,7 @@ function NavbarView({ pathname, withFavorite }: { pathname: string | null; withF
       </AppBar>
 
       <NavDrawer open={drawerOpen} onClose={closeDrawer} pathname={pathname} />
+      <LoginResultNote />
     </>
   );
 }

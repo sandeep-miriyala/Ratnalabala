@@ -12,7 +12,7 @@ import TodayCard from "@/app/components/TodayCard";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BookIcon, CalendarIcon, ChatIcon, GridIcon, ImageIcon, InfoIcon, QuoteIcon } from "@yuktishaalaa/yuktai/icons";
-import { Button, CircularProgress, Collapse, Tab, Tabs } from "@yuktishaalaa/yuktai/ui";
+import { Button, CircularProgress, Collapse } from "@yuktishaalaa/yuktai/ui";
 import type { GridColumn } from "@yuktishaalaa/yuktai";
 import type { SvgIconComponent } from "@yuktishaalaa/yuktai/ui";
 import { ArrowForwardRounded as ArrowForwardRoundedIcon } from "@/lib/yuktai-icons";
@@ -265,7 +265,6 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pick, setPick] = useState(0);
-  const [group, setGroup] = useState(0); // 0 = అన్నీ
   const [toolsOpen, setToolsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
 
@@ -301,8 +300,6 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
       alive = false;
     };
   }, []);
-
-  const selTone = group === 0 ? "ink" : MALA_GROUPS[group - 1].tone;
 
   return (
     <div>
@@ -340,9 +337,6 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
       </header>
       )}
 
-      {/* ═══════════ అంకెలు: కనిపించగానే 0 నుంచి లెక్కపెడతాయి ═══════════ */}
-      <CountUpStats />
-
       {/* ═══════════ 2. ఈ రోజు తెలుగు నేర్చుకుందాం (పాఠం + WhatsApp పోస్టర్) ═══════════ */}
       <TodayCard poems={poems} poemsLoading={loading} />
 
@@ -353,43 +347,28 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
             మాలలు అన్వేషించండి
           </SectionHead>
 
-          <div className="rb-seg-wrap">
-            <Tabs
-              value={group}
-              onChange={(_, v: number) => setGroup(v)}
-              variant="scrollable"
-              scrollButtons="auto"
-              allowScrollButtonsMobile
-              aria-label="మాలల గుంపులు"
-              className={`rb-seg ${toneClass(selTone)}`}
-            >
-              <Tab id="mala-tab-0" aria-controls="mala-panel" label={`అన్నీ (${MALA_COUNT})`} />
-              {MALA_GROUPS.map((g, i) => (
-                <Tab key={g.label} id={`mala-tab-${i + 1}`} aria-controls="mala-panel" icon={<g.Icon />} iconPosition="start" label={`${g.label} (${g.items.length})`} />
-              ))}
-            </Tabs>
-          </div>
-
-          <div id="mala-panel" role="tabpanel" aria-labelledby={`mala-tab-${group}`}>
-            <ul className="rb-mala-tiles">
-              {rowsFor(group).map((r) => {
-                const meta = MALA_META.get(r.id)!;
-                return (
-                  <li key={r.id}>
-                    <Link href={r.open} className={`rb-mala-tile ${toneClass(meta.tone)}`}>
-                      <span className="rb-icon-box" aria-hidden>
-                        <meta.Icon />
-                      </span>
-                      <span className="rb-mala-tile__text">
-                        <span className="rb-mala-tile__name">{r.name}</span>
-                        <span className="rb-mala-tile__intro">{r.intro}</span>
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          {/* సరళంగా: 6 గుంపులు, ఒక్కో గుంపులో మాలల పేర్లు మాత్రమే (వివరణలు మెనూలో / ఆ పేజీలో) */}
+          <ul className="rb-mala-groups">
+            {MALA_GROUPS.map((g) => (
+              <li key={g.label} className={`rb-mala-group ${toneClass(g.tone)}`}>
+                <h3 className="rb-mala-group__h">
+                  <span className="rb-icon-box" aria-hidden>
+                    <g.Icon />
+                  </span>
+                  {g.label}
+                </h3>
+                <ul className="rb-mala-group__list">
+                  {g.items.map((m) => (
+                    <li key={m.path}>
+                      <Link href={m.path} className="rb-mala-chip" title={m.intro}>
+                        {m.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* ═══════════ 4. ప్రాజెక్ట్ గురించి (ముడిచి) ═══════════ */}

@@ -170,6 +170,9 @@ const nextConfig: NextConfig = {
       { source: "/api/extract-news", destination: `${api}?endpoint=extract-news` },
       // WebMCP search (retrieval only, no AI answer). ?query= is passed through.
       { source: "/api/search", destination: `${api}?endpoint=bhavalamala-search` },
+      // Google తో ప్రవేశం (ఐచ్ఛికం): Google Console లో redirect URI = https://<site>/api/auth/google
+      { source: "/api/auth/google/start", destination: `${api}?endpoint=google_start` },
+      { source: "/api/auth/google", destination: `${api}?endpoint=google_callback` },
 
       ...API_FN_ROUTES.map((fn) => ({
         source: `/api/${fn}`,

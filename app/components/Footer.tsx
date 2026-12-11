@@ -15,7 +15,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookIcon, CalendarIcon, ChatIcon, ClockIcon, NamaskarIcon, PenIcon, PlayIcon, QuoteIcon, TextIcon, UsersIcon } from "@yuktishaalaa/yuktai/icons";
+import { BookIcon, CalendarIcon, ChatIcon, ClockIcon, DownloadIcon, NamaskarIcon, PenIcon, PlayIcon, QuoteIcon, TextIcon, UsersIcon } from "@yuktishaalaa/yuktai/icons";
 
 /** Set at build time in next.config.ts → env.NEXT_PUBLIC_DEPLOYED_AT */
 const DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT ?? "";
@@ -102,6 +102,10 @@ export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }
             <UsersIcon size={16} aria-hidden="true" /> {views.toLocaleString("en-IN")} సందర్శనలు
           </span>
         )}
+        {/* Android యాప్: నేరుగా డౌన్‌లోడ్ (GitHub Action ప్రతి build తర్వాత ఈ ఫైల్ మారుస్తుంది) */}
+        <a href="/app-release-signed.apk" download="ratnalabala.apk" className="rb-foot__apk" title="Android ఫోన్‌కు రత్నాలబాల యాప్ (APK, సుమారు 1 MB). డౌన్‌లోడ్ అయ్యాక తెరిచి Install నొక్కండి.">
+          <DownloadIcon size={16} aria-hidden="true" /> Android యాప్ (APK)
+        </a>
         <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
           <ChatIcon size={16} aria-hidden="true" /> అభిప్రాయం<span className="rb-sr-only"> (కొత్త ట్యాబ్‌లో)</span>
         </a>

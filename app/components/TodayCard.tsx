@@ -28,6 +28,9 @@ const LESSON_MINUTES = 5;
 // ఈ భాగానికి మాత్రమే TanStack Query (ముఖ పేజీలో వేరే చోట అవసరం లేదు)
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
 
+/** ముంగిలిలో మొదట కనిపించే పాఠం భాగాలు */
+const FIRST_ROWS = 5;
+
 export default function TodayCard(props: { poems: Poem[]; poemsLoading?: boolean }) {
   return (
     <QueryClientProvider client={queryClient}>
@@ -50,6 +53,8 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
   const [start, setStart] = useState<number | null>(null);
   /** పోస్టర్ అంకెలు: తెలుగు (౧౨౩, కింద ౦=0 వరుస) లేదా English — పాఠకుడి ఎంపిక, ఈ పరికరంలో గుర్తుంటుంది */
   const [digits, setDigits] = useState<"te" | "en">("te");
+  // ముంగిలి సరళంగా: మొదటి 5 భాగాలే; మిగతావి "ఇంకా చూడండి" నొక్కితే
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     const d = new Date();
@@ -477,8 +482,9 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
         ) : learning.isError ? (
           <p className="rb-lesson__wait" role="alert">పాఠం రాలేదు. పేజీని మళ్ళీ తెరవండి.</p>
         ) : (
-          <ol className="rb-lesson__list">
-            {rows.map((r) => {
+          <>
+          <ol className="rb-lesson__list" id="rb-lesson-list">
+            {(showAll ? rows : rows.slice(0, FIRST_ROWS)).map((r) => {
               const isDone = done.includes(r.id);
               return (
                 <li key={r.id} className={`rb-lesson-row${isDone ? " is-done" : ""}`}>
@@ -503,6 +509,13 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
               );
             })}
           </ol>
+          {rows.length > FIRST_ROWS && (
+            <button type="button" className="rb-lesson__more" aria-expanded={showAll} aria-controls="rb-lesson-list" onClick={() => setShowAll((v) => !v)}>
+              {showAll ? "తక్కువగా చూపించు" : `ఇంకా ${rows.length - FIRST_ROWS} భాగాలు చూడండి`}
+              <ChevronRightIcon size={18} className={showAll ? "is-up" : undefined} aria-hidden="true" />
+            </button>
+          )}
+          </>
         )}
 
         {/* ── పంపండి ── */}

@@ -180,26 +180,74 @@ test.describe("admin login", () => {
       await page.getByRole("button", { name: "Password చూపించు" }).click();
       await expect(pass).toHaveAttribute("type", "text", { timeout: 1000 });
     }).toPass({ timeout: 10_000 });
-    await expect(page.getByRole("button", { name: "Sign in" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "లోపలికి వెళ్ళండి" })).toBeDisabled();
+    await user.fill("sandeep");
+    await pass.fill("x");
+    await expect(page.getByRole("button", { name: "లోపలికి వెళ్ళండి" })).toBeEnabled();
+    await expect(page.getByRole("link", { name: /సైట్‌కు తిరిగి/ })).toHaveAttribute("href", "/");
+  });
+});
+
+test.describe("ముంగిలి సరళంగా", () => {
+  test("మాలలు 6 గుంపులుగా, పేర్లు మాత్రమే", async ({ page }) => {
+    await page.goto("/");
+    const groups = page.locator(".rb-mala-group");
+    await expect(groups).toHaveCount(6);
+    await expect(page.locator(".rb-mala-chip")).toHaveCount(26);
+    await expect(page.locator(".rb-countup")).toHaveCount(0);
+  });
+
+  test("ఈ రోజు పాఠం: మొదట 5 భాగాలు, నొక్కితే అన్నీ", async ({ page }) => {
+    await page.goto("/");
+    const rows = page.locator("#rb-lesson-list > li");
+    await expect(rows).toHaveCount(5, { timeout: 20_000 });
+    const more = page.getByRole("button", { name: /ఇంకా \d+ భాగాలు చూడండి/ });
+    await more.click();
+    expect(await rows.count()).toBeGreaterThan(5);
+    await expect(page.getByRole("button", { name: "తక్కువగా చూపించు" })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("కింద Android యాప్ (APK) డౌన్‌లోడ్ link", async ({ page, request }) => {
+    await page.goto("/");
+    const apk = page.locator("footer").getByRole("link", { name: /Android యాప్ \(APK\)/ });
+    await expect(apk).toHaveAttribute("href", "/app-release-signed.apk");
+    await expect(apk).toHaveAttribute("download", "ratnalabala.apk");
+    const r = await request.head("/app-release-signed.apk");
+    expect(r.status()).toBe(200);
+  });
+});
+
+test.describe("పంచాంగం: నా ప్రదేశం", () => {
+  test.use({ permissions: ["geolocation"], geolocation: { latitude: 16.52, longitude: 80.63 } });
+  test("బటన్ నొక్కితే దగ్గరి ఊరు పేరుతో", async ({ page }) => {
+    await page.goto("/panchangam");
+    await page.getByRole("button", { name: /నా ప్రదేశం/ }).click();
+    await expect(page.getByRole("status").filter({ hasText: "విజయవాడ దగ్గర" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".rb-pan-city select")).toHaveValue("__me");
+    // మళ్ళీ నొక్కవచ్చు
+    await expect(page.getByRole("button", { name: /నా ప్రదేశం/ })).toBeEnabled();
   });
 });
 
 test.describe("మెనూ, సహాయం బటన్", () => {
-  test("పెద్ద మెనూ: ఏ గుంపు నొక్కినా అన్ని గుంపులు ఒకేసారి", async ({ page }) => {
+  test("గుంపు మెనూ: నొక్కిన గుంపు మాలలు మాత్రమే, బటన్ కిందే", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    const mega = page.getByRole("navigation", { name: "అన్ని మాలలు" });
+    const menu = page.getByRole("navigation", { name: "పద్యాలు మాలలు" });
     await expect(async () => {
-      await page.getByRole("button", { name: /పద్యాలు/ }).first().click();
-      await expect(mega).toBeVisible({ timeout: 1000 });
+      await page.locator(".rb-nav__desktop").getByRole("button", { name: /పద్యాలు/ }).click();
+      await expect(menu).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 10_000 });
-    await expect(mega.locator("section")).toHaveCount(6);
-    await expect(mega.locator("section.is-focus h2")).toContainText("పద్యాలు");
-    // మాల మీద mouse ఉంచితే దాని పూర్తి వివరణ కింది పట్టీలో
-    await mega.getByRole("link", { name: /కథామాల/ }).hover();
-    await expect(page.locator("#rb-mega-peek")).toContainText("కథామాల");
-    await mega.getByRole("link", { name: /సామెతలమాల/ }).click();
-    await expect(page).toHaveURL(/\/sametalu/);
+    await expect(menu.locator(".rb-dd__link")).toHaveCount(5);
+    // ప్రతి మాలకు పూర్తి వివరణ
+    await expect(menu.locator(".rb-dd__intro").first()).not.toBeEmpty();
+    // వేరే గుంపుల మాలలు ఇందులో లేవు
+    await expect(menu.getByRole("link", { name: /కథామాల/ })).toHaveCount(0);
+    // బాణం కింది కీ తో తర్వాతి మాలకు
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.locator(".rb-dd__link").nth(1)).toBeFocused();
+    await menu.getByRole("link", { name: /శతకాలమాల/ }).click();
+    await expect(page).toHaveURL(/\/shatakamu/);
   });
 
   test("ప్రతి మెనూ గుంపులో గరిష్ఠం 5", async ({ page }) => {
@@ -225,5 +273,43 @@ test.describe("మెనూ, సహాయం బటన్", () => {
     await page.clock.fastForward(11_000);
     await expect(btn).toHaveClass(/is-small/);
     await expect(btn).toHaveAttribute("aria-label", "సహాయం వీడియో");
+  });
+});
+
+test.describe("Google తో ప్రవేశం (ఐచ్ఛికం)", () => {
+  const me = (user: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: true, user }) });
+
+  test("ప్రవేశించని వారికి: ఐచ్ఛికం అని, Google link ఇదే పేజీకి తిరిగి వచ్చేలా", async ({ page }) => {
+    await page.route("**/api/main?endpoint=user_me", (r) => r.fulfill(me(null)));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/panchangam");
+    await page.locator(".rb-nav__desktop").getByRole("button", { name: /ప్రవేశించండి/ }).click();
+    await expect(page.getByText("ఐచ్ఛికం", { exact: false }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Google తో ప్రవేశించండి/ })).toHaveAttribute("href", /\/api\/auth\/google\/start\?next=%2Fpanchangam/);
+  });
+
+  test("ప్రవేశించిన వారికి: పేరు, బయటకు, ఖాతా తొలగింపు (రెండు దశల్లో)", async ({ page }) => {
+    let signedIn = true;
+    await page.route("**/api/main?endpoint=user_me", (r) => r.fulfill(me(signedIn ? { name: "సుధ", email: "sudha@example.com", picture: "", since: "", logins: 2 } : null)));
+    await page.route("**/api/main?endpoint=user_logout", (r) => {
+      signedIn = false;
+      return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await page.locator(".rb-nav__desktop").getByRole("button", { name: /సుధ/ }).click();
+    await expect(page.getByText("sudha@example.com")).toBeVisible();
+    await page.getByRole("button", { name: "నా ఖాతా తొలగించు" }).click();
+    await expect(page.getByRole("button", { name: "అవును, తొలగించు" })).toBeVisible();
+    await page.getByRole("button", { name: "వద్దు" }).click();
+    await page.getByRole("button", { name: "బయటకు వెళ్ళండి" }).click();
+    await expect(page.locator(".rb-nav__desktop").getByRole("button", { name: /ప్రవేశించండి/ })).toBeVisible();
+  });
+
+  test("Google నుంచి తిరిగి వచ్చాక ఒక్క మాట, URL శుభ్రం", async ({ page }) => {
+    await page.route("**/api/main?endpoint=user_me", (r) => r.fulfill(me(null)));
+    await page.goto("/geeta?login=failed");
+    await expect(page.getByRole("status").filter({ hasText: "ప్రవేశం కాలేదు" })).toBeVisible();
+    await expect(page).toHaveURL(/\/geeta$/);
   });
 });

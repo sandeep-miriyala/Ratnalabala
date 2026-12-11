@@ -214,6 +214,51 @@ export const CITIES: { city: string; lat: number; lng: number }[] = [
   { city: "ఢిల్లీ", lat: 28.614, lng: 77.209 },
 ];
 const LOC_KEY = "rb-tithulu-loc";
+
+/** రెండు చోట్ల మధ్య దూరం (కి.మీ.) */
+function km(aLat: number, aLng: number, bLat: number, bLng: number) {
+  const r = Math.PI / 180;
+  const h = Math.sin(((bLat - aLat) * r) / 2) ** 2 + Math.cos(aLat * r) * Math.cos(bLat * r) * Math.sin(((bLng - aLng) * r) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+/** "మీ ప్రదేశం (విజయవాడ దగ్గర)" — ఇంటర్నెట్ / బయటి సేవ లేకుండా, జాబితాలోని దగ్గరి ఊరు */
+export function placeName(lat: number, lng: number): string {
+  let best = CITIES[0];
+  let d = Infinity;
+  for (const c of CITIES) {
+    const x = km(lat, lng, c.lat, c.lng);
+    if (x < d) [best, d] = [c, x];
+  }
+  return d <= 150 ? `మీ ప్రదేశం (${best.city} దగ్గర)` : "మీ ప్రదేశం";
+}
+
+export type LocateError = "denied" | "unavailable" | "insecure";
+
+/**
+ * ఫోన్ / కంప్యూటర్ ప్రదేశం. ఒకసారి దొరకకపోతే (timeout) పాత ప్రదేశంతో మళ్ళీ ఒకసారి.
+ * ప్రదేశం ఈ పరికరంలోనే ఉంటుంది — ఎక్కడికీ పంపము.
+ */
+export function locateMe(): Promise<{ lat: number; lng: number; city: string }> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === "undefined" || !window.isSecureContext) return reject("insecure" as LocateError);
+    if (!("geolocation" in navigator)) return reject("unavailable" as LocateError);
+    const ok = (p: GeolocationPosition) => {
+      const lat = Math.round(p.coords.latitude * 1000) / 1000;
+      const lng = Math.round(p.coords.longitude * 1000) / 1000;
+      resolve({ lat, lng, city: placeName(lat, lng) });
+    };
+    navigator.geolocation.getCurrentPosition(ok, (e) => {
+      if (e.code === e.PERMISSION_DENIED) return reject("denied" as LocateError);
+      // దొరకలేదు / సమయం మించింది: GPS లేకుండా (Wi-Fi, mobile tower) ఇంకోసారి
+      navigator.geolocation.getCurrentPosition(ok, (e2) => reject((e2.code === e2.PERMISSION_DENIED ? "denied" : "unavailable") as LocateError), {
+        enableHighAccuracy: false,
+        timeout: 20000,
+        maximumAge: Infinity,
+      });
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 10 * 60_000 });
+  });
+}
 export function saveLocation(l: Loc) {
   try {
     if (l) localStorage.setItem(LOC_KEY, JSON.stringify(l));

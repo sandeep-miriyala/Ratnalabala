@@ -1,6 +1,7 @@
 "use client";
 
 import React, { memo, useEffect, useId, useMemo, useRef, useState } from "react";
+import { noteTtsFallback } from "@/lib/ttsNotice";
 import { usePathname, unstable_isUnrecognizedActionError } from "next/navigation";
 import { useOffline } from "next/offline";
 import {
@@ -686,6 +687,7 @@ async function fetchTtsAudio(text: string, voice: VoiceOption): Promise<Blob> {
     throw new Error(`TTS request failed: ${res.status} ${errText}`);
   }
 
+  noteTtsFallback(res);
   return res.blob();
 }
 

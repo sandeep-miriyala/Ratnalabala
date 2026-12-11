@@ -10,11 +10,18 @@
 # public/.well-known/assetlinks.json లో ఉన్న fingerprint తో సరిపోవాలి.
 #
 # ఫలితం: app-release-signed.apk (+ Play Store కోసం .aab) — ఈ run లోని Artifacts లో,
-# మరియు public/app-release-signed.apk తో ఒక branch / Pull Request (Merge చేస్తే శైలిమాల → Android యాప్ లో).
+# మరియు నేరుగా main లోని public/app-release-signed.apk (site కింద "Android యాప్" link).
+# యాప్ పేరు / బొమ్మ / అనుమతులు (twa-manifest.json, manifest.json, icons) మారితే తనంతట తానే build అవుతుంది.
 name: Android app (APK)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "twa-manifest.json"
+      - "public/manifest.json"
+      - "public/icons/**"
 
 permissions:
   contents: write
@@ -158,18 +165,24 @@ jobs:
           name: ratnalabala-android
           path: apk-out/*
 
-      - name: Pull request (site లో కొత్త APK)
+      # సులభం: కొత్త APK నేరుగా main లోకి → Vercel deploy → site కింద "Android యాప్" link లో వెంటనే.
+      # main కాపాడబడి (protected) push కాకపోతే మాత్రమే Pull Request.
+      - name: Publish APK on the site
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          BR="android-apk-${{ github.run_number }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BR"
           git add public/app-release-signed.apk
+          if git diff --cached --quiet; then echo "APK మారలేదు"; exit 0; fi
           git commit -m "Android యాప్: కొత్త APK (build ${{ github.run_number }})"
-          git push origin "$BR"
+          if [ "${{ github.ref_name }}" = "main" ] && git pull --rebase --quiet origin main && git push origin HEAD:main; then
+            echo "కొత్త APK main లోకి వెళ్ళింది: deploy అయ్యాక https://ratnalabala.vercel.app/app-release-signed.apk"
+            exit 0
+          fi
+          BR="android-apk-${{ github.run_number }}"
+          git push origin "HEAD:refs/heads/$BR"
           gh pr create --base main --head "$BR" \
             --title "Android యాప్ APK (build ${{ github.run_number }})" \
-            --body "Merge చేస్తే శైలిమాల → 📱 Android యాప్ లో కొత్త APK వస్తుంది." \
+            --body "Merge చేస్తే site కింద Android యాప్ link లో కొత్త APK వస్తుంది." \
           || echo "PR తెరవలేకపోయాం — branch $BR ను మీరే main లోకి కలపండి."

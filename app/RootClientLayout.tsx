@@ -98,6 +98,8 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
   const pathname = usePathname();
   const { style } = useSiteStyle();
   const chatHome = pathname === "/" && style === "chat";
+  // Admin పేజీలు చదవడానికి కాదు: ఫాంట్ పట్టీ అక్కర్లేదు
+  const isAdmin = !!pathname?.startsWith("/admin");
 
   const [fontBarOpen, setFontBarOpen] = useState(true);
   const [fontBarAsked, setFontBarAsked] = useState(false); // ⚙ నుంచి తెరిచారా (చాట్ ముఖ పేజీలోనూ చూపించాలి)
@@ -201,7 +203,7 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
         {/* Font + size controls: first thing under the menu on every page.
             Inside <main>, so the skip link lands here and readers can fix
             the text size before they start reading. */}
-        <section aria-label="అక్షరాల సెట్టింగ్‌లు" hidden={(chatHome && !fontBarAsked) || !fontBarOpen} className="rb-fontbar" id="font-settings" ref={fontBarRef}>
+        <section aria-label="అక్షరాల సెట్టింగ్‌లు" hidden={(chatHome && !fontBarAsked) || !fontBarOpen || isAdmin} className="rb-fontbar" id="font-settings" ref={fontBarRef}>
           {/* ముడుచుకున్నాక ఇక్కడ ఏమీ కనిపించదు: మళ్ళీ తెరవడానికి కుడి కింది ⚙ సెట్టింగ్‌లు → "అక్షరాలు" */}
           {/* ముడుచుకున్నా mount అయ్యే ఉంటుంది: ఎంచుకున్న ఫాంట్ / సైజ్ ప్రతి పేజీకీ వర్తిస్తాయి */}
           <div hidden={!fontBarOpen} className="rb-fontbar__panel">

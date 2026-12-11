@@ -76,7 +76,30 @@ type DashboardData = {
   daily: Array<{ day: string; events: number; page_views: number; sessions: number }>;
   recent_activity: ActivityRow[];
   recent_sessions: SessionRow[];
+  google_login?: boolean;
+  user_summary?: { users: number; new_users: number; logins: number; active_users: number } | null;
+  recent_users?: UserRow[];
 };
+
+type UserRow = {
+  user_id: number;
+  name: string | null;
+  email: string;
+  login_count: number;
+  created_at: string;
+  last_login_at: string;
+  device: string | null;
+  [key: string]: unknown;
+};
+
+const USER_COLUMNS: GridColumn<UserRow>[] = [
+  { key: "name", label: "Name", type: "text" },
+  { key: "email", label: "Email", type: "text" },
+  { key: "login_count", label: "Logins", type: "number" },
+  { key: "last_login_at", label: "Last login", type: "date", render: (value) => displayDate(value) },
+  { key: "created_at", label: "First login", type: "date", render: (value) => displayDate(value) },
+  { key: "device", label: "Device", type: "text" },
+];
 
 type GithubItem = {
   id?: number;
@@ -434,6 +457,32 @@ export default function AdminDashboardPage() {
               </Card>
             </Grid>
           </Grid>
+
+          <section className="rb-admin-section" aria-labelledby="admin-users-h">
+            <Typography component="h2" variant="h5" id="admin-users-h">Google sign-ins</Typography>
+            {data.google_login ? (
+              <>
+                <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" className="rb-admin-chips">
+                  <Chip color="primary" label={`Users · ${(data.user_summary?.users ?? 0).toLocaleString()}`} />
+                  <Chip label={`New in ${days} days · ${(data.user_summary?.new_users ?? 0).toLocaleString()}`} />
+                  <Chip label={`Logins in ${days} days · ${(data.user_summary?.logins ?? 0).toLocaleString()}`} />
+                  <Chip label={`Active users · ${(data.user_summary?.active_users ?? 0).toLocaleString()}`} />
+                </Stack>
+                <YGrid
+                  data={data.recent_users ?? []}
+                  rowKey="user_id"
+                  columns={USER_COLUMNS}
+                  search
+                  toolName="ratnalabala_admin_users"
+                />
+              </>
+            ) : (
+              <Typography color="text.secondary" className="rb-admin-hint">
+                Google sign-in is off. To turn it on, add GOOGLE_CLIENT_ID in Vercel → Settings → Environment Variables
+                (redirect URI: https://ratnalabala.vercel.app/api/auth/google) and redeploy. Sign-in stays optional for readers.
+              </Typography>
+            )}
+          </section>
 
           <section className="rb-admin-section">
             <Typography component="h2" variant="h5">Daily traffic</Typography>

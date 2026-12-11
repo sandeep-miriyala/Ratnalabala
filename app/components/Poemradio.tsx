@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { noteTtsFallback } from "@/lib/ttsNotice";
 import {
   Box,
   Card,
@@ -139,6 +140,7 @@ export default function PoemRadio({ poems, startIndex = 0 }: Props) {
           body: JSON.stringify({ text, source, voice: gender }),
         });
         if (!res.ok) throw new Error("TTS failed");
+        noteTtsFallback(res);
         const blob = await res.blob();
 
         // a newer request started while this one was in flight — drop it

@@ -11,13 +11,17 @@ const MAX_TEXT_LENGTH = 5000; // sanity cap against abuse via giant payloads
 // ఏ గొంతు వచ్చిందో X-TTS-Source header లో (edge / google / svara).
 
 // ── Svara: handled entirely in Python (api/main), which calls
-// kenpath/svara-tts-v1's free Hugging Face Space via gradio_client.
-// This route just forwards the request.
-async function generateSvara(text: string, voiceChoice: string, origin: string): Promise<Buffer> {
+// kenpath/svara-tts-v1's free Hugging Face Space. ఆ ఉచిత Space తరచూ నిద్రపోతుంది / quota
+// అయిపోతుంది — అందుకే 25 సెకన్లలో రాకపోతే అదే గొంతు రకం (స్త్రీ / మగ) Microsoft గొంతుతో
+// చెబుతాం: వినేవారికి ఎప్పుడూ మాట వస్తుంది. X-TTS-Fallback header లో ఏం జరిగిందో.
+const SVARA_TIMEOUT_MS = 25_000;
+
+async function generateSvara(text: string, voiceChoice: string, origin: string): Promise<{ audio: Buffer; type: string }> {
   const res = await fetch(`${origin}/api/main?endpoint=svara`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text, voice: voiceChoice }),
+    signal: AbortSignal.timeout(SVARA_TIMEOUT_MS),
   });
 
   if (!res.ok) {
@@ -25,8 +29,10 @@ async function generateSvara(text: string, voiceChoice: string, origin: string):
     throw new Error(errBody.error ?? `Svara TTS failed: ${res.status}`);
   }
 
-  const arrayBuffer = await res.arrayBuffer();
-  return Buffer.from(arrayBuffer);
+  const type = res.headers.get("content-type")?.split(";")[0] || "audio/wav";
+  const audio = Buffer.from(await res.arrayBuffer());
+  if (audio.length < 1000) throw new Error("Svara returned no audio");
+  return { audio, type };
 }
 
 export async function POST(req: NextRequest) {
@@ -56,23 +62,35 @@ export async function POST(req: NextRequest) {
   try {
     let audioBuffer: Buffer;
     let used: string = source;
+    let type = "audio/mpeg";
+    let fallback = "";
 
     if (source === "svara") {
-      audioBuffer = await generateSvara(text, voiceChoice, req.nextUrl.origin);
+      try {
+        const r = await generateSvara(text, voiceChoice, req.nextUrl.origin);
+        audioBuffer = r.audio;
+        type = r.type;
+      } catch (e) {
+        console.warn("Svara unavailable, using Microsoft voice:", e instanceof Error ? e.message : e);
+        const r = await teluguSpeech(text, voiceChoice, "edge");
+        audioBuffer = r.audio;
+        used = r.source;
+        fallback = "svara-unavailable";
+      }
     } else {
       const r = await teluguSpeech(text, voiceChoice, source === "google" ? "google" : "edge");
       audioBuffer = r.audio;
       used = r.source;
     }
 
-    return new NextResponse(new Uint8Array(audioBuffer), {
-      status: 200,
-      headers: {
-        "Content-Type": "audio/mpeg",
-        "Cache-Control": "no-store",
-        "X-TTS-Source": used,
-      },
-    });
+    const headers: Record<string, string> = {
+      "Content-Type": type,
+      "Cache-Control": "no-store",
+      "X-TTS-Source": used,
+      "Access-Control-Expose-Headers": "X-TTS-Source, X-TTS-Fallback",
+    };
+    if (fallback) headers["X-TTS-Fallback"] = fallback;
+    return new NextResponse(new Uint8Array(audioBuffer), { status: 200, headers });
   } catch (err) {
     console.error("TTS generation failed:", err);
     return NextResponse.json(
