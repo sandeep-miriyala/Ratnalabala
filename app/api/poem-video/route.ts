@@ -38,6 +38,10 @@ const TTS_PARALLEL = 6;
 const MAX_VOICE_BYTES = 600_000; // ఒక్కో మాట ముక్క
 const isMp3 = (b: Buffer) => b.length > 3 && ((b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0));
 
+// Vercel function 300 సెకన్లు (vercel.json). ఒక్కో ffmpeg పనికి స్థిర 50 సెకన్లు పెడితే, 20 slides వీడియో
+// 1 CPU మీద దాన్ని దాటి చంపబడి 500 వచ్చేది. ఇప్పుడు: మొత్తం గడువులో మిగిలిన సమయం వరకు.
+const BUDGET_MS = 285_000;
+
 function run(args: string[], timeoutMs = 50_000): Promise<string> {
   return new Promise((resolve, reject) => {
     const p = spawn(FFMPEG, args, { stdio: ["ignore", "ignore", "pipe"] });
@@ -60,7 +64,7 @@ function run(args: string[], timeoutMs = 50_000): Promise<string> {
 
 /** ఆడియో నిడివి (సెకన్లు) — ffmpeg stderr లోని "Duration: 00:00:12.34" నుంచి */
 async function durationOf(file: string): Promise<number> {
-  const out = await run(["-hide_banner", "-i", file, "-f", "null", "-"]).catch((e: Error) => e.message);
+  const out = await run(["-hide_banner", "-i", file, "-f", "null", "-"], 20_000).catch((e: Error) => e.message);
   const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(out);
   return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
 }
@@ -94,6 +98,8 @@ async function pool<T, R>(items: T[], n: number, fn: (x: T, i: number) => Promis
 
 export async function POST(req: NextRequest) {
   let dir = "";
+  const started = Date.now();
+  const left = () => Math.max(10_000, BUDGET_MS - (Date.now() - started));
   try {
     const form = await req.formData();
     const pages = form.getAll("page").filter((p): p is File => p instanceof File).slice(0, MAX_PAGES);
@@ -208,14 +214,15 @@ export async function POST(req: NextRequest) {
         }
       });
       const filter = `${parts.join(";")};${Array.from({ length: n }, (_, i) => `[a${i}]`).join("")}concat=n=${n}:v=0:a=1[out]`;
-      await run(["-hide_banner", "-y", ...inputs, "-filter_complex", filter, "-map", "[out]", "-t", total.toFixed(2), "-c:a", "aac", "-b:a", "96k", voice]);
+      await run(["-hide_banner", "-y", ...inputs, "-filter_complex", filter, "-map", "[out]", "-t", total.toFixed(2), "-c:a", "aac", "-b:a", "96k", voice], left());
     }
 
     // 3. పేజీలు వరుసగా (ఒక్కో పేజీ దాని మాట అయ్యేంత సేపు) + మాట → MP4
     const out = join(dir, "today.mp4");
     const pageIn = imgs.flatMap((f, i) => ["-loop", "1", "-framerate", String(FPS), "-t", pageDur[i].toFixed(2), "-i", f]);
     const audioIn = voiced > 0 ? ["-i", voice] : ["-f", "lavfi", "-t", total.toFixed(2), "-i", "anullsrc=channel_layout=mono:sample_rate=24000"];
-    const fit = "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=white,setsar=1,format=yuv420p";
+    // 720×1280: phone, WhatsApp Status లో స్పష్టంగానే; 1080×1920 కంటే 2.25 రెట్లు తక్కువ పని (Vercel 1 CPU)
+const fit = "scale=720:1280:force_original_aspect_ratio=decrease:flags=bicubic,pad=720:1280:(ow-iw)/2:(oh-ih)/2:color=white,setsar=1,format=yuv420p";
     // ఒక్కో slide: మొదట, చివర చిన్న తెల్లని fade (ఒకటి కంటే ఎక్కువ slides ఉంటేనే)
     const fades = (i: number) =>
       imgs.length > 1 && pageDur[i] > FADE * 3
@@ -238,10 +245,12 @@ export async function POST(req: NextRequest) {
         "-t", total.toFixed(2),
         "-movflags", "+faststart",
         out,
-      ]);
+      ], left());
       mp4 = await readFile(out);
-      if (mp4.length <= MAX_OUT_BYTES) break;
+      if (mp4.length <= MAX_OUT_BYTES || left() < 60_000) break;
     }
+    if (mp4.length > MAX_OUT_BYTES + 200_000)
+      return NextResponse.json({ error: "వీడియో చాలా పెద్దదైంది. కొన్ని భాగాలు తగ్గించి మళ్ళీ ప్రయత్నించండి." }, { status: 413 });
     const xVoice = voiced === 0 ? "no" : sources.size > 1 ? "mixed" : [...sources][0];
     return new NextResponse(new Uint8Array(mp4), {
       headers: {
@@ -255,7 +264,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (e) {
-    console.error("[poem-video]", e);
+    console.error("[poem-video]", `${Math.round((Date.now() - started) / 1000)}s`, e);
     return NextResponse.json({ error: "వీడియో తయారు కాలేదు. కొద్దిసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి." }, { status: 500 });
   } finally {
     if (dir) await rm(dir, { recursive: true, force: true }).catch(() => {});
