@@ -299,14 +299,16 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
         slides = await drawTodaySlides(data, specs, (n, t) => show((n / t) * 10, `slides గీస్తున్నాం (${n}/${t})`), q);
         if (slides.reduce((a, b) => a + b.size, 0) < 3_000_000) break;
       }
-      // 2. మాట: ప్రతి slide కి విడిగా /api/tts (ఒకేసారి 4). Microsoft రాక Google వస్తే, మిగతావి నేరుగా Google.
+      // 2. మాట: ప్రతి slide కి విడిగా /api/tts (ఒకేసారి 2: Microsoft తిరస్కరించకుండా).
+      //    Microsoft ఒక్కసారి రాకపోతే ఆపం; వరుసగా 3 సార్లు Google వస్తేనే మిగతావి నేరుగా Google (సమయం వృథా కాకుండా).
       let source: "edge" | "google" = "edge";
+      let googleRun = 0;
       let doneLines = 0;
       const clips: ({ blob: Blob; src: string } | null)[] = new Array(specs.length).fill(null);
       let next = 0;
       show(10, "మాట తయారవుతోంది");
       await Promise.all(
-        Array.from({ length: 4 }, async () => {
+        Array.from({ length: 2 }, async () => {
           while (next < specs.length) {
             const i = next++;
             try {
@@ -317,7 +319,8 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
               });
               const b = r.ok ? await r.blob() : null;
               const src = r.headers.get("X-TTS-Source") ?? source;
-              if (src === "google") source = "google";
+              googleRun = src === "google" ? googleRun + 1 : 0;
+              if (googleRun >= 3) source = "google";
               if (b && b.size > 200) clips[i] = { blob: b, src };
             } catch {
               /* ఈ ఒక్క slide మాట లేకుండా */

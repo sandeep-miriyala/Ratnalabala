@@ -37,18 +37,31 @@ const C = { bg1: "#ffffff", bg2: "#eaf1fb", ink: "#111111", muted: "#3a3a3a", ac
 const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, "")} …` : t);
 const cutSay = (t: string, n: number) => (t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, "")}.` : t);
 
+/* మాట కోసం: ఒంటరి అక్షరాలు కామాలతో కలిపితే గొంతులు ముద్దగా చదువుతాయి / దాటవేస్తాయి.
+   అందుకే ప్రతి అక్షరం ఒక చిన్న వాక్యం (పూర్ణ విరామం), పదంతో పాటు ("అ, అమ్మ లో అ"). */
+function sayLetter(letter: string, kind: string, word?: string): string {
+  return `ఈ రోజు అక్షరం, ${letter}. ఇది ${kind}.${word ? ` ${letter}. ${word} లో ${letter}.` : ""}`;
+}
+function sayGuninta(base: string, forms: string[]): string {
+  return `${base} గుణింతం. ${forms.join(". ")}.`;
+}
+/** "భగవద్గీత 2.47" → "భగవద్గీత, అధ్యాయం రెండు, శ్లోకం నలభై ఏడు" ("2.47" ను అంకెలా చదవకుండా) */
+function sayRef(ref: string): string {
+  return ref.replace(/(\d+)\.(\d+)/, (_, c, v) => `, అధ్యాయం ${numberToTelugu(Number(c))}, శ్లోకం ${numberToTelugu(Number(v))}`);
+}
+
 /** ఈ రోజు భాగాలు → slides (వరుస పోస్టర్‌లాగే). లేని భాగం (సామెత / కథ / గీత / పద్యం) దాటవేస్తాం, సంఖ్యలు వరుసగా. */
 export function todaySlides(d: TodayPoster): SlideSpec[] {
   const l = d.learning;
   const items: Omit<SlideSpec, "kind" | "num">[] = [
-    { label: "అక్షరం", main: l.letter.letter, sub: `${l.letter.kind}${l.letter.picture ? ` · బొమ్మ: ${l.letter.picture.word}` : ""}`, image: l.letter.picture ? "letter" : undefined, say: `ఈ రోజు అక్షరం ${l.letter.letter}. ఇది ${l.letter.kind}.` },
-    { label: "అంకె", main: `${l.number.te}`, sub: `${l.number.n} · ${l.number.word}`, say: `ఈ రోజు అంకె ${l.number.n}, ${l.number.word}.` },
-    { label: "గుణింతం", main: l.guninta.base, sub: l.guninta.forms.join("  "), say: `${l.guninta.base} గుణింతం: ${l.guninta.forms.slice(0, 12).join(", ")}.` },
-    { label: "పదం", main: l.word, sub: [l.wordParts.length > 1 ? l.wordParts.join(" + ") : "", l.related.length ? `ఇంకా: ${l.related.slice(0, 5).join(", ")}` : ""].filter(Boolean).join("\n"), image: "word", say: `ఈ రోజు పదం ${l.word}.${l.related.length ? ` ఇంకా: ${l.related.slice(0, 5).join(", ")}.` : ""}` },
+    { label: "అక్షరం", main: l.letter.letter, sub: `${l.letter.kind}${l.letter.picture ? ` · బొమ్మ: ${l.letter.picture.word}` : ""}`, image: l.letter.picture ? "letter" : undefined, say: sayLetter(l.letter.letter, l.letter.kind, l.letter.picture?.word || l.word) },
+    { label: "అంకె", main: `${l.number.te}`, sub: `${l.number.n} · ${l.number.word}`, say: `ఈ రోజు అంకె ${l.number.word}.` },
+    { label: "గుణింతం", main: l.guninta.base, sub: l.guninta.forms.join("  "), say: sayGuninta(l.guninta.base, l.guninta.forms) },
+    { label: "పదం", main: l.word, sub: [l.wordParts.length > 1 ? l.wordParts.join(" + ") : "", l.related.length ? `ఇంకా: ${l.related.slice(0, 5).join(", ")}` : ""].filter(Boolean).join("\n"), image: "word", say: `ఈ రోజు పదం, ${l.word}. ${l.word}.${l.related.length ? ` ఇలాంటి పదాలు. ${l.related.slice(0, 5).join(". ")}.` : ""}` },
     ...(l.sameta ? [{ label: "సామెత", main: l.sameta.text, sub: `అర్థం: ${l.sameta.meaning}`, say: `సామెత: ${l.sameta.text}. అర్థం: ${l.sameta.meaning}` }] : []),
     ...(l.story ? [{ label: "కథ", main: l.story.title, sub: l.story.moral ? `నీతి: ${l.story.moral}` : cut(l.story.text, 220), image: "kids" as const, say: `కథ, ${l.story.title}.${l.story.moral ? ` నీతి: ${l.story.moral}` : ""}` }] : []),
     ...(d.poem ? [{ label: "పద్యం", main: d.poem.title, sub: `${cut(d.poem.text, 380)}\n— మిరియాల వెంకటరత్నం`, image: "poet" as const, say: `పద్యం, ${d.poem.title}. ${cutSay(d.poem.text, 380)}` }] : []),
-    ...(l.gita ? [{ label: "గీత", main: l.gita.ref, sub: [cut(l.gita.sloka, 240), l.gita.meaning ? `భావం: ${cut(l.gita.meaning, 220)}` : ""].filter(Boolean).join("\n"), say: `గీత, ${l.gita.ref}. ${cutSay(l.gita.sloka, 220)}${l.gita.meaning ? ` భావం: ${cutSay(l.gita.meaning, 220)}` : ""}` }] : []),
+    ...(l.gita ? [{ label: "గీత", main: l.gita.ref, sub: [cut(l.gita.sloka, 240), l.gita.meaning ? `భావం: ${cut(l.gita.meaning, 220)}` : ""].filter(Boolean).join("\n"), say: `గీత, ${sayRef(l.gita.ref)}. ${cutSay(l.gita.sloka, 220)}${l.gita.meaning ? ` భావం: ${cutSay(l.gita.meaning, 220)}` : ""}` }] : []),
     { label: "సంధి", main: `${l.sandhi.before} = ${l.sandhi.after}`, sub: [l.sandhi.name, l.sandhi.meaning ? `అర్థం: ${l.sandhi.meaning}` : ""].filter(Boolean).join("\n"), say: `సంధి, ${l.sandhi.name}. ${l.sandhi.before} అంటే ${l.sandhi.after}.${l.sandhi.meaning ? ` అర్థం: ${l.sandhi.meaning}` : ""}` },
     { label: "సమాసం", main: l.samasa.samasa, sub: `విగ్రహం: ${l.samasa.vigraha}\n${l.samasa.name}`, say: `సమాసం, ${l.samasa.name}. ${l.samasa.samasa}. విగ్రహం: ${l.samasa.vigraha}.` },
     { label: "పంచాంగం", main: d.city || "పంచాంగం", sub: [...d.panchangLines, d.festival ? `ఈ రోజు: ${d.festival}` : ""].filter(Boolean).join("\n"), say: `పంచాంగం${d.city ? `, ${d.city}` : ""}. ${d.panchangLines.join(". ")}.${d.festival ? ` ఈ రోజు ${d.festival}.` : ""}` },

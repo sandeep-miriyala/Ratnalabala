@@ -9,6 +9,7 @@
 
 import { EdgeTTS } from "@andresaya/edge-tts";
 import * as googleTTS from "google-tts-api";
+import { speakableForGoogle, speakableTelugu } from "./teluguSpeakable";
 
 export type Gender = "female" | "male";
 export type TtsSource = "edge" | "google";
@@ -31,7 +32,7 @@ export async function edgeTts(text: string, gender: Gender = DEFAULT_GENDER, tri
   for (let i = 0; i < tries; i++) {
     try {
       const tts = new EdgeTTS();
-      await tts.synthesize(text, EDGE_VOICE[gender], { timeout });
+      await tts.synthesize(speakableTelugu(text), EDGE_VOICE[gender], { timeout });
       const buf = await tts.toBuffer();
       if (buf.length > MIN_AUDIO_BYTES) return buf;
       last = new Error("Edge TTS returned no audio");
@@ -44,7 +45,7 @@ export async function edgeTts(text: string, gender: Gender = DEFAULT_GENDER, tri
 }
 
 export async function googleTts(text: string): Promise<Buffer> {
-  const chunks = await googleTTS.getAllAudioBase64(text, { lang: "te", slow: false, timeout: 15_000 });
+  const chunks = await googleTTS.getAllAudioBase64(speakableForGoogle(text), { lang: "te", slow: false, timeout: 15_000 });
   const buf = Buffer.concat(chunks.map((c) => Buffer.from(c.base64, "base64")));
   if (buf.length <= MIN_AUDIO_BYTES) throw new Error("Google TTS returned no audio");
   return buf;
@@ -60,7 +61,8 @@ export async function teluguSpeech(
   let last: unknown;
   for (const source of order) {
     try {
-      const audio = source === "edge" ? await edgeTts(text, gender) : await googleTts(text);
+      // Microsoft ఒక్కోసారి మొదటి ప్రయత్నం తిరస్కరిస్తుంది: రెండుసార్లు (10 సెకన్ల చొప్పున)
+      const audio = source === "edge" ? await edgeTts(text, gender, 2, 10_000) : await googleTts(text);
       return { audio, source };
     } catch (e) {
       last = e;

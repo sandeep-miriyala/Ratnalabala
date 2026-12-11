@@ -27,6 +27,12 @@ test("వీడియో: తెలుగు % ప్రగతి, ప్రత�
   await expect(bar).toContainText(/[౦-౯]+%/); // తెలుగు అంకెలు (పోస్టర్ అంకెలు default తెలుగు)
   await expect(page.locator("#rb-video-preview video")).toBeVisible({ timeout: 150_000 });
   await expect(page.getByRole("heading", { name: /వీడియో సిద్ధం/ })).toBeVisible();
+  // మాట: అక్షరం పదంతో, గుణింతం ప్రతి రూపం విడి వాక్యం (కామాల జాబితా కాదు), అంకె అంకెలతో కాదు
+  const all = said.join("\n");
+  console.log(said.slice(0, 6).join("\n"));
+  expect(all).toMatch(/ఈ రోజు అక్షరం, \S+\. ఇది (అచ్చు|హల్లు)\./);
+  expect(all).toMatch(/గుణింతం\. \S+\. \S+ా\. \S+ి\./);
+  expect(all).not.toMatch(/ఈ రోజు అంకె \d/);
   await expect(page.locator("#rb-video-preview").getByRole("button", { name: /WhatsApp లో పంపండి/ })).toBeVisible();
   await expect(page.locator("#rb-video-preview").getByRole("button", { name: "డౌన్‌లోడ్" })).toBeVisible();
   // శీర్షిక + కనీసం 14 భాగాలు + ముగింపు; ప్రతి slide కి ఒక మాట
