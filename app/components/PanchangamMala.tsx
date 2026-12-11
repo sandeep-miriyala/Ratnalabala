@@ -24,7 +24,8 @@ import {
 } from "@yuktishaalaa/yuktai/icons";
 import { calcForDate, rawAtSunrise, MONTH_TE, VARA_FULL } from "@/lib/panchangam/engine";
 import { monthDays, type CalDay, type Mark } from "@/lib/panchangam/festivals";
-import { CITIES, savedLocation, saveLocation, locateMe, type Loc, type LocateError } from "@/lib/tithulu/tithulu";
+import { savedLocation, saveLocation, locateMe, type Loc, type LocateError } from "@/lib/tithulu/tithulu";
+import { ALL_PLACES, INDIA_PLACES, isIndiaTime, placesForDevice } from "@/lib/panchangam/places";
 
 const WEEK_SHORT = ["ఆది", "సోమ", "మంగళ", "బుధ", "గురు", "శుక్ర", "శని"];
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -112,6 +113,10 @@ export default function PanchangamMala() {
   const lead = new Date(view.y, view.m, 1).getDay(); // ఆదివారం నుంచి ఖాళీ గడులు
   const festivals = days.filter((x) => x.marks.length);
   const cityName = loc?.city ?? "హైదరాబాద్";
+  // జాబితా: భారత్‌లో భారత ఊర్లు; విదేశాల్లో ముందు ఫోన్ time zone లోని నగరాలు, తర్వాత భారత్
+  const india = isIndiaTime();
+  const near = india ? [] : placesForDevice();
+  const listed = (c: string | undefined) => ALL_PLACES.some((x) => x.city === c);
 
   return (
     <main className="rb-container rb-pan">
@@ -139,16 +144,23 @@ export default function PanchangamMala() {
             <PinIcon size={18} aria-hidden="true" />
             <span className="rb-sr-only">ఊరు (సూర్యోదయం దీన్ని బట్టి)</span>
             <select
-              value={!loc ? "హైదరాబాద్" : CITIES.some((c) => c.city === loc.city) ? loc.city : "__me"}
+              value={!loc ? "హైదరాబాద్" : listed(loc.city) ? loc.city : "__me"}
               onChange={(e) => {
                 if (e.target.value === "__me") return void myLocation();
-                const c = CITIES.find((x) => x.city === e.target.value);
-                changeLoc(c && c.city !== "హైదరాబాద్" ? c : null);
+                const c = ALL_PLACES.find((x) => x.city === e.target.value);
+                changeLoc(c && !(india && c.city === "హైదరాబాద్") ? { city: c.city, lat: c.lat, lng: c.lng } : null);
                 setGeo("idle");
               }}
             >
-              {CITIES.map((c) => <option key={c.city} value={c.city}>{c.city}</option>)}
-              {loc && !CITIES.some((c) => c.city === loc.city) && <option value="__me">{loc.city ?? "మీ ప్రదేశం"}</option>}
+              {near.length > 0 && (
+                <optgroup label="మీ ప్రాంతం">
+                  {near.map((c) => <option key={c.city} value={c.city}>{c.city}</option>)}
+                </optgroup>
+              )}
+              <optgroup label={india ? "ఊర్లు" : "భారత్ (మీ ఫోన్ గడియారంలో)"}>
+                {INDIA_PLACES.map((c) => <option key={c.city} value={c.city}>{c.city}</option>)}
+              </optgroup>
+              {loc && !listed(loc.city) && <option value="__me">{loc.city ?? "మీ ప్రదేశం"}</option>}
             </select>
           </label>
           <button type="button" className="rb-pan-btn rb-pan-btn--loc" onClick={() => void myLocation()} disabled={geo === "wait"} aria-busy={geo === "wait"}>
@@ -156,6 +168,11 @@ export default function PanchangamMala() {
           </button>
         </div>
       </div>
+      {geo === "idle" && loc?.guess && (
+        <p className="rb-pan-note" role="status">
+          మీ ఫోన్ సమయం ప్రకారం {loc.city} అనుకుని లెక్కించాం. ఖచ్చితమైన సూర్యోదయం, రాహుకాలం కోసం &quot;నా ప్రదేశం&quot; నొక్కండి.
+        </p>
+      )}
       {geo === "wait" && <p className="rb-pan-note" role="status">మీ ప్రదేశం కనుక్కుంటోంది… (ఫోన్ అనుమతి అడిగితే &quot;అనుమతించు&quot; నొక్కండి)</p>}
       {geo === "found" && loc && <p className="rb-pan-note" role="status">{loc.city} సూర్యోదయం ప్రకారం పంచాంగం చూపిస్తున్నాం. ప్రదేశం ఈ పరికరంలోనే ఉంటుంది.</p>}
       {geo === "denied" && (

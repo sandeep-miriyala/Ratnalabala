@@ -1,10 +1,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// పంచాంగం engine — వాజసనేయీ సంధ్యావందనం (PanchangaCard.tsx, calcForDate) నుంచి తీసుకున్నది.
+// పంచాంగం engine — వాజసనేయీ సంధ్యావందనం (PanchangaCard.tsx, calcForDate) నుంచి తీసుకున్నది (V = R: అదే code).
+// Rust → WASM (public/wasm/vs_panchang.wasm, lib/panchangam/wasm.ts) సిద్ధమైతే అదే, లేకపోతే ఇదే TypeScript — ఒకే ఫలితాలు.
 // సూర్య, చంద్ర స్థానాలు (Meeus, చంద్రుడికి 50 పదాలు), లాహిరీ అయనాంశ, సూర్యోదయ తిథి,
 // నక్షత్రం, యోగం, కరణం, అమాంత మాసం (అధిక / నిజ), సంవత్సరం, రాహుకాలం, వర్జ్యం …
 // లెక్కలన్నీ ఈ పరికరంలోనే — ఏ server కీ ఏమీ వెళ్ళదు.
 // ─────────────────────────────────────────────────────────────────────────────
 /* eslint-disable */
+import { getPanchangWasm, wasmNewMoons } from "./wasm";
+import { defaultPlace } from "./places";
 export const VARA_SHORT   = ["ఆది","సోమ","మంగళ","బుధ","గురు","శుక్ర","శని"];
 export const VARA_FULL    = ["ఆదివారం","సోమవారం","మంగళవారం","బుధవారం","గురువారం","శుక్రవారం","శనివారం"];
 const VARA_TE_LONG = ["భాను వాసరే","సోమ వాసరే","మంగళ వాసరే","బుధ వాసరే","గురు వాసరే","శుక్ర వాసరే","శని వాసరే"];
@@ -88,12 +91,14 @@ export function tithiAtTime(dt: Date) {
 }
 const jdToDate=(jd:number)=>new Date((jd-2440587.5)*86400000);
 function sunLon(jd: number): number {
+  const w=getPanchangWasm(); if(w)return w.sun_lon(jd);
   const T=(jd-2451545)/36525;
   const L0=mod360(280.46646+36000.76983*T);
   const M=mod360(357.52911+35999.05029*T), Mr=toRad(M);
   return mod360(L0+(1.914602-0.004817*T)*Math.sin(Mr)+0.019993*Math.sin(2*Mr)+0.000289*Math.sin(3*Mr));
 }
 function moonLon(jd: number): number {
+  const w=getPanchangWasm(); if(w)return w.moon_lon(jd);
   const T=(jd-2451545)/36525,T2=T*T,T3=T2*T,T4=T3*T;
   const Lp=mod360(218.3164477+481267.88123421*T-0.0015786*T2+T3/538841-T4/65194000);
   const D=mod360(297.8501921+445267.1114034*T-0.0018819*T2+T3/545868-T4/113065000);
@@ -174,6 +179,8 @@ function getTeluguMasaIdx(dt: Date): number {
 // ══════════════════════════════════════════════
 const _nmWindows=new Map<number,number[]>();
 function scanNewMoons(startJD:number,endJD:number):number[]{
+  const w=getPanchangWasm();
+  if(w)return wasmNewMoons(w,startJD,endJD);
   const list:number[]=[];
   let prev=mod360(moonLon(startJD)-sunLon(startJD));
   for(let jd=startJD+1;jd<endJD;jd+=1){
@@ -233,7 +240,9 @@ function getMasaIndex(dt: Date, mIdx?: number): number {
 }
 
 // ── Sunrise / Sunset ──────────────────────────────────────────────────────
-function getSunriseSunset(dt: Date,userLat=17.385,userLon=78.486):{sr:number;ss:number}{
+function getSunriseSunset(dt: Date,userLat?:number,userLon?:number):{sr:number;ss:number}{
+  // ప్రదేశం ఇవ్వకపోతే: భారత్‌లో హైదరాబాద్ (ముందులాగే); విదేశాల్లో ఫోన్ time zone లోని నగరం (lib/panchangam/places.ts)
+  if(userLat==null||userLon==null){const d=defaultPlace(dt);userLat=d.lat;userLon=d.lng;}
   const tz=-dt.getTimezoneOffset()/60;
   const noon=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate(),12,0,0);
   const jd=julianDay(noon),n=jd-2451545.0;
@@ -265,6 +274,8 @@ const tithiNo=(jd:number)=>{const{s,m}=sid(jd);return Math.floor(mod360(m-s)/12)
 const nakNo  =(jd:number)=>Math.floor(sid(jd).m/(360/27));
 const yogaNo =(jd:number)=>{const{s,m}=sid(jd);return Math.floor(mod360(s+m)/(360/27));};
 function findChange(startJD:number,fn:(jd:number)=>number):number{
+  const w=getPanchangWasm();
+  if(w){const kind=fn===tithiNo?0:fn===nakNo?1:fn===yogaNo?2:-1; if(kind>=0)return w.find_change(startJD,kind);}
   const v0=fn(startJD);let lo=startJD,hi=startJD;
   for(let i=0;i<120;i++){hi=lo+1/48;if(fn(hi)!==v0)break;lo=hi;}   // 30-min steps, up to 60 h
   for(let i=0;i<30;i++){const mid=(lo+hi)/2;if(fn(mid)===v0)lo=mid;else hi=mid;}

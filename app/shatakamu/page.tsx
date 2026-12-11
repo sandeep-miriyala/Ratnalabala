@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useMemo, useState } from "react";
 import {
   Box,
@@ -118,7 +119,7 @@ export default function PoemsPage() {
 
       {/* 🌼 Tagline */}
       <Typography align="center" sx={{ mt: 1, mb: 2, opacity: 0.85 }}>
-        📖 చదవండి &nbsp;–&nbsp; 🎧 వినండి &nbsp;–&nbsp; 📤 పంచుకోండి
+        <EmojiIcon e="📖" />చదవండి &nbsp;–&nbsp; <EmojiIcon e="🎧" />వినండి &nbsp;–&nbsp; <EmojiIcon e="📤" />పంచుకోండి
       </Typography>
 
       {/* 🧠 Description */}
@@ -165,7 +166,7 @@ export default function PoemsPage() {
                       justifyContent: "center",
                     }}
                   >
-                    {feature.icon}
+                    {typeof feature.icon === "string" ? <EmojiIcon e={feature.icon} /> : feature.icon}
                   </Box>
                   <Box>
                     <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5, fontSize: "1rem" }}>
@@ -190,9 +191,9 @@ export default function PoemsPage() {
         alignItems="center"
         sx={{ mb: 3 }}
       >
-        <Chip label={`📚 శతకములు: ${totalCollections}`} variant="outlined" />
-        <Chip label={`🧮 మొత్తం పద్యాలు: ${totalPoemsAll}`} color="success" variant="outlined" />
-        <Chip label="✨ సంప్రదాయం × సాంకేతికత" variant="outlined" />
+        <Chip label={`శతకములు: ${totalCollections}`} variant="outlined" />
+        <Chip label={`మొత్తం పద్యాలు: ${totalPoemsAll}`} color="success" variant="outlined" />
+        <Chip label="సంప్రదాయం × సాంకేతికత" variant="outlined" />
       </Stack>
 
       {/* ⚙️ Workflow + Technologies */}
@@ -312,8 +313,8 @@ export default function PoemsPage() {
         alignItems="center"
         sx={{ mb: 3 }}
       >
-        <Chip label={`📘 ఈ శతకంలో పద్యాలు: ${displayTotalPoems}`} color="primary" variant="outlined" />
-        <Chip label={`✍️ కవి: ${authorsToText(selected.authors)}`} variant="outlined" />
+        <Chip label={`ఈ శతకంలో పద్యాలు: ${displayTotalPoems}`} color="primary" variant="outlined" />
+        <Chip label={`కవి: ${authorsToText(selected.authors)}`} variant="outlined" />
       </Stack>
 
       <Divider sx={{ mb: 3 }} />

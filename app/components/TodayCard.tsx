@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 // ─────────────────────────────────────────────────────────────────────────────
 // ముఖ పేజీ "ఈ రోజు తెలుగు నేర్చుకుందాం" — ఒక చిన్న పాఠం, వరుస జాబితాగా:
 //   తేదీ · పాఠం సమయం · ఈ రోజు నేర్చుకున్న సమయం · పూర్తి అయినవి (✓)
@@ -437,19 +438,19 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
         <header className="rb-lesson__head">
           <h2 id="today-h" className="rb-lesson__title">ఈ రోజు తెలుగు నేర్చుకుందాం</h2>
           <ul className="rb-lesson__meta">
-            <li>📅 {dateLine}</li>
-            <li>⏱ పాఠం సుమారు {LESSON_MINUTES} నిమిషాలు</li>
-            <li>📖 ఈ రోజు మీరు నేర్చుకున్నది: <b>{teluguDuration(seconds.data ?? 0)}</b></li>
+            <li><EmojiIcon e="📅" />{dateLine}</li>
+            <li><EmojiIcon e="⏱" />పాఠం సుమారు {LESSON_MINUTES} నిమిషాలు</li>
+            <li><EmojiIcon e="📖" />ఈ రోజు మీరు నేర్చుకున్నది: <b>{teluguDuration(seconds.data ?? 0)}</b></li>
           </ul>
           {/* పాఠం ప్రణాళిక: డిఫాల్ట్‌గా మొదటిసారి తెరిచిన రోజు నుంచి; పాఠకుడు మార్చుకోవచ్చు */}
           <details className="rb-lesson__plan">
             <summary>
-              📘 <b>పాఠం {lessonNo}</b> · {lessonNo === 1 ? "ఈ రోజే మొదలు" : `${startLabel} నుంచి`} <span className="rb-lesson__plan-edit">మార్చండి</span>
+              <EmojiIcon e="📘" /><b>పాఠం {lessonNo}</b> · {lessonNo === 1 ? "ఈ రోజే మొదలు" : `${startLabel} నుంచి`} <span className="rb-lesson__plan-edit">మార్చండి</span>
             </summary>
             <div className="rb-lesson__plan-body">
               <p>రోజుకొక పాఠం, అక్షరం &ldquo;అ&rdquo; నుంచి వరుసగా. మీకు నచ్చిన రోజు నుంచి మొదలుపెట్టవచ్చు. (ఈ పరికరంలోనే గుర్తుంటుంది)</p>
               <button type="button" className="rb-today-btn" onClick={() => changeStart(day)} disabled={lessonNo === 1}>
-                🔄 ఈ రోజు నుంచి మళ్ళీ మొదలు (పాఠం 1 = అ)
+                <EmojiIcon e="🔄" />ఈ రోజు నుంచి మళ్ళీ మొదలు (పాఠం 1 = అ)
               </button>
               <fieldset className="rb-lesson__plan-date">
                 <legend>లేదా పాఠం 1 ఏ రోజు నుంచో ఎంచుకోండి:</legend>

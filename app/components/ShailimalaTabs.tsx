@@ -40,11 +40,11 @@ const mb = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1
 const ext = (file: string) => file.split(".").pop()?.toUpperCase() ?? "";
 
 const TABS = [
-  { id: "fonts", label: "🔤 ఫాంట్లు" },
-  { id: "books", label: "📚 పుస్తకాలు" },
-  { id: "apk", label: "📱 Android యాప్" },
-  { id: "music", label: "🎵 సంగీతం" },
-  { id: "videos", label: "🎬 వీడియోలు" },
+  { id: "fonts", label: "ఫాంట్లు" },
+  { id: "books", label: "పుస్తకాలు" },
+  { id: "apk", label: "Android యాప్" },
+  { id: "music", label: "సంగీతం" },
+  { id: "videos", label: "వీడియోలు" },
 ] as const;
 
 /* Only one audio/video plays at a time across the whole page */
@@ -264,15 +264,15 @@ function groupFonts(files: string[]): FontRow[] {
 
 const INSTALL = [
   {
-    os: "🪟 Windows కంప్యూటర్",
+    os: "Windows కంప్యూటర్",
     steps: ["డౌన్‌లోడ్ అయిన .ttf ఫైల్‌పై కుడి క్లిక్ చేయండి.", '"Install" (లేదా "అందరు వాడుకరులకు ఇన్‌స్టాల్") నొక్కండి.', "Word / PowerPoint మూసి మళ్ళీ తెరవండి — ఫాంట్ జాబితాలో కనిపిస్తుంది."],
   },
   {
-    os: "🍎 Mac కంప్యూటర్",
+    os: "Mac కంప్యూటర్",
     steps: ["ఫైల్‌ను రెండుసార్లు నొక్కండి — Font Book తెరుచుకుంటుంది.", '"Install Font" నొక్కండి.', "Pages / Word మళ్ళీ తెరవండి."],
   },
   {
-    os: "🤖 Android ఫోన్",
+    os: "Android ఫోన్",
     steps: [
       "Samsung: Settings → Display → Font style లో కొన్ని ఫాంట్లు మాత్రమే మార్చవచ్చు; బయటి .ttf కోసం zFont 3 లాంటి యాప్ కావాలి.",
       'చాలా ఫోన్లలో మొత్తం ఫోన్ ఫాంట్ మార్చలేం — కానీ PixelLab, Canva, Kinemaster లాంటి యాప్‌లలో "ఫాంట్ జోడించు" తో ఈ .ttf వాడవచ్చు.',
@@ -280,7 +280,7 @@ const INSTALL = [
     ],
   },
   {
-    os: "📱 iPhone / iPad",
+    os: "iPhone / iPad",
     steps: ['App Store నుంచి "iFont" లాంటి ఉచిత యాప్ తెచ్చుకోండి.', 'ఫైల్‌ను ఆ యాప్‌లో తెరిచి "Install" నొక్కండి → Settings లో Profile ను అనుమతించండి.', "Pages, Keynote లాంటి యాప్‌లలో ఆ ఫాంట్ కనిపిస్తుంది."],
   },
 ];
@@ -327,7 +327,7 @@ function FontsTab({ files }: { files: string[] }) {
   );
 }
 
-/* ═══════════════ 📚 BOOKS ═══════════════ */
+/* ═══════════════ BOOKS ═══════════════ */
 
 type BookRow = { id: string; name: string; kind: string; file: string };
 
@@ -373,7 +373,7 @@ function BooksTab({ files }: { files: string[] }) {
   );
 }
 
-/* ═══════════════ 📱 ANDROID APP ═══════════════ */
+/* ═══════════════ ANDROID APP ═══════════════ */
 
 function ApkTab({ apk }: { apk: ApkInfo }) {
   if (!apk) return <Empty text="Android యాప్ త్వరలో ఇక్కడ చేరుతుంది." />;
@@ -381,7 +381,7 @@ function ApkTab({ apk }: { apk: ApkInfo }) {
     <div className="rb-stack rb-stack--lg">
       <div className="rb-card rb-apk">
         <div className="rb-apk__icon" aria-hidden>
-          📱
+         
         </div>
         <h3 className="rb-card__title">రత్నాలబాల – జ్ఞానమాల Android యాప్</h3>
         <p className="rb-apk__meta">ఉచితం · {mb(apk.size)} · Android 7 లేదా ఆపై</p>
@@ -395,7 +395,7 @@ function ApkTab({ apk }: { apk: ApkInfo }) {
         >
           యాప్ డౌన్‌లోడ్ చేయండి
         </Button>
-        <p className="rb-apk__hint">iPhone వాడేవారు: యాప్ అవసరం లేదు — Safari లో ఈ సైట్ తెరిచి Share ⬆ → &ldquo;Add to Home Screen&rdquo;.</p>
+        <p className="rb-apk__hint">iPhone వాడేవారు: యాప్ అవసరం లేదు — Safari లో ఈ సైట్ తెరిచి Share → &ldquo;Add to Home Screen&rdquo;.</p>
       </div>
 
       <div className="rb-card">
@@ -411,14 +411,14 @@ function ApkTab({ apk }: { apk: ApkInfo }) {
       </div>
 
       <div className="rb-note">
-        <strong>🔒 భద్రత: </strong>
+        <strong>భద్రత: </strong>
         ఈ యాప్‌ను <strong>ratnalabala.vercel.app</strong> నుంచి మాత్రమే తీసుకోండి — WhatsApp లో వచ్చే APK ఫైళ్ళను నమ్మవద్దు. ఇన్‌స్టాల్ అయ్యాక &ldquo;తెలియని యాప్‌లు&rdquo; అనుమతిని మళ్ళీ ఆఫ్ చేయడం మంచిది. యాప్ మీ ఫోటోలు, కాంటాక్టులు, SMS ఏవీ అడగదు.
       </div>
     </div>
   );
 }
 
-/* ═══════════════ 🎵 MUSIC / RINGTONES ═══════════════ */
+/* ═══════════════ MUSIC / RINGTONES ═══════════════ */
 
 type TrackRow = { id: string; name: string; kind: string; size: number; file: string };
 
@@ -431,7 +431,7 @@ const TRACK_COLUMNS: GridColumn<TrackRow>[] = [
 
 const RINGTONE = [
   {
-    os: "🤖 Android ఫోన్",
+    os: "Android ఫోన్",
     steps: [
       'పైన "డౌన్‌లోడ్" నొక్కండి — పాట ఫోన్‌లోని Downloads కి వస్తుంది.',
       "Settings → Sound (ధ్వని) → Phone ringtone (రింగ్‌టోన్) తెరవండి.",
@@ -440,7 +440,7 @@ const RINGTONE = [
     ],
   },
   {
-    os: "📱 iPhone",
+    os: "iPhone",
     steps: [
       "iPhone లో నేరుగా MP3 రింగ్‌టోన్ పెట్టలేం — Apple ఉచిత యాప్ GarageBand కావాలి.",
       "పాటను Files లో దాచుకోండి → GarageBand తెరిచి కొత్త పాట → Loop (⟳) గుర్తు → Files నుంచి ఆ పాటను లాగండి.",
@@ -454,7 +454,7 @@ function MusicTab({ tracks }: { tracks: MediaFile[] }) {
   return (
     <div className="rb-stack rb-stack--lg">
       <div className="rb-note">
-        🎶 ఈ పాటలన్నీ <strong>Suno AI</strong> (కృత్రిమ మేధ సంగీత సాధనం) తో మేమే తయారుచేశాం. వినండి, డౌన్‌లోడ్ చేసి మీ ఫోన్ <strong>రింగ్‌టోన్</strong>, అలారం, WhatsApp స్టేటస్ పాటగా ఉచితంగా వాడుకోండి. ఒకదాన్ని ప్లే చేస్తే మిగతావి తానే ఆగిపోతాయి.
+        ఈ పాటలన్నీ <strong>Suno AI</strong> (కృత్రిమ మేధ సంగీత సాధనం) తో మేమే తయారుచేశాం. వినండి, డౌన్‌లోడ్ చేసి మీ ఫోన్ <strong>రింగ్‌టోన్</strong>, అలారం, WhatsApp స్టేటస్ పాటగా ఉచితంగా వాడుకోండి. ఒకదాన్ని ప్లే చేస్తే మిగతావి తానే ఆగిపోతాయి.
       </div>
       {tracks.length ? (
         <YGrid<TrackRow>
@@ -474,7 +474,7 @@ function MusicTab({ tracks }: { tracks: MediaFile[] }) {
   );
 }
 
-/* ═══════════════ 🎬 VIDEOS ═══════════════ */
+/* ═══════════════ VIDEOS ═══════════════ */
 
 type VideoRow = { id: string; name: string; size: number; file: string };
 
@@ -492,7 +492,7 @@ function VideosTab({ videos }: { videos: MediaFile[] }) {
   if (!videos.length) return <Empty text="వీడియోలు త్వరలో ఇక్కడ చేరతాయి." />;
   return (
     <div className="rb-stack">
-      <p className="rb-lede">AI తో తయారుచేసిన మా వీడియోలు. ▶ నొక్కితే ఇక్కడే ప్లే అవుతుంది; ⛶ తో పూర్తి తెర. ఒకటి ప్లే చేస్తే మిగతావి ఆగిపోతాయి.</p>
+      <p className="rb-lede">AI తో తయారుచేసిన మా వీడియోలు. ▶ నొక్కితే ఇక్కడే ప్లే అవుతుంది; తో పూర్తి తెర. ఒకటి ప్లే చేస్తే మిగతావి ఆగిపోతాయి.</p>
       <YGrid<VideoRow>
         data={videos.map((v) => ({ id: v.name, name: pretty(v.name), size: v.size, file: v.name }))}
         columns={VIDEO_COLUMNS}

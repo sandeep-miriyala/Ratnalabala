@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import {
   Box,
@@ -300,7 +301,7 @@ export default function Swaramala() {
           color: "secondary.main",
         }}
       >
-        ✨ AI సాధనలు
+        <EmojiIcon e="✨" />AI సాధనలు
       </Button>
 
       <Collapse in={voiceOpen}>

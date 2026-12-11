@@ -1,3 +1,4 @@
+import EmojiIcon from "@/app/components/EmojiIcon";
 // app/shailimala/page.tsx
 /* ═══════════════════════════════════════════════════════════════
    శైలిమాల — తెలుగు ఫాంట్లు, పుస్తకాలు, Android యాప్, సంగీతం, వీడియోలు
@@ -99,10 +100,10 @@ export default async function ShailimalaPage() {
           {/* counts */}
           <ul className="rb-shaili-chips" aria-label="ఈ పేజీలో ఉన్నవి">
             <li className="rb-shaili-chip">
-              🔤 {fontCount} ఫాంట్లు
+              <EmojiIcon e="🔤" />{fontCount} ఫాంట్లు
             </li>
             <li className="rb-shaili-chip">
-              📚 {bookFiles.length} పుస్తకాలు
+              <EmojiIcon e="📚" />{bookFiles.length} పుస్తకాలు
             </li>
             {apk && (
               <li>
@@ -110,7 +111,7 @@ export default async function ShailimalaPage() {
                   href="#apk"
                   className="rb-shaili-chip rb-shaili-chip--link"
                 >
-                  📱 Android యాప్
+                  <EmojiIcon e="📱" />Android యాప్
                 </a>
               </li>
             )}
@@ -120,7 +121,7 @@ export default async function ShailimalaPage() {
                   href="#music"
                   className="rb-shaili-chip rb-shaili-chip--link"
                 >
-                  🎵 {music.length} రింగ్‌టోన్లు
+                  <EmojiIcon e="🎵" />{music.length} రింగ్‌టోన్లు
                 </a>
               </li>
             )}
@@ -130,11 +131,11 @@ export default async function ShailimalaPage() {
                   href="#videos"
                   className="rb-shaili-chip rb-shaili-chip--link"
                 >
-                  🎬 {videos.length} వీడియోలు
+                  <EmojiIcon e="🎬" />{videos.length} వీడియోలు
                 </a>
               </li>
             )}
-            <li className="rb-shaili-chip">💯 అన్నీ ఉచితం</li>
+            <li className="rb-shaili-chip"><EmojiIcon e="💯" />అన్నీ ఉచితం</li>
           </ul>
 
           <p className="rb-shaili-text">
@@ -156,7 +157,7 @@ export default async function ShailimalaPage() {
             aria-label="కృతజ్ఞతలు"
             className="rb-shaili-box rb-shaili-box--accent"
           >
-            🙏 తెలుగు లిపికి ఆధునిక యూనికోడ్ ఓపెన్‌టైప్ సాంకేతికతను జోడించి ఉచితంగా అందించిన <strong>అప్పాజీ అంబరీష గారికి</strong>, ఇతర
+            <EmojiIcon e="🙏" />తెలుగు లిపికి ఆధునిక యూనికోడ్ ఓపెన్‌టైప్ సాంకేతికతను జోడించి ఉచితంగా అందించిన <strong>అప్పాజీ అంబరీష గారికి</strong>, ఇతర
             ఫాంట్ రూపకర్తలందరికీ &lsquo;రత్నాలబాల–జ్ఞానమాల&rsquo; తరపున హృదయపూర్వక ధన్యవాదాలు.
           </aside>
         </header>
@@ -185,7 +186,7 @@ export default async function ShailimalaPage() {
 
           {/* try without installing */}
           <p className="rb-shaili-box">
-            💡 <strong>ఇన్‌స్టాల్ చేయకుండానే వాడాలా?</strong> ఈ ఫాంట్లన్నీ మా సైట్‌లోనే పనిచేస్తాయి — పైన ఉన్న ఫాంట్ ఎంపికలో మార్చుకోండి, లేదా{" "}
+            <EmojiIcon e="💡" /><strong>ఇన్‌స్టాల్ చేయకుండానే వాడాలా?</strong> ఈ ఫాంట్లన్నీ మా సైట్‌లోనే పనిచేస్తాయి — పైన ఉన్న ఫాంట్ ఎంపికలో మార్చుకోండి, లేదా{" "}
             <Link
               href="/khatiMala"
               className="rb-shaili-link"

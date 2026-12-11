@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Box,
@@ -57,7 +58,7 @@ const MIN_RECORDING_MS = 500;
 
 const MSG = {
   unsupported: "ఈ బ్రౌజర్‌లో రికార్డింగ్ సాధ్యం కాదు. Chrome లేదా Safari తాజా వెర్షన్ వాడండి.",
-  denied: "మైక్రోఫోన్ అనుమతి లేదు. అడ్రస్ బార్‌లోని 🔒 గుర్తు నొక్కి, మైక్రోఫోన్‌ను 'అనుమతించు' చేయండి.",
+  denied: "మైక్రోఫోన్ అనుమతి లేదు. అడ్రస్ బార్‌లోని గుర్తు నొక్కి, మైక్రోఫోన్‌ను 'అనుమతించు' చేయండి.",
   noMic: "మైక్రోఫోన్ కనిపించలేదు. ఇయర్‌ఫోన్ లేదా మైక్ కనెక్ట్ చేసి మళ్ళీ ప్రయత్నించండి.",
   micBusy: "మైక్రోఫోన్‌ని వేరే యాప్ వాడుతోంది. ఆ యాప్ మూసి మళ్ళీ ప్రయత్నించండి.",
   tooShort: "రికార్డింగ్ చాలా చిన్నది. రికార్డ్ నొక్కి, అక్షరం, పదం చెప్పి, ఆపండి.",
@@ -713,7 +714,7 @@ export default function FamilyVoiceRecorder({ open, onClose, startLetter }: Prop
             </Box>
 
             <Typography variant="caption" color="text.secondary" sx={{ textAlign: "center" }}>
-              🔒 రికార్డింగ్‌లు ఈ ఫోన్/కంప్యూటర్‌లోనే ఉంటాయి. ఎక్కడికీ అప్‌లోడ్ అవ్వవు.
+              <EmojiIcon e="🔒" />రికార్డింగ్‌లు ఈ ఫోన్/కంప్యూటర్‌లోనే ఉంటాయి. ఎక్కడికీ అప్‌లోడ్ అవ్వవు.
             </Typography>
           </Stack>
         )}

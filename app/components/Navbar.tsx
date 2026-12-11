@@ -12,6 +12,7 @@
    • Cache Components: usePathname() <Suspense> లో
    ═══════════════════════════════════════════════════════════════ */
 
+import NavColorPicker from "@/app/components/NavColorPicker";
 import { AppBar, Toolbar, IconButton, Drawer, List, ListItem, ListItemText, Divider, Button, Popover, ListItemButton, Tooltip, InputBase } from "@yuktishaalaa/yuktai/ui";
 import { Menu as MenuIcon } from "@/lib/yuktai-icons";
 import { CloseRounded as CloseRoundedIcon } from "@/lib/yuktai-icons";
@@ -264,6 +265,7 @@ function DesktopNav({ compact, pathname, withFavorite }: { compact: boolean; pat
 
       {withFavorite && <ModuleFavoriteButton />}
       <StyleToggle compact={compact} />
+      <NavColorPicker variant="bar" />
       <ThemeToggleButton variant={compact ? "icon" : "bar"} />
       <UserButton variant={compact ? "compact" : "bar"} />
     </>
@@ -343,6 +345,7 @@ function NavDrawer({ open, onClose, pathname }: { open: boolean; onClose: () => 
 
           <Divider className="rb-drawer__divider" />
           <ThemeToggleButton variant="list" />
+          <NavColorPicker variant="list" />
           <ListItemButton component="a" href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" onClick={onClose} className="rb-drawer__row">
             <ChatBubbleOutlineRoundedIcon />
             <ListItemText primary="అభిప్రాయం చెప్పండి" secondary="కొత్త ట్యాబ్‌లో తెరుచుకుంటుంది" />

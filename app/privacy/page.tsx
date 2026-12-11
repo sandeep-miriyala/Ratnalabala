@@ -49,7 +49,7 @@ export default function PrivacyPage() {
             గొంతు (వినండి), ఫైల్ నుంచి అక్షరాలు వంటి సేవలకు రోజువారీ పరిమితి కోసం మాత్రమే: మీ IP నుంచి చేసిన ఒక రోజు &ldquo;hash&rdquo; (తిరిగి IP గా మార్చలేని సంఖ్య)
             మరియు ఆ రోజు ఎన్నిసార్లు అనే లెక్క. ఇది 2 రోజుల్లో తనంతట తానే తొలగుతుంది.
           </li>
-          <li>మీ ఫాంట్, అక్షర పరిమాణం, ఇష్టమైనవి, పంచాంగం ఊరు / ప్రదేశం మీ పరికరంలోనే ఉంటాయి. ప్రదేశం మా సర్వర్‌కు పంపము.</li>
+          <li>మీ ఫాంట్, అక్షర పరిమాణం, మెనూ రంగు, ఇష్టమైనవి, పంచాంగం ఊరు / ప్రదేశం మీ పరికరంలోనే ఉంటాయి. ప్రదేశం మా సర్వర్‌కు పంపము. &ldquo;నా ప్రదేశం&rdquo; నొక్కినప్పుడు మాత్రమే, ఊరి పేరు తెలుగులో చూపడానికి సుమారు ప్రదేశం (సుమారు 100 మీటర్ల వరకు) OpenStreetMap (Nominatim) కు వెళ్తుంది.</li>
           <li>
             ప్రవేశించినవారికి మాత్రమే: ఆటల నక్షత్రాలు, స్థాయిలు, &ldquo;నా చదువు&rdquo; (చదివినవి, ఇష్టమైనవి) మీ ఖాతాలో కూడా దాచుతాం,
             ఫోన్ మారినా పోకుండా. ఖాతా తొలగిస్తే ఇవీ పోతాయి.
@@ -93,7 +93,7 @@ export default function PrivacyPage() {
           time from the account menu (&ldquo;Delete my account&rdquo;). Signed-in readers can also send writings
           (text or PDF) that become public only after admin approval, and their game stars and reading list are saved to the account. Without
           signing in, we keep only anonymous page statistics (for daily limits on voice and file services we keep a one-day, non-reversible
-          hash of your IP address and a count, deleted after two days); your font, favourites and location stay on your device. We use Google Analytics,
+          hash of your IP address and a count, deleted after two days); your font, menu colour, favourites and location stay on your device (only when you tap “my location” is a rounded position sent to OpenStreetMap Nominatim, to show the place name in Telugu). We use Google Analytics,
           Vercel Web Analytics and Vercel Speed Insights to count visits and measure speed; Google Analytics sets cookies and receives page
           views, approximate location and device details, never your name or email. You can opt out with a tracker blocker or the Google
           Analytics opt-out add-on.

@@ -420,7 +420,7 @@ function blockUnits(b: Block, env: Env, first: boolean): Unit[] {
         ? [{ k: "img", src: b.src, x, y: 0, w, h, r: b.rounded ? Math.min(w, h) * 0.04 : 0 }]
         : [
             { k: "rect", x, y: 0, w, h, stroke: t.muted, lw: 1.2, r: 8, dash: true },
-            { k: "label", x: x + w / 2, y: h / 2, t: "📷 చిత్రం జోడించండి", size: Math.max(10, Math.min(w, h) * 0.07), color: t.muted },
+            { k: "label", x: x + w / 2, y: h / 2, t: "చిత్రం జోడించండి", size: Math.max(10, Math.min(w, h) * 0.07), color: t.muted },
           ];
       const units: Unit[] = [{ h: h + (capH ? 6 * scale : 0), items, blockId: b.id }];
       units.push(...captionUnits);

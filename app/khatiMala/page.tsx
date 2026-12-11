@@ -1,6 +1,7 @@
 "use client";
 
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -388,7 +389,7 @@ export default function KhatiMala() {
         {p.mode === "slides" ? (
           <Hint show={help} text="పూర్తి తెరలో స్లైడ్ షో — మీ పాటతో">
           <Button variant="contained" startIcon={<PlayCircleFilledRoundedIcon />} onClick={() => openShow(slideIdx, true)} sx={{ minHeight: 52, fontWeight: 800, textTransform: "none", bgcolor: "#b4470c", "&:hover": { bgcolor: "#913908" } }}>
-            స్లైడ్ షో చూడండి{music ? " 🎵" : ""}
+            స్లైడ్ షో చూడండి{music ? "" : ""}
           </Button>
           </Hint>
         ) : (
@@ -419,7 +420,7 @@ export default function KhatiMala() {
       <Box sx={{ mt: 1.5, display: "flex", justifyContent: "center" }}>
         <Hint show={help} text="ఇక్కడ కనిపించేదే ఫైల్‌లో వస్తుంది">
           <Typography variant="body2" sx={{ color: "var(--muted-text)", textAlign: "center" }}>
-            👆 పేజీలో ఏ భాగాన్ని నొక్కినా, దాన్ని మార్చే పెట్టె తెరుచుకుంటుంది.
+            <EmojiIcon e="👆" />పేజీలో ఏ భాగాన్ని నొక్కినా, దాన్ని మార్చే పెట్టె తెరుచుకుంటుంది.
           </Typography>
         </Hint>
       </Box>
@@ -493,10 +494,10 @@ export default function KhatiMala() {
             aria-pressed={help}
             sx={{ minHeight: 48, fontWeight: 800, textTransform: "none", ...(help ? { bgcolor: "#d9a400", color: "#241f1a", "&:hover": { bgcolor: "#c49300" } } : {}) }}
           >
-            {help ? "💡 గుర్తులు దాచు" : "💡 బటన్ల గుర్తులు"}
+            {help ? "గుర్తులు దాచు" : "బటన్ల గుర్తులు"}
           </Button>
           <Button variant="outlined" startIcon={<MenuBookRoundedIcon />} onClick={() => setGuide(true)} sx={{ minHeight: 48, fontWeight: 800, textTransform: "none" }}>
-            📖 ఎలా వాడాలి? (దశలు)
+            <EmojiIcon e="📖" />ఎలా వాడాలి? (దశలు)
           </Button>
         </Stack>
         {help && (
@@ -566,7 +567,7 @@ export default function KhatiMala() {
         )}
 
         <Typography variant="body2" sx={{ display: "block", mt: 2, color: "var(--muted-text)" }}>
-          {saved === "fail" ? "⚠️ ఈ బ్రౌజర్‌లో సేవ్ కావడం లేదు (private mode?). డౌన్‌లోడ్ చేసి ఉంచుకోండి." : "💾 మీ పని (చిత్రాలతో సహా) ఈ పరికరంలోనే ఆటోమేటిక్‌గా సేవ్ అవుతుంది — ఎక్కడికీ పంపము."}
+          {saved === "fail" ? "ఈ బ్రౌజర్‌లో సేవ్ కావడం లేదు (private mode?). డౌన్‌లోడ్ చేసి ఉంచుకోండి." : "మీ పని (చిత్రాలతో సహా) ఈ పరికరంలోనే ఆటోమేటిక్‌గా సేవ్ అవుతుంది — ఎక్కడికీ పంపము."}
         </Typography>
       </CardContent>
 

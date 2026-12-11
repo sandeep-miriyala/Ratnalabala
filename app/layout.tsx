@@ -1,3 +1,4 @@
+import { NAV_COLOR_BOOT } from "@/lib/navColorBoot";
 import "./globals.css";
 import RootClientLayout from "./RootClientLayout";
 import YuktaiStyleRegistry from "@/app/components/YuktaiStyleRegistry";
@@ -93,6 +94,9 @@ export default function RootLayout({
             } catch (e) {}`,
           }}
         />
+
+        {/* మెనూ రంగు (పాఠకుడు ఎంచుకున్నది) — మొదటి paint కి ముందే (lib/navColor.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: NAV_COLOR_BOOT }} />
 
         {/* Catch Chrome's install event as early as possible. It often
             fires before React has loaded, and a listener added later in

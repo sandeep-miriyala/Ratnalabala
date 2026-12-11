@@ -377,7 +377,7 @@ function collectSiteFontCss(family?: string): { links: string; css: string } {
 }
 
 /* ------------------------------------------------------------------ */
-/* 📄 PDF HTML                                                         */
+/* PDF HTML                                                         */
 /* ------------------------------------------------------------------ */
 
 /** తెలుగు అంకెలు: 12 → ౧౨ */
@@ -596,7 +596,7 @@ async function waitAndPrint(win: Window, onProgress: ProgressFn): Promise<void> 
 }
 
 /* ------------------------------------------------------------------ */
-/* 📄 PDF డౌన్‌లోడ్                                                     */
+/* PDF డౌన్‌లోడ్                                                     */
 /* ------------------------------------------------------------------ */
 
 export async function exportPoemsToPdf(
@@ -670,7 +670,7 @@ export async function printHtml(html: string, onProgress: ProgressFn = () => {})
 }
 
 /* ------------------------------------------------------------------ */
-/* 📊 Excel (.xlsx) — SheetJS.  Install: npm i xlsx                     */
+/* Excel (.xlsx) — SheetJS.  Install: npm i xlsx                     */
 /* ------------------------------------------------------------------ */
 
 export async function exportPoemsToExcel(
@@ -707,7 +707,7 @@ export async function exportPoemsToExcel(
 
   onProgress(90, "డౌన్‌లోడ్ అవుతోంది…");
   XLSX.writeFile(wb, `${safeName(poetryName)}_${today()}.xlsx`);
-  onProgress(100, "Excel డౌన్‌లోడ్ అయింది ✓");
+  onProgress(100, "Excel డౌన్‌లోడ్ అయింది");
 }
 
 /* ================================================================== */
@@ -851,7 +851,7 @@ export async function exportAksharasToExcel(
 
   onProgress(90, "డౌన్‌లోడ్ అవుతోంది…");
   XLSX.writeFile(wb, `${safeName(title)}_${today()}.xlsx`);
-  onProgress(100, "Excel డౌన్‌లోడ్ అయింది ✓");
+  onProgress(100, "Excel డౌన్‌లోడ్ అయింది");
 }
 
 /* ================================================================== */
@@ -923,7 +923,7 @@ export async function exportRecordsToExcel(data: RecordsExport, onProgress: Prog
 
   onProgress(90, "డౌన్‌లోడ్ అవుతోంది…");
   XLSX.writeFile(wb, `${safeName(data.title)}_${today()}.xlsx`);
-  onProgress(100, "Excel డౌన్‌లోడ్ అయింది ✓");
+  onProgress(100, "Excel డౌన్‌లోడ్ అయింది");
 }
 
 /** JSON డౌన్‌లోడ్ — తెలుగు శీర్షికలతో, సంఖ్య, తేదీ సహా (ఇతర apps / పరిశోధనకు) */
@@ -952,5 +952,5 @@ export async function exportRecordsToJson(data: RecordsExport, onProgress: Progr
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
-  onProgress(100, "JSON డౌన్‌లోడ్ అయింది ✓");
+  onProgress(100, "JSON డౌన్‌లోడ్ అయింది");
 }

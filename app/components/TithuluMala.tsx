@@ -1,11 +1,13 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 // మన తిథులు: పుట్టినరోజు, పెళ్ళిరోజు, పెద్దల స్మరణ, ఇతర శుభదినాలు — తెలుగు తిథి ప్రకారం
 // ఏ సంవత్సరం నుంచైనా ఎన్ని సంవత్సరాలకైనా తేదీలు · ఫోన్ calendar లోకి (.ics) · backup / restore.
 // అన్నీ ఈ పరికరంలోనే — పేర్లు, తేదీలు ఏ server కీ వెళ్ళవు.
 // లెక్కల engine: lib/tithulu (వాజసనేయీ సంధ్యావందనం పంచాంగం నుంచి). Inline styles లేవు — globals.css §19 (rb-tithi-*).
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { calcForDate, tithiAtTime } from "@/lib/tithulu/panchang";
+import { calcForDate, tithiAtTime } from "@/lib/panchangam/engine";
+import { ALL_PLACES, isIndiaTime, placesForDevice } from "@/lib/panchangam/places";
 import {
   MASAS, PAKSHAS, TITHIS_15, KINDS, KIND_ORDER, CITIES, KEY, tithiName, tithiDates, tithiFromDate, kindOf,
   savedLocation, saveLocation, loadEntries, saveEntries,
@@ -84,7 +86,7 @@ export default function TithuluMala() {
   return (
     <main className="rb-container rb-container--narrow rb-tithi">
       <header className="rb-tithi__head">
-        <h1 className="rb-tithi__title">🌼 మన తిథులు</h1>
+        <h1 className="rb-tithi__title"><EmojiIcon e="🌼" />మన తిథులు</h1>
         <p className="rb-tithi__lead">
           పుట్టినరోజు, పెళ్ళిరోజు, పెద్దల స్మరణ — తెలుగు తిథి ప్రకారం ప్రతి సంవత్సరం ఏ తేదీకి వస్తుందో తెలుసుకోండి.
           ఫోన్ calendar లోకి గుర్తులు కూడా. పేర్లు, తేదీలు ఏ server కీ వెళ్ళవు — అన్నీ మీ పరికరంలోనే.
@@ -130,13 +132,21 @@ function RangePicker({ range, onChange, loc, onLoc }: { range: Range; onChange: 
       <label className="rb-tithi-field">
         <span>ఊరు (సూర్యోదయం కోసం)</span>
         <select
-          value={loc?.city ?? CITIES[0].city}
+          value={loc?.city && ALL_PLACES.some((x) => x.city === loc.city) ? loc.city : !loc ? CITIES[0].city : "__me"}
           onChange={(e) => {
-            const c = CITIES.find((x) => x.city === e.target.value);
-            onLoc(!c || c === CITIES[0] ? null : c);
+            const c = ALL_PLACES.find((x) => x.city === e.target.value);
+            onLoc(!c || (isIndiaTime() && c.city === CITIES[0].city) ? null : { city: c.city, lat: c.lat, lng: c.lng });
           }}
         >
-          {CITIES.map((c) => <option key={c.city} value={c.city}>{c.city}</option>)}
+          {!isIndiaTime() && placesForDevice().length > 0 && (
+            <optgroup label="మీ ప్రాంతం">
+              {placesForDevice().map((c) => <option key={c.city} value={c.city}>{c.city}</option>)}
+            </optgroup>
+          )}
+          <optgroup label={isIndiaTime() ? "ఊర్లు" : "భారత్"}>
+            {CITIES.map((c) => <option key={c.city} value={c.city}>{c.city}</option>)}
+          </optgroup>
+          {loc?.city && !ALL_PLACES.some((x) => x.city === loc.city) && <option value="__me">{loc.city}</option>}
         </select>
       </label>
       {range.from !== now && (
@@ -188,7 +198,7 @@ function TithiSection({
 
   return (
     <section className="rb-tithi-card" aria-labelledby={`${ids}-h`}>
-      <h2 id={`${ids}-h`} className="rb-tithi-h2">📿 తిథి జోడించండి</h2>
+      <h2 id={`${ids}-h`} className="rb-tithi-h2"><EmojiIcon e="📿" />తిథి జోడించండి</h2>
       <p className="rb-tithi-help">
         మాసం, పక్షం, తిథి ఒక్కసారి ఇవ్వండి — {rangeLabel(range)} లో ప్రతి సంవత్సరం ఏ తేదీకి వస్తుందో చూపిస్తుంది.
       </p>
@@ -198,7 +208,7 @@ function TithiSection({
         {KIND_ORDER.map((k) => (
           <label key={k} className={`rb-tithi-kind${kind === k ? " is-on" : ""}`}>
             <input type="radio" name={`${ids}-kind`} value={k} checked={kind === k} onChange={() => { setKind(k); setFound(null); }} />
-            <span aria-hidden="true">{KINDS[k].icon}</span> {KINDS[k].label}
+            <EmojiIcon e={KINDS[k].icon} /> {KINDS[k].label}
           </label>
         ))}
       </fieldset>
@@ -268,7 +278,7 @@ function TithiSection({
               <li key={e.id} className="rb-tithi-entry">
                 <div className="rb-tithi-entry-head">
                   <div>
-                    <p className="rb-tithi-entry-name"><span aria-hidden="true">{k.icon}</span> {e.name}</p>
+                    <p className="rb-tithi-entry-name"><EmojiIcon e={k.icon} /> {e.name}</p>
                     <p className="rb-tithi-entry-tithi">{k.short} · {entryLabel(e)}</p>
                   </div>
                   {confirmDel === e.id ? (
@@ -277,7 +287,7 @@ function TithiSection({
                       <button type="button" className="rb-tithi-btn" onClick={() => setConfirmDel(null)}>వద్దు</button>
                     </span>
                   ) : (
-                    <button type="button" className="rb-tithi-icon-btn" aria-label={`${e.name} తీసేయి`} onClick={() => setConfirmDel(e.id)}>✕</button>
+                    <button type="button" className="rb-tithi-icon-btn" aria-label={`${e.name} తీసేయి`} onClick={() => setConfirmDel(e.id)}><EmojiIcon e="✕" /></button>
                   )}
                 </div>
 
@@ -291,7 +301,7 @@ function TithiSection({
                 ) : (
                   <p className="rb-tithi-small">{rangeLabel(range)} లో రాబోయే తేదీ లేదు.</p>
                 )}
-                {next?.note && <p className="rb-tithi-warn">⚠ {next.note}</p>}
+                {next?.note && <p className="rb-tithi-warn"><EmojiIcon e="⚠" />{next.note}</p>}
 
                 {list && list.length > 0 && (
                   <>
@@ -307,7 +317,7 @@ function TithiSection({
                               <td>{x.year}</td>
                               <td>
                                 {x.date ? fmtDate(x.date) : "—"}
-                                {x.note && <span className="rb-tithi-warn-inline"> ⚠ {x.note}</span>}
+                                {x.note && <span className="rb-tithi-warn-inline"> <EmojiIcon e="⚠" />{x.note}</span>}
                               </td>
                             </tr>
                           ))}
@@ -434,7 +444,7 @@ function CalendarSection({ ready, loc, range, entries, datesOf }: {
 
   return (
     <section className="rb-tithi-card" aria-labelledby={`${ids}-h`}>
-      <h2 id={`${ids}-h`} className="rb-tithi-h2">📅 ఫోన్ calendar లోకి</h2>
+      <h2 id={`${ids}-h`} className="rb-tithi-h2"><EmojiIcon e="📅" />ఫోన్ calendar లోకి</h2>
       <p className="rb-tithi-help">ఒక file డౌన్‌లోడ్ అవుతుంది. దాన్ని తెరిస్తే Google / ఫోన్ calendar లోకి చేరుతాయి — గుర్తులు అక్కడి నుంచే వస్తాయి.</p>
 
       <div className="rb-tithi-form">
@@ -453,7 +463,7 @@ function CalendarSection({ ready, loc, range, entries, datesOf }: {
           {box("amavasya", "అమావాస్యలు")}
         </fieldset>
         <button type="button" className="rb-tithi-btn rb-tithi-primary" onClick={make} disabled={!ready || busy || (kinds.tithulu && !tithuluReady)}>
-          {busy ? "తయారవుతోంది…" : "⬇ calendar file"}
+          {busy ? "తయారవుతోంది…" : "calendar file"}
         </button>
       </div>
       {msg && <p className="rb-tithi-found" role="status">{msg}</p>}
@@ -508,12 +518,12 @@ function ListFileSection({ entries, onChange }: { entries: TithiEntry[]; onChang
 
   return (
     <section className="rb-tithi-card" aria-labelledby={`${ids}-h`}>
-      <h2 id={`${ids}-h`} className="rb-tithi-h2">💾 జాబితా దాచుకోండి</h2>
+      <h2 id={`${ids}-h`} className="rb-tithi-h2"><EmojiIcon e="💾" />జాబితా దాచుకోండి</h2>
       <p className="rb-tithi-help">కొత్త ఫోన్‌కి మారుతున్నారా, లేదా ఇంట్లో వాళ్ళకి ఇవ్వాలా? మీ తిథుల జాబితా ఒక file గా — మళ్ళీ అదే file తో తెచ్చుకోవచ్చు.</p>
       <div className="rb-tithi-form">
-        <button type="button" className="rb-tithi-btn rb-tithi-primary" onClick={save} disabled={!entries.length}>⬇ జాబితా file</button>
+        <button type="button" className="rb-tithi-btn rb-tithi-primary" onClick={save} disabled={!entries.length}><EmojiIcon e="⬇" />జాబితా file</button>
         <input ref={fileRef} type="file" accept="application/json,.json" className="rb-sr-only" id={`${ids}-file`} onChange={(e) => load(e.target.files?.[0])} />
-        <label htmlFor={`${ids}-file`} className="rb-tithi-btn">📂 file నుంచి తెచ్చుకోండి</label>
+        <label htmlFor={`${ids}-file`} className="rb-tithi-btn"><EmojiIcon e="📂" />file నుంచి తెచ్చుకోండి</label>
       </div>
       {msg && <p className={msg.ok ? "rb-tithi-found" : "rb-tithi-warn"} role="status">{msg.text}</p>}
     </section>

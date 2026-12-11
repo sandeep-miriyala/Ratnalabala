@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useRef, useState, useCallback, useEffect, useId } from "react";
 import {
   Box, Typography, Card, CardContent, Divider, IconButton, Button, Stack, Tooltip, CircularProgress, Chip,
@@ -43,8 +44,8 @@ type AksharaMatch = { akshara: string; matched?: boolean };
 
 /** Speech-recognition errors → plain Telugu */
 const MIC_ERRORS: Record<string, string> = {
-  "not-allowed": "మైక్ అనుమతి లేదు. బ్రౌజర్ పైన 🔒 గుర్తు నొక్కి మైక్ \"Allow\" చేసి మళ్ళీ ప్రయత్నించండి.",
-  "service-not-allowed": "మైక్ అనుమతి లేదు. బ్రౌజర్ పైన 🔒 గుర్తు నొక్కి మైక్ \"Allow\" చేసి మళ్ళీ ప్రయత్నించండి.",
+  "not-allowed": "మైక్ అనుమతి లేదు. బ్రౌజర్ పైన గుర్తు నొక్కి మైక్ \"Allow\" చేసి మళ్ళీ ప్రయత్నించండి.",
+  "service-not-allowed": "మైక్ అనుమతి లేదు. బ్రౌజర్ పైన గుర్తు నొక్కి మైక్ \"Allow\" చేసి మళ్ళీ ప్రయత్నించండి.",
   "no-speech": "ఏమీ వినిపించలేదు. మైక్ దగ్గరగా, కొంచెం గట్టిగా చెప్పండి.",
   "audio-capture": "మైక్ కనబడలేదు. మైక్ / హెడ్‌సెట్ పెట్టి మళ్ళీ ప్రయత్నించండి.",
   network: "ఇంటర్నెట్ లేదు — వాయిస్ గుర్తింపుకు ఇంటర్నెట్ కావాలి.",
@@ -336,7 +337,7 @@ const AksharaPosterCard: React.FC<Props> = ({ akshara, enableRead = true, voiceG
         if (typeof result?.correct !== "boolean") throw new Error("Pronunciation check: bad answer");
         setPracticeResult({
           correct: result.correct,
-          message: String(result.message || (result.correct ? "సరిగ్గా చెప్పారు! 🎉" : "మళ్ళీ ప్రయత్నించండి")),
+          message: String(result.message || (result.correct ? "సరిగ్గా చెప్పారు!" : "మళ్ళీ ప్రయత్నించండి")),
         });
         track("pronunciation", { letter: akshara.letter, success: result.correct, detail: "server" });
       } catch (err) {
@@ -347,7 +348,7 @@ const AksharaPosterCard: React.FC<Props> = ({ akshara, enableRead = true, voiceG
           track("pronunciation", { letter: akshara.letter, success: allOk, detail: "local" });
           setPracticeResult({
             correct: allOk,
-            message: allOk ? "సరిగ్గా చెప్పారు! 🎉" : `${matches.length} లో ${ok} అక్షరాలు సరిపోయాయి`,
+            message: allOk ? "సరిగ్గా చెప్పారు!" : `${matches.length} లో ${ok} అక్షరాలు సరిపోయాయి`,
           });
         } else {
           setPracticeResult({ correct: false, message: "తనిఖీ చేయడంలో సమస్య వచ్చింది. మళ్ళీ ప్రయత్నించండి." });
@@ -460,7 +461,7 @@ const AksharaPosterCard: React.FC<Props> = ({ akshara, enableRead = true, voiceG
                       <Stack direction="row" spacing={0.75} justifyContent="center" useFlexGap flexWrap="wrap">
                         {displayAksharas.map((m, i) => {
                           // ✓ / ✗ as well as colour — readable without telling green from red
-                          const mark = m.matched === undefined ? "" : m.matched ? " ✓" : " ✗";
+                          const mark = m.matched === undefined ? "" : m.matched ? "" : "";
                           const state = m.matched === undefined ? "" : m.matched ? " — సరిగ్గా చెప్పారు" : " — మళ్ళీ ప్రయత్నించండి";
                           return (
                             <Tooltip key={`${i}-${m.akshara}`} title={`"${m.akshara}" రాయండి`}>
@@ -482,7 +483,7 @@ const AksharaPosterCard: React.FC<Props> = ({ akshara, enableRead = true, voiceG
                         })}
                       </Stack>
                       <Typography variant="caption" sx={{ display: "block", mt: 0.5, color: "text.secondary" }}>
-                        {aksharaMatches ? "✓ సరిగ్గా చెప్పారు • ✗ మళ్ళీ ప్రయత్నించండి" : "అక్షరంపై నొక్కి రాయడం ప్రాక్టీస్ చేయండి"}
+                        {aksharaMatches ? "సరిగ్గా చెప్పారు • మళ్ళీ ప్రయత్నించండి" : "అక్షరంపై నొక్కి రాయడం ప్రాక్టీస్ చేయండి"}
                       </Typography>
                     </Box>
                   )}
@@ -523,7 +524,7 @@ const AksharaPosterCard: React.FC<Props> = ({ akshara, enableRead = true, voiceG
 
                 {voiceNotice && (
                   <Typography role="status" variant="body2" sx={{ color: "text.secondary", maxWidth: 320 }}>
-                    🔇 {voiceNotice}
+                    <EmojiIcon e="🔇" />{voiceNotice}
                   </Typography>
                 )}
               </Stack>

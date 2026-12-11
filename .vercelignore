@@ -1,4 +1,13 @@
 .vercel/
+# Python virtualenv (మీ computer లో) — వేల ఫైళ్లు; Vercel తనే requirements.txt నుంచి install చేస్తుంది
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .eve/
 .next/
 node_modules/

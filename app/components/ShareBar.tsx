@@ -21,7 +21,7 @@ export default function ShareButtons({ targetRef, title, text }: Props & Optiona
   const SHARE_TEXT =
     "రత్నాలబాల – పద్యాలవాల – భావాలమాల\n" +
     "   చదవండి – వినండి – పంచుకోండి.\n\n" +
-    "🌐 https://ratnalabala.vercel.app/";
+    "https://ratnalabala.vercel.app/";
 
   // Capture logic now lives entirely in posterExport.ts (capturePosterAsDataUrl)
   // — reused unchanged by DownloadAllPosters.tsx for the bulk ZIP export,
@@ -80,7 +80,7 @@ export default function ShareButtons({ targetRef, title, text }: Props & Optiona
     const textToTweet = encodeURIComponent(text ?? (
       "రత్నాలబాల – పద్యాలవాల – భావాలమాల\n" +
       "చదవండి – వినండి – పంచుకోండి.\n\n" +
-      "🌐 https://ratnalabala.vercel.app/"
+      "https://ratnalabala.vercel.app/"
     ));
 
     window.open(

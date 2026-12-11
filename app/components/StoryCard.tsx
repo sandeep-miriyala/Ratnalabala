@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
@@ -128,7 +129,7 @@ const StoryCard: React.FC<Props> = ({
               color: "success.main",
             }}
           >
-            🌼 సందేశం: {story.moral}
+            <EmojiIcon e="🌼" />సందేశం: {story.moral}
           </Typography>
 
           {/* Footer */}
@@ -202,7 +203,7 @@ const StoryCard: React.FC<Props> = ({
             color: "secondary.main",
           }}
         >
-          ✨ AI సాధనలు
+          <EmojiIcon e="✨" />AI సాధనలు
         </Button>
 
         {/* AI Panel */}

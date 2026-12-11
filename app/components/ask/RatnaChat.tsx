@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 /* ═══════════════════════════════════════════════════════════════
    అడగండి — ముఖ పేజీ "చాట్" రూపం
    • ఖాళీ ప్రశ్న పెట్టె: టైప్ చేయండి, లేదా 🎤 నొక్కి తెలుగులో మాట్లాడండి
@@ -76,7 +77,7 @@ function recognition(): RecognitionCtor | null {
 const MIC_ERRORS: Record<string, string> = {
   "not-allowed": "మైక్ అనుమతి లేదు. browser సెట్టింగ్స్‌లో ఈ సైట్‌కు మైక్ అనుమతించండి, లేదా టైప్ చేయండి.",
   "service-not-allowed": "ఈ browser ఇక్కడ మాట వినడానికి అనుమతించడం లేదు. దయచేసి టైప్ చేయండి.",
-  "no-speech": "మాట వినిపించలేదు. మళ్ళీ 🎤 నొక్కి మాట్లాడండి, లేదా టైప్ చేయండి.",
+  "no-speech": "మాట వినిపించలేదు. మళ్ళీ నొక్కి మాట్లాడండి, లేదా టైప్ చేయండి.",
   "audio-capture": "మైక్ కనిపించలేదు. దయచేసి టైప్ చేయండి.",
   network: "మాట వినడానికి ఈ browser కు ఇంటర్నెట్ కావాలి. దయచేసి టైప్ చేయండి.",
   "language-not-supported": "ఈ browser తెలుగు వినలేదు. దయచేసి టైప్ చేయండి.",
@@ -159,7 +160,7 @@ function Answer({ turn, n, speech }: { turn: Turn; n: number; speech: ReturnType
       <AskCards spec={spec} />
       {best && speech.can && (
         <button type="button" className="rb-ask-btn" onClick={() => speech.speak(n, spoken)} aria-pressed={speech.speaking === n}>
-          {speech.speaking === n ? "⏹ ఆపండి" : "🔊 వినండి"}
+          {speech.speaking === n ? "ఆపండి" : "వినండి"}
         </button>
       )}
     </div>
@@ -252,7 +253,7 @@ export default function RatnaChat() {
             type="button" className={voice.listening ? "rb-ask-mic is-on" : "rb-ask-mic"} onClick={voice.toggle}
             aria-pressed={voice.listening} aria-label={voice.listening ? "వినడం ఆపండి" : "మాట్లాడి అడగండి"}
           >
-            {voice.listening ? "⏹" : "🎤"}
+            {voice.listening ? <EmojiIcon e="⏹" /> : <EmojiIcon e="🎤" />}
           </button>
         )}
         <button type="submit" className="rb-ask-send" disabled={busy || !q.trim()}>{busy ? "వెతుకుతున్నాను…" : "అడగండి"}</button>
@@ -274,7 +275,7 @@ export default function RatnaChat() {
         <li><strong>చెయ్యగలను:</strong> రత్నాలబాల లోని పద్యాలమాల, మిరా పద్యాలు, శతకాల పద్యాలు, కథామాల కథలు, సామెతలు, మాలల నుంచి వెతికి, ఉన్నది ఉన్నట్టే చూపిస్తాను, ఏ పేజీలో ఉందో చెబుతాను.</li>
         <li><strong>చెయ్యలేను:</strong> సైట్‌లో లేనివి చెప్పను, కొత్త పద్యాలు రాయను, ఊహించను. మిరా పద్యాలు, పద్యాలమాల database నుంచి వస్తాయి: అది అందుబాటులో లేనప్పుడు అవి దొరకవు.</li>
         <li><strong>మాటల పోలిక:</strong> మీ మాటలు పద్యంలో / కథలో ఉంటేనే దొరుకుతాయి. అర్థం ద్వారా వెతకాలంటే భావాలమాల వాడండి.</li>
-        <li><strong>మీ గోప్యత:</strong> ప్రశ్నలు, సంభాషణలు ఈ browser లోనే. 🎤 వాడితే మాటను browser తన సేవతో అక్షరాలుగా మారుస్తుంది.</li>
+        <li><strong>మీ గోప్యత:</strong> ప్రశ్నలు, సంభాషణలు ఈ browser లోనే. <EmojiIcon e="🎤" />వాడితే మాటను browser తన సేవతో అక్షరాలుగా మారుస్తుంది.</li>
       </ul>
     </details>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 /* ═══════════════════════════════════════════════════════════════
    డౌన్‌లోడ్ / పంచుకోండి — ఫార్మాట్ ఎంపిక → దశల వారీ స్థితి → ఫైల్
    • ఫోన్‌లో కింది నుంచి వచ్చే పెద్ద పలక; పెద్ద అక్షరాలు, ✓ గుర్తులు
@@ -44,7 +45,7 @@ export type Format = "pdf" | "png" | "video" | "docx" | "pptx" | "show";
 const FORMATS: { id: Format; title: string; hint: string; icon: React.ReactNode; color: string }[] = [
   { id: "pdf", title: "PDF", hint: "ప్రింట్ · WhatsApp లో పంపడానికి · మీ ఫాంట్ అలాగే", icon: <PictureAsPdfRoundedIcon />, color: "#a31515" },
   { id: "png", title: "చిత్రం (పోస్టర్)", hint: "WhatsApp స్టేటస్ · Instagram · Facebook", icon: <ImageRoundedIcon />, color: "#1f5f3f" },
-  { id: "video", title: "వీడియో (మీ పాటతో) ⭐", hint: "WhatsApp స్టేటస్ · Instagram Reels · Facebook — MP4", icon: <MovieRoundedIcon />, color: "#c2185b" },
+  { id: "video", title: "వీడియో (మీ పాటతో)", hint: "WhatsApp స్టేటస్ · Instagram Reels · Facebook — MP4", icon: <MovieRoundedIcon />, color: "#c2185b" },
   { id: "docx", title: "Word", hint: "తర్వాత మార్చుకోవచ్చు · ఫాంట్ ఫైల్ లోపలే", icon: <DescriptionRoundedIcon />, color: "#1d4ed8" },
   { id: "pptx", title: "PowerPoint", hint: "స్లైడ్ షో · TV / ప్రొజెక్టర్ (సంగీతం ఉండదు)", icon: <SlideshowRoundedIcon />, color: "#b4470c" },
   { id: "show", title: "స్లైడ్ షో ఫైల్ (సంగీతంతో)", hint: "Internet లేకుండా ఏ కంప్యూటర్ / ఫోన్‌లోనైనా — ఫైల్ తెరిచి ▶ నొక్కండి", icon: <MusicVideoRoundedIcon />, color: "#6a1b9a" },
@@ -154,7 +155,7 @@ export default function ExportDialog({ open, onClose, project, pageCount, initia
       }}
     >
       <DialogTitle id="export-title" sx={{ fontWeight: 800, fontSize: "1.35rem", pr: 7 }}>
-        ⬇️ డౌన్‌లోడ్ / పంచుకోండి
+        <EmojiIcon e="⬇️" />డౌన్‌లోడ్ / పంచుకోండి
         {!busy && (
           <IconButton aria-label="మూసివేయండి" onClick={onClose} sx={{ position: "absolute", right: 8, top: 8, width: 48, height: 48 }}>
             <CloseRoundedIcon />
@@ -191,7 +192,7 @@ export default function ExportDialog({ open, onClose, project, pageCount, initia
                   }}
                 >
                   <Box sx={{ color: f.color, display: "flex", "& svg": { fontSize: 34 } }} aria-hidden>
-                    {f.icon}
+                    {typeof f.icon === "string" ? <EmojiIcon e={f.icon} /> : f.icon}
                   </Box>
                   <Box sx={{ flex: 1 }}>
                     <Typography sx={{ fontWeight: 800, fontSize: "1.1rem" }}>{f.title}</Typography>
@@ -226,21 +227,21 @@ export default function ExportDialog({ open, onClose, project, pageCount, initia
                     <Typography sx={{ fontWeight: 700, mb: 0.5 }}>వీడియో ఆకారం:</Typography>
                     <ToggleButtonGroup exclusive fullWidth value={shape} onChange={(_, v) => v && setShape(v)} orientation={phone ? "vertical" : "horizontal"}>
                       <ToggleButton value="status" sx={{ textTransform: "none", flexDirection: "column", alignItems: "flex-start", textAlign: "left", py: 1, minHeight: 56 }}>
-                        <b>📱 WhatsApp స్టేటస్ (నిలువు 9:16)</b>
+                        <b><EmojiIcon e="📱" />WhatsApp స్టేటస్ (నిలువు 9:16)</b>
                         <Typography component="span" variant="body2">
                           స్టేటస్, Reels, Shorts కి సరిగ్గా
                         </Typography>
                       </ToggleButton>
                       <ToggleButton value="same" sx={{ textTransform: "none", flexDirection: "column", alignItems: "flex-start", textAlign: "left", py: 1, minHeight: 56 }}>
-                        <b>🖥️ స్లైడ్ ఆకారంలోనే</b>
+                        <b><EmojiIcon e="🖥️" />స్లైడ్ ఆకారంలోనే</b>
                         <Typography component="span" variant="body2">
                           TV, YouTube, కంప్యూటర్‌కి
                         </Typography>
                       </ToggleButton>
                     </ToggleButtonGroup>
                     <Typography sx={{ mt: 1 }}>
-                      ⏱️ సుమారు <b>{Math.round(videoSeconds(project, pageCount))} సెకన్లు</b> ({pageCount} {project.mode === "slides" ? "స్లైడ్లు" : "పేజీలు"} × {Math.max(3, project.show.seconds || 5)} సెకన్లు) ·{" "}
-                      {music ? "🎵 మీ పాటతో" : "🔇 పాట లేదు"}
+                      <EmojiIcon e="⏱️" />సుమారు <b>{Math.round(videoSeconds(project, pageCount))} సెకన్లు</b> ({pageCount} {project.mode === "slides" ? "స్లైడ్లు" : "పేజీలు"} × {Math.max(3, project.show.seconds || 5)} సెకన్లు) ·{" "}
+                      {music ? "మీ పాటతో" : "పాట లేదు"}
                     </Typography>
                     <Typography variant="body2" sx={{ mt: 0.5, color: "var(--muted-text)" }}>
                       వీడియో ఎంత పొడవో తయారు కావడానికి అంతే సమయం పడుతుంది. అంతవరకు ఈ పేజీని మూయకండి, వేరే tab కి వెళ్ళకండి.

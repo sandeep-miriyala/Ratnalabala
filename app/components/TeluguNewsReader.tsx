@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { noteTtsFallback } from "@/lib/ttsNotice";
 import {
@@ -37,11 +38,11 @@ import { ExpandLessRounded as ExpandLessRoundedIcon } from "@/lib/yuktai-icons";
 type VoiceOption = "mohan" | "shruti" | "svara-male" | "svara-female" | "browser-native";
 
 const VOICE_LABELS: Record<VoiceOption, string> = {
-  shruti: "👩 స్త్రీ స్వరం (Microsoft Edge — Shruti)",
-  mohan: "🎙️ మగ స్వరం (Microsoft Edge — Mohan)",
-  "svara-male": "🤖 Svara AI — మగ స్వరం",
-  "svara-female": "🤖 Svara AI — స్త్రీ స్వరం",
-  "browser-native": "📱 బ్రౌజర్ వాయిస్ (ఆఫ్‌లైన్)",
+  shruti: "స్త్రీ స్వరం (Microsoft Edge — Shruti)",
+  mohan: "మగ స్వరం (Microsoft Edge — Mohan)",
+  "svara-male": "Svara AI — మగ స్వరం",
+  "svara-female": "Svara AI — స్త్రీ స్వరం",
+  "browser-native": "బ్రౌజర్ వాయిస్ (ఆఫ్‌లైన్)",
 };
 
 // Same contract as TeluguVoice.tsx/PoemRadio.tsx: source "edge" or
@@ -135,7 +136,7 @@ const GUIDE_STEPS: string[] = [
   "వినడం ఆపాలంటే, అదే బటన్ మళ్ళీ నొక్కండి.",
   "కుటుంబం, స్నేహితులకు పంపాలంటే ఆకుపచ్చ \"WhatsAppకు షేర్\" బటన్ నొక్కండి — నేరుగా WhatsApp తెరుచుకుంటుంది.",
   "వార్తను ఫోన్‌లో దాచుకోవాలంటే \"MP3 డౌన్‌లోడ్\" బటన్ నొక్కండి.",
-  "కొత్త వార్త కోసం 🗑 బటన్ నొక్కి అన్నీ ఖాళీ చేయండి.",
+  "కొత్త వార్త కోసం బటన్ నొక్కి అన్నీ ఖాళీ చేయండి.",
 ];
 
 export const ADDITIONAL_NEWS: { label: string; text: string }[] = [
@@ -675,7 +676,7 @@ export default function TeluguNewsReader() {
           await navigator.share({
             files: [file],
             title: "తెలుగు వార్త వాయిస్",
-            text: "ఈ వార్తను వినండి 🔊",
+            text: "ఈ వార్తను వినండి",
           });
         } catch (err: any) {
           // AbortError = person cancelled the share sheet themselves —
@@ -726,7 +727,7 @@ export default function TeluguNewsReader() {
     <Card elevation={6} sx={{ borderRadius: 4, mb: 4 }}>
       <CardContent>
         <Typography variant="h6" fontWeight={800} gutterBottom>
-          తెలుగు న్యూస్ రీడర్ 📰🔊
+          తెలుగు న్యూస్ రీడర్ <EmojiIcon e="📰" /><EmojiIcon e="🔊" />
         </Typography>
 
         {/* ── Simple step-by-step usage guide — plain language, large

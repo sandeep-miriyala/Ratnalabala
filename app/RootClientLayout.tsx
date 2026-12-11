@@ -3,6 +3,7 @@
 import PageDemo from "@/app/components/PageDemo";
 import PageSessionTracker from "@/app/components/PageSessionTracker";
 import ProgressSync from "@/app/components/ProgressSync";
+import { loadPanchangWasm } from "@/lib/panchangam/wasm";
 import BrandBanner from "@/app/components/BrandBanner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Box, Button, CircularProgress, ClickAwayListener, Fab, IconButton, Stack, TextField, Typography } from "@yuktishaalaa/yuktai/ui";
@@ -179,6 +180,7 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
       <Navbar />
       <PageSessionTracker />
       <ProgressSync />
+      <PanchangWasmLoader />
 
       {/* id="main-content" = Navbar skip-link target (and where the "పైకి" button sends focus) */}
       <main id="main-content">
@@ -518,7 +520,7 @@ function WebMCPPanel({ open, onClose, side }: { open: boolean; onClose: () => vo
                   color: isError ? ERROR : current ? ON_GOLD : i <= reached ? INK : "var(--muted-text)",
                 }}
               >
-                {isError ? `✕ ${step}` : i < reached ? `✓ ${step}` : step}
+                {isError ? `${step}` : i < reached ? `${step}` : step}
               </Box>
             );
           })}
@@ -607,4 +609,14 @@ function WebMCPPanel({ open, onClose, side }: { open: boolean; onClose: () => vo
       </Box>
     </Box>
   );
+}
+/** వాజసనేయీ లాగే: పంచాంగ Rust/WASM engine (19 KB) ఖాళీ సమయంలో ఒకసారి; రాకపోతే TypeScript లెక్కలే (అవే ఫలితాలు). */
+function PanchangWasmLoader() {
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+    const go = () => void loadPanchangWasm();
+    if (w.requestIdleCallback) w.requestIdleCallback(go);
+    else window.setTimeout(go, 1500);
+  }, []);
+  return null;
 }

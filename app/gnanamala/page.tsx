@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 /* ================================================================== */
 /* జ్ఞానమాల — రత్నాలబాల సంపద అంతా ఒకే పట్టికలో                          */
 /*                                                                    */
@@ -509,7 +510,7 @@ export default function GnanamalaPage() {
   const chipLabel = (s: Section) => {
     const st = sections[s.key];
     if (st.status === "ready") return `${s.label} ${st.rows.length.toLocaleString("en-IN")}`;
-    if (st.status === "error") return `${s.label} ⚠️`;
+    if (st.status === "error") return `${s.label}`;
     if (st.status === "idle" && slowNet) return `${s.label} · నొక్కండి`;
     return s.label;
   };
@@ -539,7 +540,7 @@ export default function GnanamalaPage() {
         {GROUPS.map((g) => (
           <Stack key={g.title} direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ xs: "flex-start", sm: "center" }}>
             <Chip
-              label={`${g.icon} ${g.title}`}
+              label={g.title}
               variant="outlined"
               clickable
               onClick={() => selectOnly(g.sections.map((s) => s.key))}

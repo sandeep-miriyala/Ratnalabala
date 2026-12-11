@@ -1,3 +1,4 @@
+import EmojiIcon from "@/app/components/EmojiIcon";
 import AccordionChunk from "./AccordionChunk";
 
 interface Analysis {
@@ -48,7 +49,7 @@ export default function AnalysisSummary({
           marginBottom: 8,
         }}
       >
-        📊 విశ్లేషణ సారాంశం
+        <EmojiIcon e="📊" />విశ్లేషణ సారాంశం
       </h2>
 
       {/* 📄 File meta */}
@@ -101,7 +102,7 @@ export default function AnalysisSummary({
             opacity: 0.7,
           }}
         >
-          ⏱ ప్రాసెసింగ్ సమయం: {elapsedTime.toFixed(2)} సెకన్లు
+          <EmojiIcon e="⏱" />ప్రాసెసింగ్ సమయం: {elapsedTime.toFixed(2)} సెకన్లు
         </p>
       )}
 
@@ -114,7 +115,7 @@ export default function AnalysisSummary({
             color: "#2563eb",
           }}
         >
-          🔄 విశ్లేషణ జరుగుతోంది…
+          <EmojiIcon e="🔄" />విశ్లేషణ జరుగుతోంది…
         </p>
       )}
     </section>

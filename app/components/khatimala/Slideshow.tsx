@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 /* ═══════════════════════════════════════════════════════════════
    స్లైడ్ షో — పూర్తి తెర, మీ సంగీతంతో
    • తనంతట తానే మారుతుంది (N సెకన్లు) లేదా మీరు నొక్కినప్పుడు
@@ -255,7 +256,7 @@ export default function Slideshow({ layout, project, start, audio, autoplay, onC
             "&:focus-visible": { outline: "3px solid #fff", outlineOffset: 3 },
           }}
         >
-          🎵 సంగీతం మొదలుపెట్టడానికి ఇక్కడ నొక్కండి
+          <EmojiIcon e="🎵" />సంగీతం మొదలుపెట్టడానికి ఇక్కడ నొక్కండి
         </Box>
       )}
 

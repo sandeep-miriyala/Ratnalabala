@@ -75,18 +75,18 @@ type VoiceOption = "mohan" | "shruti" | "google";
 const VOICE_LABELS: Record<VoiceOption, string> = {
   shruti: "స్త్రీ స్వరం (Microsoft శ్రుతి)",
   mohan: "మగ స్వరం (Microsoft మోహన్)",
-  google: "🔊 Google TTS",
+  google: "Google TTS",
 };
 
 type MusicOption = "none" | "guitar" | "tabla" | "drums" | "flute" | "veena";
 
 const MUSIC_TRACKS: Record<MusicOption, { label: string; src: string | null }> = {
-  none: { label: "🔇 సంగీతం లేదు", src: null },
-  guitar: { label: "🎸 గిటార్", src: "/audio/bg-music-guitar-loop.wav" },
-  tabla: { label: "🥁 తబలా", src: "/audio/bg-music-tabla-loop.wav" },
-  drums: { label: "🪘 డ్రమ్స్", src: "/audio/bg-music-drums-loop.wav" },
-  flute: { label: "🎶 వేణువు", src: "/audio/bg-music-flute-loop.wav" },
-  veena: { label: "🎻 వీణ", src: "/audio/bg-music-veena-loop.wav" },
+  none: { label: "సంగీతం లేదు", src: null },
+  guitar: { label: "గిటార్", src: "/audio/bg-music-guitar-loop.wav" },
+  tabla: { label: "తబలా", src: "/audio/bg-music-tabla-loop.wav" },
+  drums: { label: "డ్రమ్స్", src: "/audio/bg-music-drums-loop.wav" },
+  flute: { label: "వేణువు", src: "/audio/bg-music-flute-loop.wav" },
+  veena: { label: "వీణ", src: "/audio/bg-music-veena-loop.wav" },
 };
 
 const BG_MUSIC_VOLUME_DEFAULT = 0.18;

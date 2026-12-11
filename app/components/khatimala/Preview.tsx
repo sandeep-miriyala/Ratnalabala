@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 /* ముందు చూపు (preview) — PDF / పోస్టర్ గీసే అదే engine తో, అదే కొలతలతో.
    ఫోన్‌లో చిన్నగా, కంప్యూటర్‌లో పెద్దగా — కానీ పేజీ మాత్రం ఒక్కటే.
    పేజీలోని ఏ భాగాన్ని నొక్కినా ఆ పెట్టె ఎడిటర్‌లో ఎంచుకోబడుతుంది. */
@@ -121,7 +122,7 @@ export default function Preview({ layout, project, tick, selected, onPick, only 
       </Box>
       {overflow && (
         <Typography role="status" sx={{ mt: 1.5, p: 1.25, borderRadius: "10px", bgcolor: "#fff3cd", color: "#5c3b00", fontWeight: 700 }}>
-          ⚠️ పాఠ్యం ఎక్కువై పేజీలో పట్టడం లేదు. అక్షరాల సైజు తగ్గించండి లేదా కొంత పాఠ్యం ఇంకో {project.mode === "slides" ? "స్లైడ్‌" : "పేజీ"}కి మార్చండి.
+          <EmojiIcon e="⚠️" />పాఠ్యం ఎక్కువై పేజీలో పట్టడం లేదు. అక్షరాల సైజు తగ్గించండి లేదా కొంత పాఠ్యం ఇంకో {project.mode === "slides" ? "స్లైడ్‌" : "పేజీ"}కి మార్చండి.
         </Typography>
       )}
     </Box>

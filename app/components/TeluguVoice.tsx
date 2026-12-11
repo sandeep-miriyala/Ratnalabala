@@ -28,20 +28,20 @@ const VIDEO = { W: 720, H: 1280, fps: 30 } as const;
 // PoemCard.tsx and PoemRadio.tsx, so behavior is consistent app-wide.
 type VoiceOption = "mohan" | "shruti" | "google";
 const VOICE_LABELS: Record<VoiceOption, string> = {
-  shruti: "👩 స్త్రీ స్వరం",
-  mohan: "🎙️ మగ స్వరం",
-  google: "🔊 Google TTS",
+  shruti: "స్త్రీ స్వరం",
+  mohan: "మగ స్వరం",
+  google: "Google TTS",
 };
 
 // Background music — same genre set used across the app.
 type MusicOption = "none" | "guitar" | "tabla" | "drums" | "flute" | "veena";
 const MUSIC_TRACKS: Record<MusicOption, { label: string; src: string | null }> = {
-  none:   { label: "🔇 సంగీతం లేదు", src: null },
-  guitar: { label: "🎸 గిటార్",       src: "/audio/bg-music-guitar-loop.wav" },
-  tabla:  { label: "🥁 తబలా",        src: "/audio/bg-music-tabla-loop.wav" },
-  drums:  { label: "🪘 డ్రమ్స్",      src: "/audio/bg-music-drums-loop.wav" },
-  flute:  { label: "🎶 వేణువు",       src: "/audio/bg-music-flute-loop.wav" },
-  veena:  { label: "🎻 వీణ",         src: "/audio/bg-music-veena-loop.wav" },
+  none:   { label: "సంగీతం లేదు", src: null },
+  guitar: { label: "గిటార్",       src: "/audio/bg-music-guitar-loop.wav" },
+  tabla:  { label: "తబలా",        src: "/audio/bg-music-tabla-loop.wav" },
+  drums:  { label: "డ్రమ్స్",      src: "/audio/bg-music-drums-loop.wav" },
+  flute:  { label: "వేణువు",       src: "/audio/bg-music-flute-loop.wav" },
+  veena:  { label: "వీణ",         src: "/audio/bg-music-veena-loop.wav" },
 };
 const MUSIC_VOLUME_DEFAULT = 0.18;
 
@@ -344,7 +344,7 @@ function drawTalkingFrame(
   ctx.textAlign = "center";
   ctx.fillStyle = "rgba(43,38,32,0.55)";
   ctx.font = `bold ${Math.floor(W/28)}px sans-serif`;
-  ctx.fillText("✍️ స్వరమాల", W/2, H*0.135);
+  ctx.fillText("స్వరమాల", W/2, H*0.135);
   const bW=140,bH=30,bx=(W-bW)/2,by=H*0.153;
   ctx.fillStyle="#FF8A5B"; ctx.beginPath(); ctx.roundRect(bx,by,bW,bH,15); ctx.fill();
   ctx.fillStyle="#ffffff"; ctx.font=`600 ${Math.floor(W/37)}px sans-serif`;
@@ -437,7 +437,6 @@ function drawTalkingFrame(
 
     ctx.font = `500 ${Math.floor(W / 34)}px sans-serif`;
     ctx.fillStyle = "#8B6F47";
-    ctx.fillText("🇮🇳", W / 2, midY + closingFs * 0.85);
   } else {
     // ── Poem text, in the lower half below the scene. A soft white
     // panel sits behind the text so it stays readable regardless of
@@ -679,7 +678,7 @@ export default function TeluguVoice({ initialText }: TeluguVoiceProps) {
         setStatusMsg("తెలుగు ధ్వని తయారవుతోంది…"); setPct(25);
         const r = await fetchTtsFloat(narrationText, voiceChoice);
         audioF=r.audioFloat; audioSr=r.sampleRate; audioBlob=r.blob; hasAudio=true;
-        setStatusMsg("ధ్వని సిద్ధం ✅"); setPct(45);
+        setStatusMsg("ధ్వని సిద్ధం"); setPct(45);
       } catch {
         setStatusMsg("ఆఫ్‌లైన్ వాయిస్ ఉపయోగిస్తున్నాం…");
         await speakWS(narrationText, TEL.webSpeechLang);
@@ -712,7 +711,7 @@ export default function TeluguVoice({ initialText }: TeluguVoiceProps) {
           // stretch — see makeVideo's isEnding logic.
           const vb = await makeVideo(AT, videoAudioF, audioSr, canvasRef.current, hasAudio, charImgRef.current);
           setVidUrl(URL.createObjectURL(vb));
-          setStatusMsg(hasAudio ? "సిద్ధం! డౌన్‌లోడ్ చేయండి 🎉" : "వీడియో సిద్ధం ✅");
+          setStatusMsg(hasAudio ? "సిద్ధం! డౌన్‌లోడ్ చేయండి" : "వీడియో సిద్ధం");
           setPct(100);
         } catch (e:any) { setError("వీడియో విఫలమైంది: "+e?.message); setPct(100); }
       }

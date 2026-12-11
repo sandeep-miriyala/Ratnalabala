@@ -7,7 +7,8 @@
 //  • అపరాహ్ణ తిథి (పెద్దల స్మరణ): పగటిని 5 భాగాలు చేస్తే 4వ భాగంలో ఆ తిథి ఉన్న రోజు; రెండు రోజులూ
 //    ఉంటే ఎక్కువ సేపు ఉన్న రోజు.
 // రెండిట్లోనూ అధిక మాసంలో కాదు, నిజ మాసంలోనే. లెక్కలన్నీ ఈ పరికరంలోనే.
-import { calcForDate, tithiAtTime } from "./panchang";
+import { calcForDate, tithiAtTime } from "../panchangam/engine"; // వాజసనేయీ లాగే ఒకే engine (V = R)
+import { INDIA_PLACES, guessPlace, nearestPlace, teluguPlaceName } from "../panchangam/places";
 
 export const MASAS = ["చైత్ర", "వైశాఖ", "జ్యేష్ఠ", "ఆషాఢ", "శ్రావణ", "భాద్రపద", "ఆశ్వయుజ", "కార్తీక", "మార్గశిర", "పుష్య", "మాఘ", "ఫాల్గుణ"];
 export const TITHIS_15 = ["పాడ్యమి", "విదియ", "తదియ", "చవితి", "పంచమి", "షష్ఠి", "సప్తమి", "అష్టమి", "నవమి", "దశమి", "ఏకాదశి", "ద్వాదశి", "త్రయోదశి", "చతుర్దశి"];
@@ -42,7 +43,7 @@ export const KINDS: Record<TithiKind, {
 };
 export const KIND_ORDER: TithiKind[] = ["janma", "vivaha", "smarana", "itara"];
 
-export type Loc = { lat: number; lng: number; city?: string } | null;
+export type Loc = { lat: number; lng: number; city?: string; /** ఫోన్ time zone నుంచి ఊహించినది (ఎంచుకోలేదు) */ guess?: boolean } | null;
 
 export type TithiEntry = {
   id: string;
@@ -198,55 +199,32 @@ export function tithiFromDate(
   return { masa: Math.max(0, m.idx), paksha: t < 15 ? 0 : 1, tithi: t % 15, adhika: m.adhika };
 }
 
-/** సూర్యోదయం ఊరిని బట్టి మారుతుంది — ముఖ్యమైన ఊర్లు */
-export const CITIES: { city: string; lat: number; lng: number }[] = [
-  { city: "హైదరాబాద్", lat: 17.385, lng: 78.486 },
-  { city: "విజయవాడ", lat: 16.506, lng: 80.648 },
-  { city: "విశాఖపట్నం", lat: 17.686, lng: 83.218 },
-  { city: "తిరుపతి", lat: 13.628, lng: 79.419 },
-  { city: "వరంగల్", lat: 17.968, lng: 79.594 },
-  { city: "రాజమహేంద్రవరం", lat: 17.0, lng: 81.804 },
-  { city: "నెల్లూరు", lat: 14.443, lng: 79.986 },
-  { city: "కర్నూలు", lat: 15.828, lng: 78.037 },
-  { city: "బెంగళూరు", lat: 12.972, lng: 77.594 },
-  { city: "చెన్నై", lat: 13.083, lng: 80.271 },
-  { city: "ముంబై", lat: 19.076, lng: 72.878 },
-  { city: "ఢిల్లీ", lat: 28.614, lng: 77.209 },
-];
+/** సూర్యోదయం ఊరిని బట్టి మారుతుంది — భారత్ ఊర్లు (MCP, పాత పిలుపుల కోసం అదే పేరు). విదేశాలు: lib/panchangam/places.ts */
+export const CITIES: { city: string; lat: number; lng: number }[] = INDIA_PLACES.map(({ city, lat, lng }) => ({ city, lat, lng }));
 const LOC_KEY = "rb-tithulu-loc";
 
-/** రెండు చోట్ల మధ్య దూరం (కి.మీ.) */
-function km(aLat: number, aLng: number, bLat: number, bLng: number) {
-  const r = Math.PI / 180;
-  const h = Math.sin(((bLat - aLat) * r) / 2) ** 2 + Math.cos(aLat * r) * Math.cos(bLat * r) * Math.sin(((bLng - aLng) * r) / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(h));
-}
-
-/** "మీ ప్రదేశం (విజయవాడ దగ్గర)" — ఇంటర్నెట్ / బయటి సేవ లేకుండా, జాబితాలోని దగ్గరి ఊరు */
+/** "మీ ప్రదేశం (విజయవాడ దగ్గర)" — ఇంటర్నెట్ లేకుండా, జాబితాలోని (భారత్ + విదేశాలు) దగ్గరి ఊరు */
 export function placeName(lat: number, lng: number): string {
-  let best = CITIES[0];
-  let d = Infinity;
-  for (const c of CITIES) {
-    const x = km(lat, lng, c.lat, c.lng);
-    if (x < d) [best, d] = [c, x];
-  }
-  return d <= 150 ? `మీ ప్రదేశం (${best.city} దగ్గర)` : "మీ ప్రదేశం";
+  const near = nearestPlace(lat, lng);
+  return near ? `మీ ప్రదేశం (${near.city} దగ్గర)` : "మీ ప్రదేశం";
 }
 
 export type LocateError = "denied" | "unavailable" | "insecure";
 
 /**
  * ఫోన్ / కంప్యూటర్ ప్రదేశం. ఒకసారి దొరకకపోతే (timeout) పాత ప్రదేశంతో మళ్ళీ ఒకసారి.
- * ప్రదేశం ఈ పరికరంలోనే ఉంటుంది — ఎక్కడికీ పంపము.
+ * ప్రదేశం ఈ పరికరంలోనే ఉంటుంది; ఊరి పేరు కోసం మాత్రమే సుమారు ప్రదేశం OpenStreetMap కు (మా server కు కాదు).
  */
 export function locateMe(): Promise<{ lat: number; lng: number; city: string }> {
   return new Promise((resolve, reject) => {
     if (typeof window === "undefined" || !window.isSecureContext) return reject("insecure" as LocateError);
     if (!("geolocation" in navigator)) return reject("unavailable" as LocateError);
-    const ok = (p: GeolocationPosition) => {
+    const ok = async (p: GeolocationPosition) => {
       const lat = Math.round(p.coords.latitude * 1000) / 1000;
       const lng = Math.round(p.coords.longitude * 1000) / 1000;
-      resolve({ lat, lng, city: placeName(lat, lng) });
+      // వాజసనేయీ లాగే: ఊరి పేరు తెలుగులో (OpenStreetMap); రాకపోతే జాబితాలోని దగ్గరి ఊరు
+      const te = await teluguPlaceName(lat, lng);
+      resolve({ lat, lng, city: te ? `మీ ప్రదేశం (${te})` : placeName(lat, lng) });
     };
     navigator.geolocation.getCurrentPosition(ok, (e) => {
       if (e.code === e.PERMISSION_DENIED) return reject("denied" as LocateError);
@@ -266,13 +244,15 @@ export function saveLocation(l: Loc) {
   } catch {}
 }
 
-/** ఎంచుకున్న ఊరు — లేకపోతే హైదరాబాద్ */
+/** ఎంచుకున్న ఊరు. లేకపోతే: భారత కాలమానంలో null (హైదరాబాద్); విదేశాల్లో ఫోన్ time zone నుంచి ఊహించిన ఊరు (guess: true) */
 export function savedLocation(): Loc {
   try {
     const v = JSON.parse(localStorage.getItem(LOC_KEY) || "null");
     if (v && typeof v.lat === "number" && typeof v.lng === "number") return v;
   } catch {}
-  return null;
+  if (typeof window === "undefined") return null;
+  const g = guessPlace();
+  return g ? { lat: g.lat, lng: g.lng, city: g.city, guess: true } : null;
 }
 
 export const KEY = "rb-tithulu-v1";

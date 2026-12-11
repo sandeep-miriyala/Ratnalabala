@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import { useState, useRef, useEffect } from "react";
 // MUI Icons
 import { SwapVert as SwapVertIcon } from "@/lib/yuktai-icons";
@@ -241,7 +242,7 @@ export default function MlechhaBhashaPage() {
             <h2 style={S.label}><GavelIcon fontSize="small" style={{ color: "var(--primary)" }} /> "కా-శబ్ద" నియమం</h2>
             <p style={{ fontSize: 15, color: "var(--muted-text)", lineHeight: 1.6, margin: 0 }}>
               ప్రతి పూర్తి ఉచ్చారణ శబ్దానికి (Syllable) ముందు <b>'కా'</b> వచ్చి చేరుతుంది మరియు అక్షరాల మధ్య స్పేస్ వస్తుంది. <br />
-              (ఉదాహరణకు: <b>రాముడు ➔ కరా కము కడు</b>).
+              (ఉదాహరణకు: <b>రాముడు <EmojiIcon e="➔" />కరా కము కడు</b>).
             </p>
           </div>
         </div>
@@ -279,7 +280,7 @@ export default function MlechhaBhashaPage() {
           }}>
             <button onClick={handleEncode} style={S.btnAction("encode")}>
               <CodeIcon fontSize="small" />
-              కోడ్ చేయి ➔
+              కోడ్ చేయి <EmojiIcon e="➔" />
             </button>
             
             <button onClick={handleSwap} style={S.btnAction("swap")} title="ఇన్‌పుట్ మరియు అవుట్‌పుట్ మార్చండి">
@@ -289,7 +290,7 @@ export default function MlechhaBhashaPage() {
 
             <button onClick={handleDecode} style={S.btnAction("decode")}>
               <LockOpenIcon fontSize="small" />
-              డీకోడ్ చేయి ➔
+              డీకోడ్ చేయి <EmojiIcon e="➔" />
             </button>
           </div>
 

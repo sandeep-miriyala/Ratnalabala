@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 // ─────────────────────────────────────────────────────────────────────────────
 // "▶ చూసి నేర్చుకోండి": ఈ పేజీకి demo వీడియో ఉంటే, పేజీ పైన ముడుచుకున్న చిన్న పెట్టె.
 //  • వీడియో: public/videos/<పేజీ>.webm (webreel తో — scripts/webreel-config.mjs)
@@ -174,7 +175,7 @@ export default function PageDemo({ pathname, side = "left" }: { pathname: string
           <header className="rb-help__head">
             <h2 className="rb-help__title">ఈ పేజీ ఎలా వాడాలి?</h2>
             <button type="button" className="rb-help__close" aria-label="వీడియో మూసేయండి" onClick={() => (setOpen(false), btnRef.current?.focus())}>
-              ✕
+              <EmojiIcon e="✕" />
             </button>
           </header>
           <DemoPlayer entry={entry} />
@@ -189,7 +190,7 @@ export default function PageDemo({ pathname, side = "left" }: { pathname: string
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="rb-help__play" aria-hidden="true">{open ? "✕" : "▶"}</span>
+        <span className="rb-help__play" aria-hidden="true">{open ? <EmojiIcon e="✕" /> : <EmojiIcon e="▶" />}</span>
         {!(small && !open) && <span className="rb-help__label">{open ? "మూసేయండి" : "సహాయం"}</span>}
         {!open && !small && <span className="rb-help__sub">వీడియో</span>}
       </button>

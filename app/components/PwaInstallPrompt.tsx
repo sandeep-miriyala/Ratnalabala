@@ -1,5 +1,6 @@
 'use client';
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import { useEffect, useState } from 'react';
 import { Typography, Paper, Fab, IconButton, Snackbar, Alert } from "@yuktishaalaa/yuktai/ui";
 import { InstallMobile as InstallMobileIcon } from "@/lib/yuktai-icons";
@@ -218,7 +219,7 @@ function WelcomeToast({ open, onClose }: { open: boolean; onClose: () => void })
           '& .MuiAlert-action': { color: 'var(--background)' },
         }}
       >
-        🎉 {WELCOME_TEXT}
+        <EmojiIcon e="🎉" />{WELCOME_TEXT}
       </Alert>
     </Snackbar>
   );

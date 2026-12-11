@@ -1,0 +1,10 @@
+import { chromium } from "playwright";
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 1366, height: 800 } });
+await p.route(/googletagmanager|_vercel|fonts.googleapis/, (r) => r.abort());
+await p.goto("http://localhost:3007/", { waitUntil: "load" }); await p.waitForTimeout(1200);
+const btn = p.locator(".rb-navc__btn:visible").first();
+console.log(await btn.boundingBox(), await btn.isVisible());
+await btn.click({ timeout: 4000 }).catch(e => console.log(e.message.split("\n").slice(-4).join("|")));
+await p.waitForTimeout(400); await p.screenshot({ path: "/tmp/navc-1366.png" }); const o=p.getByRole("button",{name:/కుంకుమ/}).first(); console.log("opt",await o.isVisible()); await o.click(); await p.waitForTimeout(300); console.log(await p.evaluate(()=>getComputedStyle(document.querySelector(".rb-nav")).backgroundColor));
+await b.close();

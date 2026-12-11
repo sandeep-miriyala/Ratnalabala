@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 /* ═══════════════════════════════════════════════════════════════
    PDF ప్రశ్నోత్తరి — సొంత logic తో private RAG (బయటి AI మోడల్ లేదు)
 
@@ -474,29 +475,18 @@ export default function PdfQA() {
           ) : (
             <>
               <Box sx={{ mt: 1.5 }}>
-                <Button
-                  onClick={() => fileRef.current?.click()}
-                  startIcon={<PictureAsPdfRoundedIcon />}
-                  sx={{
-                    minHeight: 56,
-                    px: 3,
-                    fontSize: "1.05rem",
-                    fontWeight: 700,
-                    textTransform: "none",
-                    borderRadius: "var(--radius-sm)",
-                    bgcolor: "var(--secondary)",
-                    color: "var(--background)",
-                    "&:hover": { bgcolor: "var(--secondary)", filter: "brightness(1.08)" },
-                  }}
-                >
-                  తెలుగు PDF ఎంచుకోండి
-                </Button>
+                {/* ముందు: yuktai Button రంగు పైన నిలవక నీలంపై నీలం అక్షరాలు (కనిపించేవి కావు) — సాధారణ బటన్ */}
+                <button type="button" className="rb-ocr__btn is-main rb-pdfqa__pick" onClick={() => fileRef.current?.click()}>
+                  <PictureAsPdfRoundedIcon aria-hidden="true" /> తెలుగు PDF ఎంచుకోండి
+                </button>
               </Box>
               <Typography sx={{ mt: 1, fontSize: "0.95rem", color: "var(--muted-text)" }}>లేదా PDF ను ఇక్కడికి లాగి వదలండి</Typography>
 
               <Box component="ul" sx={{ textAlign: "left", maxWidth: 460, mx: "auto", mt: 2, mb: 0, pl: 3, lineHeight: 1.9, fontSize: "0.98rem" }}>
                 <li>తెలుగు PDF మాత్రమే (కనీసం 40% తెలుగు అక్షరాలు)</li>
-                <li>టైప్ చేసిన PDF మాత్రమే — scan / ఫోటో PDF లు కాదు</li>
+                <li>
+                  టైప్ చేసిన PDF మాత్రమే. scan / ఫోటో PDF అయితే ముందు <a href="/lipimala">లిపిమాల</a> లో అక్షరాలు తీయండి.
+                </li>
                 <li>Unicode తెలుగు ఫాంట్ (Word / Google Docs నుండి చేసినవి)</li>
                 <li>గరిష్ఠం 4 MB · మొదటి 120 పేజీలు చదువుతాం</li>
               </Box>
@@ -509,7 +499,7 @@ export default function PdfQA() {
 
       {uploadError && (
         <Alert severity="error" onClose={() => setUploadError(null)} sx={{ mt: 2, fontSize: "1rem", lineHeight: 1.8 }}>
-          {uploadError.title && <AlertTitle sx={{ fontWeight: 800 }}>❌ {uploadError.title}</AlertTitle>}
+          {uploadError.title && <AlertTitle sx={{ fontWeight: 800 }}><EmojiIcon e="❌" />{uploadError.title}</AlertTitle>}
           {uploadError.text}
         </Alert>
       )}
@@ -524,7 +514,7 @@ export default function PdfQA() {
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography sx={{ fontWeight: 800, overflowWrap: "anywhere" }}>{doc.filename}</Typography>
                 <Typography sx={{ fontSize: "0.95rem", color: "var(--muted-text)", lineHeight: 1.7 }}>
-                  ✅ సిద్ధం · {c.text_pages} పేజీలు · {doc.chunks.length} ముక్కలు · {(doc.took_ms / 1000).toFixed(1)} సెకన్లు ·{" "}
+                  <EmojiIcon e="✅" />సిద్ధం · {c.text_pages} పేజీలు · {doc.chunks.length} ముక్కలు · {(doc.took_ms / 1000).toFixed(1)} సెకన్లు ·{" "}
                   {doc.keep_hours} గంటల తర్వాత ఆటోమేటిక్‌గా తొలగింపు
                 </Typography>
               </Box>
@@ -575,7 +565,7 @@ export default function PdfQA() {
             <Stack component="ul" spacing={0.75} sx={{ listStyle: "none", p: 0, m: 0 }}>
               {contentLines.map((l) => (
                 <Box component="li" key={l.text} sx={{ display: "flex", gap: 1, lineHeight: 1.8, fontSize: "0.98rem" }}>
-                  <span aria-hidden>{l.icon}</span>
+                  <EmojiIcon e={l.icon} />
                   <span>{l.text}</span>
                 </Box>
               ))}
@@ -655,15 +645,15 @@ export default function PdfQA() {
                   >
                     <Box sx={{ fontWeight: 800, fontSize: "0.95rem" }}>పే. {p.page}</Box>
                     <Box sx={{ fontSize: "0.8rem" }}>{k.used ? `${p.chunks.length} ముక్క${p.chunks.length === 1 ? "" : "లు"}` : k.label}</Box>
-                    {p.images > 0 && <Box sx={{ fontSize: "0.8rem" }} aria-label={`${p.images} చిత్రాలు`}>🖼️ {p.images}</Box>}
+                    {p.images > 0 && <Box sx={{ fontSize: "0.8rem" }} aria-label={`${p.images} చిత్రాలు`}><EmojiIcon e="🖼️" />{p.images}</Box>}
                   </Box>
                 );
               })}
             </Box>
             <Stack direction="row" flexWrap="wrap" gap={1.5} sx={{ fontSize: "0.88rem", color: "var(--muted-text)", mb: 2 }}>
-              <span>🟩 వాడిన పేజీలు</span>
+              <span><EmojiIcon e="🟩" />వాడిన పేజీలు</span>
               <span>⬜ ఖాళీ</span>
-              <span>🟥 చిత్రం / scan (వదిలేశాం)</span>
+              <span><EmojiIcon e="🟥" />చిత్రం / scan (వదిలేశాం)</span>
             </Stack>
 
             {pageFilter !== null && (
@@ -711,7 +701,7 @@ export default function PdfQA() {
                             sx={{ bgcolor: "color-mix(in srgb, var(--primary) 16%, transparent)", borderRadius: "4px" }}
                           >
                             <Box component="span" sx={{ fontSize: "0.82rem", fontWeight: 700 }}>
-                              ↩ overlap:{" "}
+                              <EmojiIcon e="↩" />overlap:{" "}
                             </Box>
                             {ch.text.slice(0, ch.overlap_chars)}
                           </Box>
@@ -779,7 +769,7 @@ export default function PdfQA() {
             <Stack spacing={2.5} aria-live="polite">
               {turns.map((t, i) => (
                 <Box key={i}>
-                  <Typography sx={{ fontWeight: 800, mb: 1 }}>❓ {t.question}</Typography>
+                  <Typography sx={{ fontWeight: 800, mb: 1 }}><EmojiIcon e="❓" />{t.question}</Typography>
 
                   {t.pending && (
                     <Stack direction="row" alignItems="center" spacing={1} role="status">
@@ -794,7 +784,7 @@ export default function PdfQA() {
                     <Box sx={{ p: 2, borderRadius: "var(--radius)", border: "1px solid var(--border-strong)", bgcolor: "var(--surface)" }}>
                       {t.result.found ? (
                         <Stack spacing={1.5}>
-                          <Typography sx={{ fontWeight: 700, color: "var(--accent-text)", fontSize: "0.95rem" }}>📖 మీ PDF లో ఇలా ఉంది:</Typography>
+                          <Typography sx={{ fontWeight: 700, color: "var(--accent-text)", fontSize: "0.95rem" }}><EmojiIcon e="📖" />మీ PDF లో ఇలా ఉంది:</Typography>
                           {t.result.answer.map((a, j) => (
                             <Box key={j} sx={{ pl: 1.5, borderLeft: "4px solid var(--secondary)" }}>
                               <Typography sx={{ lineHeight: 2, fontSize: "1.08rem" }}>
@@ -813,7 +803,7 @@ export default function PdfQA() {
                       {/* శోధన వివరాలు: వెతికిన ముక్కలు, scores, హద్దు */}
                       <Box component="details" sx={{ mt: 1.5 }}>
                         <Box component="summary" sx={{ cursor: "pointer", fontWeight: 700, color: "var(--accent-text)", py: 0.75 }}>
-                          🔍 శోధన వివరాలు ({t.result.took_ms} ms)
+                          <EmojiIcon e="🔍" />శోధన వివరాలు ({t.result.took_ms} ms)
                         </Box>
                         <Typography sx={{ fontSize: "0.95rem", mt: 1, lineHeight: 1.8 }}>
                           <strong>వెతికిన పదాలు:</strong> {t.result.query_terms.join(", ") || "—"}
@@ -828,7 +818,7 @@ export default function PdfQA() {
                                 <span>
                                   ముక్క #{r.index + 1} · పేజీ {r.page}
                                 </span>
-                                <span>{r.used ? "✅ వాడాం" : "— వదిలేశాం"}</span>
+                                <span>{r.used ? "వాడాం" : "— వదిలేశాం"}</span>
                               </Stack>
                               <ScoreBar score={r.score} threshold={t.result!.threshold} used={r.used} />
                               <Typography sx={{ fontSize: "0.92rem", mt: 0.5, lineHeight: 1.7, color: "var(--muted-text)" }}>{r.preview}…</Typography>
@@ -882,14 +872,14 @@ export default function PdfQA() {
               </IconButton>
             </Stack>
             <Typography sx={{ mt: 1, fontSize: "0.9rem", color: "var(--muted-text)", lineHeight: 1.7 }}>
-              💡 ఇది పదాల పోలికతో వెతుకుతుంది — PDF లో ఉన్న పదాలతో అడిగితే మంచి జవాబు వస్తుంది.
+              <EmojiIcon e="💡" />ఇది పదాల పోలికతో వెతుకుతుంది — PDF లో ఉన్న పదాలతో అడిగితే మంచి జవాబు వస్తుంది.
             </Typography>
           </Box>
         </Stack>
       )}
 
       <Typography sx={{ mt: 4, fontSize: "0.92rem", color: "var(--muted-text)", lineHeight: 1.8 }}>
-        🔒 మీ PDF ఫైల్ సేవ్ కాదు, బయటి AI కి వెళ్ళదు. తీసిన పాఠ్యం, vectors మాత్రమే {doc?.keep_hours ?? 24} గంటలు ఉంచి
+        <EmojiIcon e="🔒" />మీ PDF ఫైల్ సేవ్ కాదు, బయటి AI కి వెళ్ళదు. తీసిన పాఠ్యం, vectors మాత్రమే {doc?.keep_hours ?? 24} గంటలు ఉంచి
         ఆటోమేటిక్‌గా తొలగిస్తాం. &ldquo;వేరే PDF&rdquo; నొక్కితే వెంటనే తొలగిపోతుంది.
       </Typography>
     </Box>

@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useMemo, useState } from "react";
 import {
   Box,
@@ -41,7 +42,7 @@ export default function KathamalaPage() {
       </Typography>
       {/* 🌼 Tagline */}
       <Typography align="center" sx={{ mt: 1, mb: 2, opacity: 0.85 }}>
-        📖 చదవండి &nbsp;–&nbsp; 🎧 వినండి &nbsp;–&nbsp; 🌱 నేర్చుకోండి
+        <EmojiIcon e="📖" />చదవండి &nbsp;–&nbsp; <EmojiIcon e="🎧" />వినండి &nbsp;–&nbsp; <EmojiIcon e="🌱" />నేర్చుకోండి
       </Typography>
 
       {/* 🧠 Description */}
@@ -69,15 +70,15 @@ export default function KathamalaPage() {
         sx={{ mb: 4 }}
       >
         <Chip
-          label={`📚 మొత్తం కథలు: ${totalStories}`}
+          label={`మొత్తం కథలు: ${totalStories}`}
           variant="outlined"
         />
         <Chip
-          label={`👶 వయస్సు గుంపులు: ${AGE_GROUPS.length - 1}`}
+          label={`వయస్సు గుంపులు: ${AGE_GROUPS.length - 1}`}
           color="success"
           variant="outlined"
         />
-        <Chip label="✨ పిల్లలు × తెలుగు × AI" variant="outlined" />
+        <Chip label="పిల్లలు × తెలుగు × AI" variant="outlined" />
       </Stack>
       {/* 🎛 Controls */}
       <Stack
@@ -126,12 +127,12 @@ export default function KathamalaPage() {
         sx={{ mb: 3 }}
       >
         <Chip
-          label={`📘 చూపిస్తున్న కథలు: ${displayTotal}`}
+          label={`చూపిస్తున్న కథలు: ${displayTotal}`}
           color="primary"
           variant="outlined"
         />
         <Chip
-          label={`🎯 ఎంపిక చేసిన వయస్సు: ${
+          label={`ఎంపిక చేసిన వయస్సు: ${
             AGE_GROUPS.find((g) => g.key === selectedAge)?.label
           }`}
           variant="outlined"

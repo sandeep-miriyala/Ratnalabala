@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 /* ================================================================== */
 /* యుక్తి AI పట్టిక — అన్ని మాలలకు ఒకే component                         */
 /* గుణింత మాల, పదాల మాల, సంధి మాల, సమాస మాల, స్మృతిమాల…                  */
@@ -318,8 +319,8 @@ export default function TeluguDataGrid({
           if (answer) void show(answer, executeTool);
           if (!chosen) return `జవాబు: "${title(answer)}". మళ్ళీ "పరీక్ష" అనండి.`;
           return chosen.id === quiz.answerId
-            ? `🎉 సరైన జవాబు! "${title(answer)}". ఇంకొకటి కావాలంటే "పరీక్ష" అనండి.`
-            : `❌ కాదు. సరైన జవాబు: "${title(answer)}". మళ్ళీ "పరీక్ష" అనండి.`;
+            ? `సరైన జవాబు! "${title(answer)}". ఇంకొకటి కావాలంటే "పరీక్ష" అనండి.`
+            : `కాదు. సరైన జవాబు: "${title(answer)}". మళ్ళీ "పరీక్ష" అనండి.`;
         },
       });
     }
@@ -332,12 +333,12 @@ export default function TeluguDataGrid({
       execute: () =>
         [
           `ఇలా అడగండి: ${examples.join(" • ")}`,
-          `🔍 "X వెతుకు" · "క తో మొదలయ్యేవి"${groupKey ? ` · "${groupValues[0] ?? ""} మాత్రమే"` : ""}`,
-          `📖 "X తెరువు" · "X వినిపించు" · "తర్వాతది" · "ముందుది" · "మొదటిది" · "చివరిది" · "10వది" · "ఏదైనా ఒకటి" · "ఈరోజుది"`,
-          `🔢 "ఎన్ని" · "క తో ఎన్ని"${groupKey ? ` · "${groupLabel} వారీగా ఎన్ని" · "X ఎక్కడ ఉంది"` : ""}`,
-          `🗂️ "అక్షర క్రమంలో" · "పొడవైనది" · "చిన్నది" · "అన్నీ చూపించు"`,
-          meaningKey ? `🧠 "X ${meaningLabel}"` : "",
-          quizAsk ? `🎓 "పరీక్ష"` : "",
+          `"X వెతుకు" · "క తో మొదలయ్యేవి"${groupKey ? ` · "${groupValues[0] ?? ""} మాత్రమే"` : ""}`,
+          `"X తెరువు" · "X వినిపించు" · "తర్వాతది" · "ముందుది" · "మొదటిది" · "చివరిది" · "10వది" · "ఏదైనా ఒకటి" · "ఈరోజుది"`,
+          `"ఎన్ని" · "క తో ఎన్ని"${groupKey ? ` · "${groupLabel} వారీగా ఎన్ని" · "X ఎక్కడ ఉంది"` : ""}`,
+          `"అక్షర క్రమంలో" · "పొడవైనది" · "చిన్నది" · "అన్నీ చూపించు"`,
+          meaningKey ? `"X ${meaningLabel}"` : "",
+          quizAsk ? `"పరీక్ష"` : "",
         ]
           .filter(Boolean)
           .join("\n"),
@@ -357,7 +358,7 @@ export default function TeluguDataGrid({
           const wrong = shuffle(pool.filter((r) => title(r) !== title(answer) && quizAsk(r) !== prompt)).slice(0, 2);
           const options = shuffle([answer, ...wrong]);
           setQuiz({ prompt, answerId: answer.id, optionIds: options.map((o) => o.id) });
-          return `❓ ${prompt}\n${options.map((o, k) => `${k + 1}) ${title(o)}`).join("\n")}\nసంఖ్య చెప్పండి (1, 2, 3).`;
+          return `${prompt}\n${options.map((o, k) => `${k + 1}) ${title(o)}`).join("\n")}\nసంఖ్య చెప్పండి (1, 2, 3).`;
         },
       });
     }
@@ -370,7 +371,7 @@ export default function TeluguDataGrid({
         description: "Stop speaking.",
         execute: () => {
           if (typeof window !== "undefined") window.speechSynthesis?.cancel();
-          return "⏹️ ఆపాను.";
+          return "ఆపాను.";
         },
       },
       {
@@ -380,7 +381,7 @@ export default function TeluguDataGrid({
         execute: ({ input, data }) => {
           const { list: subset } = inGroup(data, input);
           speakQueue(subset.slice(0, 20).map((r) => r[speakKey ?? titleKey]));
-          return `🔊 మొదటి ${Math.min(20, subset.length)} వినిపిస్తున్నాను. ఆపాలంటే "ఆపు".`;
+          return `మొదటి ${Math.min(20, subset.length)} వినిపిస్తున్నాను. ఆపాలంటే "ఆపు".`;
         },
       }
     );
@@ -524,7 +525,7 @@ export default function TeluguDataGrid({
         const day = Math.floor(Date.now() / 86_400_000);
         const row = today ? subset[day % subset.length] : pickRandom(subset);
         void show(row, executeTool);
-        return `${today ? "🌅 ఈరోజుది" : "🎲"}: "${title(row)}"`;
+        return `${today ? "ఈరోజుది" : "యాదృచ్ఛికం"}: "${title(row)}"`;
       },
     });
 
@@ -583,13 +584,13 @@ export default function TeluguDataGrid({
           if (g && groupKey) {
             const subset = data.filter((r) => r[groupKey] === g).slice(0, 20);
             speakQueue(subset.map((r) => r[speakKey ?? titleKey]));
-            return `🔊 ${g}: మొదటి ${subset.length} వినిపిస్తున్నాను. ఆపాలంటే "ఆపు".`;
+            return `${g}: మొదటి ${subset.length} వినిపిస్తున్నాను. ఆపాలంటే "ఆపు".`;
           }
           const row = named ?? data.find((r) => r.id === currentIdRef.current);
           if (!row) return `ఏది? ${ex("వినిపించు")}`;
           void executeTool("highlight", { ids: [row.id] });
           speakTelugu(row[speakKey ?? titleKey]);
-          return `🔊 "${title(row)}" వినిపిస్తున్నాను.`;
+          return `"${title(row)}" వినిపిస్తున్నాను.`;
         },
       },
       {
@@ -703,28 +704,28 @@ export default function TeluguDataGrid({
 
     const groups: { title: string; items: (string | false | undefined)[] }[] = [
       {
-        title: "🔍 కనుక్కోవడం",
+        title: "కనుక్కోవడం",
         items: [word && `${word} వెతుకు`, letter && `${letter} తో మొదలయ్యేవి`, g && `${g} మాత్రమే`, groupKey && word && `${word} ఎక్కడ ఉంది`],
       },
       {
-        title: "📖 చూడటం",
+        title: "చూడటం",
         items: [t && `${t} తెరువు`, "తర్వాతది", "ముందుది", "మొదటిది", "చివరిది", rows.length >= 10 && "10వది", "ఏదైనా ఒకటి", "ఈరోజుది"],
       },
       {
-        title: "🔢 లెక్కించడం",
+        title: "లెక్కించడం",
         items: ["ఎన్ని", letter && `${letter} తో ఎన్ని`, groupKey && `${groupLabel} వారీగా ఎన్ని`, g && `${g} ఎన్ని`],
       },
       {
-        title: "🗂️ క్రమం, వడపోత",
+        title: "క్రమం, వడపోత",
         items: ["అక్షర క్రమంలో", "పొడవైనది", "చిన్నది", "అన్నీ చూపించు"],
       },
-      { title: "🧠 అర్థం", items: [meaningKey && t && `${t} ${meaningLabel}`] },
+      { title: "అర్థం", items: [meaningKey && t && `${t} ${meaningLabel}`] },
       {
-        title: "🔊 వినడం",
+        title: "వినడం",
         items: [t && `${t} వినిపించు`, "అన్నీ వినిపించు", g && `${g} వినిపించు`, "ఆపు"],
       },
       {
-        title: "🎓 నేర్చుకోవడం",
+        title: "నేర్చుకోవడం",
         items: [quizAsk && "పరీక్ష", quizAsk && g && `${g} పరీక్ష`, "ఏం అడగవచ్చు"],
       },
     ];
@@ -905,7 +906,7 @@ export default function TeluguDataGrid({
           sx={{ overflowX: "auto", pb: 0.5, scrollbarWidth: "thin", "&::-webkit-scrollbar": { height: 4 } }}
         >
           <Typography variant="caption" sx={{ fontWeight: 800, whiteSpace: "nowrap", color: "text.secondary" }}>
-            💬 అడగండి:
+            <EmojiIcon e="💬" />అడగండి:
           </Typography>
           {quickAsks.map((q) => (
             <Chip
@@ -1035,7 +1036,7 @@ export function GridSection({ children, label = "యుక్తి AI పట్
           aria-expanded={open}
           sx={{ textTransform: "none", fontWeight: 700, borderRadius: "12px", px: 3, minHeight: 44 }}
         >
-          {open ? `${label} మూసివేయి` : `📊 ${label} · PDF · Excel`}
+          {open ? `${label} మూసివేయి` : `${label} · PDF · Excel`}
         </Button>
       </Stack>
       <Collapse in={open} timeout={280} unmountOnExit>

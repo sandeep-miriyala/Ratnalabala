@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useMemo, useState } from "react";
 import {
   Box,
@@ -45,7 +46,7 @@ export default function GeetaPage() {
 
       {/* 🌼 Tagline */}
       <Typography align="center" sx={{ mt: 1, mb: 2, opacity: 0.85 }}>
-        📖 చదవండి &nbsp;–&nbsp; 🎧 వినండి &nbsp;–&nbsp; 📤 పంచుకోండి
+        <EmojiIcon e="📖" />చదవండి &nbsp;–&nbsp; <EmojiIcon e="🎧" />వినండి &nbsp;–&nbsp; <EmojiIcon e="📤" />పంచుకోండి
       </Typography>
 
       {/* 🧠 Description */}
@@ -73,13 +74,13 @@ export default function GeetaPage() {
         alignItems="center"
         sx={{ mb: 4 }}
       >
-        <Chip label={`📚 అధ్యాయాలు: ${totalChapters}`} variant="outlined" />
+        <Chip label={`అధ్యాయాలు: ${totalChapters}`} variant="outlined" />
         <Chip
-          label={`🧮 మొత్తం శ్లోకాలు: ${totalVersesAll}`}
+          label={`మొత్తం శ్లోకాలు: ${totalVersesAll}`}
           color="success"
           variant="outlined"
         />
-        <Chip label="✨ సంప్రదాయం × సాంకేతికత" variant="outlined" />
+        <Chip label="సంప్రదాయం × సాంకేతికత" variant="outlined" />
       </Stack>
 
       {/* 🎛 Controls */}
@@ -127,11 +128,11 @@ export default function GeetaPage() {
         sx={{ mb: 3 }}
       >
         <Chip
-          label={`📘 ఈ అధ్యాయంలో శ్లోకాలు: ${selected.totalVerses}`}
+          label={`ఈ అధ్యాయంలో శ్లోకాలు: ${selected.totalVerses}`}
           color="primary"
           variant="outlined"
         />
-        <Chip label={`📖 ${selected.label}`} variant="outlined" />
+        <Chip label={`${selected.label}`} variant="outlined" />
       </Stack>
 
       <Divider sx={{ mb: 3 }} />

@@ -36,21 +36,21 @@ type MusicOption = "none" | "guitar" | "tabla" | "drums" | "flute" | "veena";
 const VOICE_LABELS: Record<VoiceOption, string> = {
   shruti: "స్త్రీ స్వరం (Microsoft శ్రుతి)",
   mohan: "మగ స్వరం (Microsoft మోహన్)",
-  google: "🔊 Google TTS",
-  "svara-male": "🤖 Svara మగ",
-  "svara-female": "🤖 Svara స్త్రీ",
+  google: "Google TTS",
+  "svara-male": "Svara మగ",
+  "svara-female": "Svara స్త్రీ",
 };
 
 // Drop your own royalty-free loop files at these paths (public/audio/...).
 // Swap or add more any time — "none" just plays the voice with silence
 // underneath, same as today.
 const MUSIC_TRACKS: Record<MusicOption, { label: string; src: string | null }> = {
-  none: { label: "🔇 సంగీతం లేదు", src: null },
-  guitar: { label: "🎸 గిటార్ లూప్", src: "/audio/bg-music-guitar-loop.wav" },
-  tabla: { label: "🥁 తబలా లూప్", src: "/audio/bg-music-tabla-loop.wav" },
-  drums: { label: "🪘 డ్రమ్స్ లూప్", src: "/audio/bg-music-drums-loop.wav" },
-  flute: { label: "🎶 వేణువు లూప్", src: "/audio/bg-music-flute-loop.wav" },
-  veena: { label: "🎻 వీణ లూప్", src: "/audio/bg-music-veena-loop.wav" },
+  none: { label: "సంగీతం లేదు", src: null },
+  guitar: { label: "గిటార్ లూప్", src: "/audio/bg-music-guitar-loop.wav" },
+  tabla: { label: "తబలా లూప్", src: "/audio/bg-music-tabla-loop.wav" },
+  drums: { label: "డ్రమ్స్ లూప్", src: "/audio/bg-music-drums-loop.wav" },
+  flute: { label: "వేణువు లూప్", src: "/audio/bg-music-flute-loop.wav" },
+  veena: { label: "వీణ లూప్", src: "/audio/bg-music-veena-loop.wav" },
 };
 
 const BG_VOLUME_DEFAULT = 0.18;
@@ -305,7 +305,7 @@ export default function PoemRadio({ poems, startIndex = 0 }: Props) {
                 sx={{ color: playing ? "#4ade80 !important" : "#94a3b8 !important" }}
               />
             }
-            label={playing ? "🔴 ON AIR" : "నిలిపివేయబడింది"}
+            label={playing ? "ON AIR" : "నిలిపివేయబడింది"}
             size="small"
             sx={{
               bgcolor: playing ? "rgba(74,222,128,0.15)" : "rgba(255,255,255,0.08)",

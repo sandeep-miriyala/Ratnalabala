@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import { useState } from "react";
 import { Box,Typography } from "@yuktishaalaa/yuktai/ui";
 import Swaramala from "@/app/components/swaramala";
@@ -26,20 +27,20 @@ export default function SwaramalaPage() {
   return (
     <main className="rb-container rb-swara">
       <Typography component="h1" className="rb-page-title">
-        🎙️ స్వరమాల — మాటలతో అక్షరాలు
+        <EmojiIcon e="🎙️" />స్వరమాల — మాటలతో అక్షరాలు
       </Typography>
       <p className="rb-page-lead">మాట్లాడండి • ఎడిట్ చేయండి • చిత్రంగా మార్చండి</p>
 
       <details className="rb-swara__how">
         <summary>స్వరమాల ఎలా ఉపయోగించాలి?</summary>
         <ol>
-          <li>🎙️ <b>మాట్లాడండి</b> లేదా టైప్ చేయండి</li>
-          <li>✍️ టెక్స్ట్‌ను కావలసిన విధంగా <b>ఎడిట్</b> చేయండి</li>
-          <li>🔤 ఫాంట్ / 🎨 థీమ్ ఎంచుకోండి</li>
-          <li>🔊 కావాలంటే మీ టెక్స్ట్‌ను <b>వినండి</b></li>
-          <li>⬇️ పోస్టర్‌ను <b>డౌన్‌లోడ్</b> చేయండి</li>
+          <li><EmojiIcon e="🎙️" /><b>మాట్లాడండి</b> లేదా టైప్ చేయండి</li>
+          <li><EmojiIcon e="✍️" />టెక్స్ట్‌ను కావలసిన విధంగా <b>ఎడిట్</b> చేయండి</li>
+          <li><EmojiIcon e="🔤" />ఫాంట్ / <EmojiIcon e="🎨" />థీమ్ ఎంచుకోండి</li>
+          <li><EmojiIcon e="🔊" />కావాలంటే మీ టెక్స్ట్‌ను <b>వినండి</b></li>
+          <li><EmojiIcon e="⬇️" />పోస్టర్‌ను <b>డౌన్‌లోడ్</b> చేయండి</li>
           <li>
-            🔒 <b>గోప్యత:</b> మీ డేటా ఎక్కడా సేవ్ చేయబడదు. అన్నీ <b>మీ డివైస్‌లోనే</b> జరుగుతాయి.
+            <EmojiIcon e="🔒" /><b>గోప్యత:</b> మీ డేటా ఎక్కడా సేవ్ చేయబడదు. అన్నీ <b>మీ డివైస్‌లోనే</b> జరుగుతాయి.
           </li>
         </ol>
       </details>

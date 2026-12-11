@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import { useState } from "react";
 import KeywordBadges from "./KeywordBadges";
 
@@ -53,7 +54,7 @@ export default function AccordionChunk({
           background: "#f8fafc",
         }}
       >
-        <span>📄 భాగం {chunk.chunk_number}</span>
+        <span><EmojiIcon e="📄" />భాగం {chunk.chunk_number}</span>
         <span style={{ fontSize: "0.9rem" }}>
           {open ? "▲" : "▼"}
         </span>
@@ -69,7 +70,7 @@ export default function AccordionChunk({
           }}
         >
           {/* 🧠 Summary */}
-          <h4 style={{ marginBottom: 6 }}>🧠 సారాంశం</h4>
+          <h4 style={{ marginBottom: 6 }}><EmojiIcon e="🧠" />సారాంశం</h4>
           <ul style={{ paddingLeft: 18, marginBottom: 12 }}>
             {chunk.summary.length > 0 ? (
               chunk.summary.map((line, i) => (
@@ -83,7 +84,7 @@ export default function AccordionChunk({
           </ul>
 
           {/* 🔑 Keywords */}
-          <h4 style={{ marginBottom: 6 }}>🔑 కీలక పదాలు</h4>
+          <h4 style={{ marginBottom: 6 }}><EmojiIcon e="🔑" />కీలక పదాలు</h4>
           {chunk.keywords.length > 0 ? (
             <KeywordBadges keywords={chunk.keywords} />
           ) : (
@@ -94,7 +95,7 @@ export default function AccordionChunk({
 
           {/* ✨ Highlights */}
           <h4 style={{ marginTop: 16, marginBottom: 6 }}>
-            ✨ ముఖ్యాంశాలు
+            <EmojiIcon e="✨" />ముఖ్యాంశాలు
           </h4>
           <ul style={{ paddingLeft: 18 }}>
             {chunk.highlights.length > 0 ? (

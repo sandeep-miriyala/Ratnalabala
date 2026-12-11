@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useState } from "react";
 import {
   Box, Typography, Card, CardContent, Chip,
@@ -305,7 +306,7 @@ export default function SamasadetectorPanel() {
               borderRadius: "14px",
             }}>
               <CardContent sx={{ p: "20px !important", textAlign: "center" }}>
-                <Typography sx={{ fontSize: "2rem", mb: 1 }}>🤔</Typography>
+                <Typography sx={{ fontSize: "2rem", mb: 1 }}><EmojiIcon e="🤔" /></Typography>
                 <Typography sx={{
                   fontWeight: 700, fontSize: "1.1rem", color: "#e74c3c",
                   fontFamily: "'Noto Serif Telugu', serif", mb: 0.5,

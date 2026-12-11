@@ -40,8 +40,8 @@ export default function SametaluPage() {
 
       {/* 🧠 Info */}
       <Stack direction="row" spacing={1} justifyContent="center" mb={3}>
-        <Chip label="📚 తెలుగు సామెతలు" variant="outlined" />
-        <Chip label="🔤 అక్షర క్రమం" variant="outlined" />
+        <Chip label="తెలుగు సామెతలు" variant="outlined" />
+        <Chip label="అక్షర క్రమం" variant="outlined" />
       </Stack>
 
       {/* 🤖 MOVED TO TOP — the agent is now the first thing visible

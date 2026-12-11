@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 /* ═══════════════════════════════════════════════════════════════
    ముంగిలి పై భాగం (మెనూ కిందే, చాట్ / క్లాసిక్ రెండింటిలోనూ)
 
@@ -111,7 +112,7 @@ export default function HomeHero({ asH1 = false }: { asH1?: boolean }) {
                   {POEM.map((l) => (
                     <span key={l} className="rb-hh__line">
                       {l}
-                      <span className="rb-hh__sep">✿</span>
+                      <span className="rb-hh__sep"><EmojiIcon e="✿" /></span>
                     </span>
                   ))}
                 </span>

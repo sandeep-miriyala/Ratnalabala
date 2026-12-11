@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 /* ═══════════════════════════════════════════════════════════════
    పెట్టెలు (blocks) — Word లాగా: ఎంచుకున్న పెట్టెకు ఫాంట్, సైజు,
    B / I / U, ఎడమ-మధ్య-కుడి-సమం, రంగు, పంక్తి దూరం.
@@ -312,7 +313,7 @@ function ImageEditor({ b, onChange, onError }: { b: ImageBlock; onChange: (b: Pa
           <Box component="img" src={b.src} alt="ఎంచుకున్న చిత్రం" sx={{ width: 96, height: 72, objectFit: "cover", borderRadius: "8px", border: "1px solid var(--border-strong)" }} />
         ) : (
           <Box sx={{ width: 96, height: 72, borderRadius: "8px", border: "2px dashed var(--border-strong)", display: "grid", placeItems: "center", fontSize: 28 }} aria-hidden>
-            📷
+            <EmojiIcon e="📷" />
           </Box>
         )}
         <PictureButton label={b.src ? "చిత్రం మార్చండి" : "చిత్రం ఎంచుకోండి"} onPicked={(p) => onChange(p)} onError={onError} />
@@ -428,7 +429,7 @@ export function BlockCard(p: CardProps) {
       </Stack>
       {p.hints && (
         <Box sx={{ mb: 1, display: "flex", justifyContent: "flex-end" }}>
-          <Hint show wide text="⬆ ⬇ పెట్టెను పైకి / కిందికి జరపండి · ⧉ నకలు · 🗑 తీసివేయండి (పొరపాటైతే ↶ వెనక్కి)">
+          <Hint show wide text="పెట్టెను పైకి / కిందికి జరపండి · ⧉ నకలు · తీసివేయండి (పొరపాటైతే ↶ వెనక్కి)">
             <span />
           </Hint>
         </Box>
@@ -519,7 +520,7 @@ export function AddBar({ mode, onAdd, hints = false }: { mode: Mode; onAdd: (t: 
   return (
     <Box>
       <Hint show={hints} wide text="ఇక్కడ నొక్కితే కొత్త పెట్టె వస్తుంది — మీరు ఎంచుకున్న పెట్టె తర్వాత చేరుతుంది.">
-        <Typography sx={{ fontWeight: 800, mb: 1 }}>➕ కొత్తది జోడించండి</Typography>
+        <Typography sx={{ fontWeight: 800, mb: 1 }}><EmojiIcon e="➕" />కొత్తది జోడించండి</Typography>
       </Hint>
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" }, gap: 1 }}>
         {types.map((t) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 /* ═══════════════════════════════════════════════════════════════
    మా కవులు — 2. డాక్టర్ శ్రీ మిరియాల రామకృష్ణ గారు (మిరా)
    RatnalabalaBackground తో ఒకే రూపం; రంగు బంగారు-గోధుమ (.is-gold)
@@ -44,10 +45,10 @@ export default function MiraIntro() {
 
       <div className="rb-row rb-row--stack-xs">
         <Button component={Link} href="/mirapoems" endIcon={<ArrowForwardRoundedIcon />} className="rb-btn rb-btn--ink">
-          📖 పద్యాలు చదవండి
+          <EmojiIcon e="📖" />పద్యాలు చదవండి
         </Button>
         <Button component={Link} href="/mira" className="rb-btn rb-btn--outline-gold">
-          📜 వారి ప్రస్థానం
+          <EmojiIcon e="📜" />వారి ప్రస్థానం
         </Button>
       </div>
     </article>

@@ -216,7 +216,7 @@ export function newSlide(layout: SlideLayout): Slide {
         blocks: [{ ...(newBlock("quote", m) as TextBlock), text: "మీ పద్యం లేదా సూక్తి\nఇక్కడ వ్రాయండి" }, t("— రచయిత", { align: "right", size: 22, italic: true })],
       };
     case "end":
-      return { id: uid(), vAlign: "middle", blocks: [h("ధన్యవాదాలు 🙏", { size: 60 }), t("రత్నాలబాల – జ్ఞానమాల", { size: 24 })] };
+      return { id: uid(), vAlign: "middle", blocks: [h("ధన్యవాదాలు", { size: 60 }), t("రత్నాలబాల – జ్ఞానమాల", { size: 24 })] };
   }
 }
 
@@ -257,7 +257,7 @@ const DEFAULT_SLIDES: Slide[] = [
   S("s1", [H("s1a", "మా ఊరి జ్ఞాపకాలు", "slides", { size: 56 }), T("s1b", "ఒక చిన్న స్లైడ్ షో", "slides", { size: 26 })], "middle"),
   S("s2", [H("s2a", "మనసుకు నచ్చినవి", "slides", { align: "left", size: 40 }), L("s2b", "పచ్చని పొలాలు\nగుడి గంటల శబ్దం\nఅమ్మ చేతి వంట", "slides")]),
   S("s3", [Q("s3a", VEMANA, "slides", { size: 30 }), T("s3b", "— వేమన", "slides", { align: "right", italic: true, size: 22 })], "middle"),
-  S("s4", [H("s4a", "ధన్యవాదాలు 🙏", "slides", { size: 60 })], "middle"),
+  S("s4", [H("s4a", "ధన్యవాదాలు", "slides", { size: 60 })], "middle"),
 ];
 
 export const DEFAULT_PROJECT: Project = base({

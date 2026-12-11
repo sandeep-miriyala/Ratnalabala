@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useRef, useState } from "react";
 import {
   Box,
@@ -32,7 +33,7 @@ type VoiceOption = "mohan" | "shruti" | "google";
 const VOICE_LABELS: Record<VoiceOption, string> = {
   shruti: "స్త్రీ స్వరం (Microsoft శ్రుతి)",
   mohan: "మగ స్వరం (Microsoft మోహన్)",
-  google: "🔊 Google TTS",
+  google: "Google TTS",
 };
 
 // Same background track/volume as the per-poem player in PoemCard.tsx —
@@ -360,7 +361,7 @@ export default function DownloadAllVoices({ poems }: Props) {
         }
         label={
           <Typography sx={{ fontSize: "0.82rem", fontWeight: 600 }}>
-            🎵 నేపథ్య సంగీతం కూడా చేర్చండి (ఆన్‌గా ఉంటే వెబ్‌సైట్‌లో వినేదే
+            <EmojiIcon e="🎵" />నేపథ్య సంగీతం కూడా చేర్చండి (ఆన్‌గా ఉంటే వెబ్‌సైట్‌లో వినేదే
             డౌన్‌లోడ్ అవుతుంది)
           </Typography>
         }

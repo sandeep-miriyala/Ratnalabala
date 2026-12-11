@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { noteTtsFallback } from "@/lib/ttsNotice";
 import { usePathname, unstable_isUnrecognizedActionError } from "next/navigation";
@@ -196,9 +197,9 @@ type VoiceOption = "mohan" | "shruti" | "google" | "svara-male" | "svara-female"
 const VOICE_LABELS: Record<VoiceOption, string> = {
   shruti: "స్త్రీ స్వరం (Microsoft శ్రుతి)",
   mohan: "మగ స్వరం (Microsoft మోహన్)",
-  google: "🔊 Google TTS",
-  "svara-male": "🤖 Svara మగ",
-  "svara-female": "🤖 Svara స్త్రీ",
+  google: "Google TTS",
+  "svara-male": "Svara మగ",
+  "svara-female": "Svara స్త్రీ",
 };
 
 // Short names for the one-line settings summary.
@@ -213,12 +214,12 @@ const VOICE_SHORT: Record<VoiceOption, string> = {
 type MusicOption = "none" | "guitar" | "tabla" | "drums" | "flute" | "veena";
 
 const MUSIC_TRACKS: Record<MusicOption, { label: string; short: string; src: string | null }> = {
-  none:   { label: "🔇 సంగీతం లేదు", short: "సంగీతం లేదు", src: null },
-  guitar: { label: "🎸 గిటార్",       short: "గిటార్",       src: "/audio/bg-music-guitar-loop.wav" },
-  tabla:  { label: "🥁 తబలా",        short: "తబలా",        src: "/audio/bg-music-tabla-loop.wav" },
-  drums:  { label: "🪘 డ్రమ్స్",      short: "డ్రమ్స్",      src: "/audio/bg-music-drums-loop.wav" },
-  flute:  { label: "🎶 వేణువు",       short: "వేణువు",       src: "/audio/bg-music-flute-loop.wav" },
-  veena:  { label: "🎻 వీణ",         short: "వీణ",         src: "/audio/bg-music-veena-loop.wav" },
+  none:   { label: "సంగీతం లేదు", short: "సంగీతం లేదు", src: null },
+  guitar: { label: "గిటార్",       short: "గిటార్",       src: "/audio/bg-music-guitar-loop.wav" },
+  tabla:  { label: "తబలా",        short: "తబలా",        src: "/audio/bg-music-tabla-loop.wav" },
+  drums:  { label: "డ్రమ్స్",      short: "డ్రమ్స్",      src: "/audio/bg-music-drums-loop.wav" },
+  flute:  { label: "వేణువు",       short: "వేణువు",       src: "/audio/bg-music-flute-loop.wav" },
+  veena:  { label: "వీణ",         short: "వీణ",         src: "/audio/bg-music-veena-loop.wav" },
 };
 
 const BG_MUSIC_VOLUME_DEFAULT = 0.18;
@@ -637,7 +638,7 @@ function LifecycleStepper({
               }}
             >
               <Typography sx={{ fontSize: 11, fontWeight: 700, color: isDone ? "secondary.main" : "text.secondary", lineHeight: 1.3 }}>
-                {isDone ? "✓" : i + 1} {step.key === "tool" && toolUsed ? TOOL_LABELS[toolUsed] : step.label}
+                {isDone ? <EmojiIcon e="✓" /> : i + 1} {step.key === "tool" && toolUsed ? TOOL_LABELS[toolUsed] : step.label}
               </Typography>
               <Typography sx={{ fontSize: 9.5, fontFamily: "ui-monospace, Menlo, monospace", color: "text.secondary", overflowWrap: "anywhere", lineHeight: 1.3 }}>
                 {isSkipped ? "అవసరం రాలేదు" : step.fn}

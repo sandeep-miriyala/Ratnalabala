@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useRef, useState } from "react";
 import {
   Box,
@@ -35,7 +36,7 @@ type VoiceOption = "mohan" | "shruti" | "google";
 const VOICE_LABELS: Record<VoiceOption, string> = {
   shruti: "స్త్రీ స్వరం (Microsoft శ్రుతి)",
   mohan: "మగ స్వరం (Microsoft మోహన్)",
-  google: "🔊 Google TTS",
+  google: "Google TTS",
 };
 
 const BG_MUSIC_SRC = "/audio/bg-music-guitar-loop.wav";
@@ -382,7 +383,7 @@ export default function DownloadAllVideos({ poems, authors, poetryName }: Props)
         }
         label={
           <Typography sx={{ fontSize: "0.82rem", fontWeight: 600 }}>
-            🎵 నేపథ్య సంగీతం కూడా చేర్చండి
+            <EmojiIcon e="🎵" />నేపథ్య సంగీతం కూడా చేర్చండి
           </Typography>
         }
       />
@@ -414,7 +415,7 @@ export default function DownloadAllVideos({ poems, authors, poetryName }: Props)
         <DialogTitle>{poems.length} వీడియోలు తయారు చేయాలా?</DialogTitle>
         <DialogContent>
           <DialogContentText component="div">
-            ⚠️ <strong>ముఖ్యమైన విషయం:</strong> వీడియో తయారీ పోస్టర్/వాయిస్
+            <EmojiIcon e="⚠️" /><strong>ముఖ్యమైన విషయం:</strong> వీడియో తయారీ పోస్టర్/వాయిస్
             కన్నా చాలా నెమ్మది — ప్రతి పద్యం యొక్క వీడియో ఆ పద్యం నిడివి
             అంతసేపు నిజ-సమయంలో రికార్డ్ అవ్వాలి (ఉదా. 20 సెకన్ల పద్యానికి
             సుమారు 20 సెకన్లు పడుతుంది — దీన్ని వేగవంతం చేయలేము).

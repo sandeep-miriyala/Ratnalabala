@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import { useRef, useState } from "react";
 import NextLink from "next/link";
 import {
@@ -265,7 +266,7 @@ export default function ChatbotWindow({ open, onClose }: { open: boolean; onClos
             sx={(t) => ({ p: 2, borderRadius: 2, border: "1.5px solid", borderColor: "secondary.light", bgcolor: alpha(t.palette.secondary.main, 0.06) })}
           >
             <Typography variant="body1" fontWeight={700} sx={{ mb: 1 }}>
-              ❓ {lastReply.question}
+              <EmojiIcon e="❓" />{lastReply.question}
             </Typography>
             <Typography variant="body2" fontWeight={700} sx={{ color: "var(--secondary)" }}>
               భావాలమాల AI జవాబు
@@ -276,7 +277,7 @@ export default function ChatbotWindow({ open, onClose }: { open: boolean; onClos
               <>
                 <Divider sx={{ my: 1.5 }} />
                 <Typography variant="body2" fontWeight={700}>
-                  🔎 వెతికిన ఆధారాలు
+                  <EmojiIcon e="🔎" />వెతికిన ఆధారాలు
                 </Typography>
                 <Typography variant="body2" sx={{ color: "var(--muted-text)" }}>
                   స్కోర్: ప్రశ్నకు ఆ సమాచారం ఎంత దగ్గరగా ఉందో సూచిస్తుంది.

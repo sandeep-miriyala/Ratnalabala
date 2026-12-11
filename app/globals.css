@@ -3463,3 +3463,69 @@ a.rb-user__row { text-decoration: none; }
 .rb-vprev__note { margin: 0; color: #6b4a00; text-align: center; }
 .rb-vprev__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 :root[data-theme="dark"] .rb-vprog, :root[data-theme="dark"] .rb-vprev { background: #17202e; }
+
+/* ═══ మెనూ రంగు (పాఠకుడు ఎంచుకున్నది — lib/navColor.ts, NavColorPicker) ═══
+   రంగు ఎంచుకుంటే <html data-nav-color> + --nav-* vars. పట్టీపై అక్షరాలు ఎప్పుడూ తెలుపు (4.5:1 పైనే). */
+:root[data-nav-color] body .rb-nav { background: var(--nav-bg); border-bottom-color: var(--nav-border); --background: #ffffff; color: #ffffff; }
+:root[data-nav-color] body .rb-nav__pill.is-active,
+:root[data-nav-color] body .rb-nav__pill.is-active:hover { background: var(--nav-active-bg); color: var(--nav-active-fg); }
+:root[data-nav-color] .rb-nav :focus-visible { box-shadow: 0 0 0 3px var(--nav-bg); }
+.rb-navc { position: relative; display: inline-flex; flex-shrink: 0; }
+.rb-navc__btn { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: transparent; cursor: pointer; }
+.rb-navc__panel { position: absolute; top: calc(100% + 10px); right: 0; z-index: 1400; width: 260px; max-height: 70vh; overflow: auto; padding: 12px; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--surface-elevated, #fff); color: var(--foreground); box-shadow: var(--shadow-lg); }
+.rb-navc__title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-weight: 800; }
+.rb-navc__list { display: grid; gap: 4px; }
+.rb-navc__opt { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; border-radius: 10px; cursor: pointer; font-weight: 600; }
+.rb-navc__opt:hover { background: var(--border); }
+.rb-navc__opt.is-on { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.rb-navc__opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rb-navc__opt:focus-within { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
+.rb-navc__swatch { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, .15); color: #fff; }
+.rb-navc__note { margin: 8px 0 0; color: var(--muted-text); font-size: .85rem; }
+.rb-navc--list { display: block; padding: 10px 16px; }
+.rb-navc--list .rb-navc__list { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.rb-nav .rb-navc__panel { --background: var(--surface-elevated, #fff); }
+
+/* ═══ లిపిమాల (OCR) — app/components/TeluguocrPage.tsx, FileUpload.tsx ═══ */
+.rb-ocr { max-width: 860px; margin: 0 auto; padding: 8px 0 40px; }
+.rb-ocr__lead { margin: 4px 0 16px; color: var(--muted-text); line-height: 1.7; font-size: 1.05rem; }
+.rb-ocr__tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 16px; padding: 4px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-elevated, #fff); }
+.rb-ocr__tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; padding: 6px 10px; border: 0; border-radius: 12px; background: transparent; color: var(--foreground); font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
+.rb-ocr__tabs button[aria-selected="true"] { background: var(--primary); color: #fff; }
+.rb-ocr__tabs button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+@media (max-width: 420px) { .rb-ocr__tabs button { flex-direction: column; gap: 2px; font-size: .92rem; } }
+.rb-ocr__panel { display: grid; gap: 14px; }
+.rb-ocr__drop { display: grid; justify-items: center; gap: 12px; padding: 24px 16px; border: 2px dashed var(--border-strong); border-radius: 20px; background: var(--surface-elevated, #fff); color: var(--primary); text-align: center; }
+.rb-ocr__drop.is-over { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.rb-ocr__preview { max-width: 100%; max-height: 360px; border-radius: 12px; object-fit: contain; }
+.rb-ocr__hint { margin: 0; color: var(--muted-text); overflow-wrap: anywhere; }
+.rb-ocr__btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 6px 20px; border: 2px solid var(--primary); border-radius: 999px; background: var(--surface-elevated, #fff); color: var(--primary); font: inherit; font-weight: 800; cursor: pointer; }
+.rb-ocr__btn.is-main { background: var(--primary); color: #ffffff; }
+.rb-ocr__btn:disabled { opacity: .55; cursor: not-allowed; }
+.rb-ocr__btn:focus-visible, .rb-ocr__chips button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.rb-ocr__row { display: flex; flex-wrap: wrap; gap: 10px; }
+.rb-ocr__check { display: flex; align-items: flex-start; gap: 10px; line-height: 1.6; cursor: pointer; }
+.rb-ocr__check input { width: 22px; height: 22px; margin-top: 3px; flex: none; accent-color: var(--primary); }
+.rb-ocr__msg { display: flex; align-items: flex-start; gap: 8px; margin: 0; line-height: 1.6; }
+.rb-ocr__msg.is-bad { color: #9b1c1c; font-weight: 700; }
+:root[data-theme="dark"] .rb-ocr__msg.is-bad { color: #ffb4ab; }
+.rb-ocr__result { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface-elevated, #fff); }
+.rb-ocr__h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.2rem; color: var(--primary); }
+.rb-ocr__h3 { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 1.05rem; }
+.rb-ocr__style { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.rb-ocr__style label { display: grid; gap: 4px; font-weight: 700; }
+.rb-ocr__style select { min-height: 44px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; padding: 4px 8px; }
+.rb-ocr__style input[type="range"] { width: 100%; min-height: 32px; accent-color: var(--primary); }
+.rb-ocr__text { width: 100%; box-sizing: border-box; min-height: 260px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--background); color: var(--foreground); resize: vertical; }
+.rb-ocr__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rb-ocr__chips button { min-height: 44px; padding: 4px 16px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--background); color: var(--foreground); font: inherit; font-weight: 700; cursor: pointer; }
+.rb-ocr__chips button:hover { border-color: var(--primary); color: var(--primary); }
+.rb-ocr__more { margin-top: 18px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 16px; }
+.rb-ocr__more summary { min-height: 40px; display: flex; align-items: center; font-weight: 800; cursor: pointer; color: var(--primary); }
+.rb-ocr__more ul { margin: 8px 0 0; padding-inline-start: 22px; line-height: 1.8; }
+:root[data-theme="dark"] .rb-ocr__drop, :root[data-theme="dark"] .rb-ocr__result, :root[data-theme="dark"] .rb-ocr__tabs { background: #17202e; }
+.rb-pdfqa__pick { min-height: 56px; font-size: 1.05rem; }
+.rb-pdfqa__pick svg { width: 22px; height: 22px; }
+.rb-emoji-icon { display: inline-block; vertical-align: -0.18em; margin-inline-end: 0.3em; flex-shrink: 0; }
+.rb-emoji-icon:only-child { margin-inline-end: 0; }
+.rb-emoji-sq { display: inline-block; width: .9em; height: .9em; margin-inline-end: .35em; vertical-align: -0.1em; border-radius: 2px; }

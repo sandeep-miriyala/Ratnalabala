@@ -100,7 +100,7 @@ export default function MyFontsDialog({ open, onClose, onPick, current }: Props)
         type: "warning",
         text: "ఫాంట్ జోడించాం, కానీ ఇందులో తెలుగు అక్షరాలు లేనట్టున్నాయి. తెలుగు పదాలు ఫోన్ ఫాంట్‌లో కనిపిస్తాయి.",
       });
-    else if (last) setNote({ type: "success", text: "మీ ఫాంట్ జోడించి, సైట్ అంతటా వర్తింపజేశాం ✓" });
+    else if (last) setNote({ type: "success", text: "మీ ఫాంట్ జోడించి, సైట్ అంతటా వర్తింపజేశాం" });
   };
 
   /* ---------- 2. computer fonts ---------- */
@@ -122,7 +122,7 @@ export default function MyFontsDialog({ open, onClose, onPick, current }: Props)
   const addDevice = async (family: string) => {
     await addDeviceFont(family);
     use(family);
-    setNote({ type: "success", text: `"${family}" ను నా ఫాంట్లలో చేర్చి వర్తింపజేశాం ✓` });
+    setNote({ type: "success", text: `"${family}" ను నా ఫాంట్లలో చేర్చి వర్తింపజేశాం` });
   };
 
   const deviceShown = deviceList ? (showAllDevice ? [...deviceList.telugu, ...deviceList.others] : deviceList.telugu) : [];

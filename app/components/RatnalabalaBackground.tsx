@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 /* ═══════════════════════════════════════════════════════════════
    మా కవులు — 1. మిరియాల వెంకటరత్నం గారు (రత్నాలబాల)
    ముందుమాట (కామఋషి సత్యనారాయణవర్మ గారు) — అసలు ప్రతిలో ఉన్నట్టే, మడిచి
@@ -60,7 +61,7 @@ export default function RatnalabalaBackground() {
 
       <div className="rb-row rb-row--stack-xs">
         <Button component={Link} href="/poems" endIcon={<ArrowForwardRoundedIcon />} className="rb-btn rb-btn--primary">
-          📖 పద్యాలు చదవండి
+          <EmojiIcon e="📖" />పద్యాలు చదవండి
         </Button>
         <Button
           onClick={() => setOpen((v) => !v)}

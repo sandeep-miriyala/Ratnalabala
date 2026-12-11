@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useState, useCallback, useRef } from "react";
 import {
   Box, Typography, Card, CardContent, Chip,
@@ -261,7 +262,7 @@ export default function GunintaMala() {
           </Typography>
         </Stack>
         <Typography sx={{ fontSize: "0.95rem", color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif", lineHeight: 1.8, maxWidth: 600, mx: "auto" }}>
-          గుణింతం అంటే హల్లుకి అచ్చు కూడటంవలన వచ్చే శబ్దాల అమరిక — 🔊 ప్రతి రూపం వినవచ్చు
+          గుణింతం అంటే హల్లుకి అచ్చు కూడటంవలన వచ్చే శబ్దాల అమరిక — <EmojiIcon e="🔊" />ప్రతి రూపం వినవచ్చు
         </Typography>
         <Stack direction="row" justifyContent="center" gap={1} mt={1.5} flexWrap="wrap" useFlexGap>
           <Chip label={`${VYANJANALU.length} వ్యంజనాలు`} size="small"
@@ -307,7 +308,7 @@ export default function GunintaMala() {
             {selectedVyanjana && (
               <Button size="small" onClick={() => setSelectedVyanjana(null)}
                 sx={{ fontSize: 14, textTransform: "none", color: "text.secondary" }}>
-                అన్నీ చూడండి ✕
+                అన్నీ చూడండి <EmojiIcon e="✕" />
               </Button>
             )}
           </Stack>

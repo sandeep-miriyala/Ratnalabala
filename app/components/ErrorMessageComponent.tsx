@@ -1,3 +1,4 @@
+import EmojiIcon from "@/app/components/EmojiIcon";
 interface ErrorMessageProps {
   message: string;
 }
@@ -21,7 +22,7 @@ export default function ErrorMessageComponent({ message }: ErrorMessageProps) {
         lineHeight: 1.6,
       }}
     >
-      <strong>⚠️ లోపం:</strong>{" "}
+      <strong><EmojiIcon e="⚠️" />లోపం:</strong>{" "}
       {message || "ఏదో లోపం జరిగింది. మళ్లీ ప్రయత్నించండి."}
     </div>
   );

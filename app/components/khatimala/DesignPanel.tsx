@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 /* రూపం (Design) — పత్రమా / స్లైడ్ షోనా, పరిమాణం, 10 రూపాలు, ఫాంట్,
    పేజీ అమరిక, నేపథ్య చిత్రం, స్లైడ్ షో సమయం + సంగీతం */
 
@@ -89,13 +90,13 @@ export default function DesignPanel({ p, set, music, onMusic, onError, tick }: P
         <H>ఏం తయారు చేస్తున్నారు?</H>
         <ToggleButtonGroup exclusive fullWidth value={p.mode} onChange={(_, v: Mode | null) => v && set((x) => ({ ...x, mode: v }))} aria-label="రకం">
           <ToggleButton value="doc" sx={{ minHeight: 60, textTransform: "none", fontWeight: 800, fontSize: "1.05rem", flexDirection: "column" }}>
-            📄 పత్రం / పోస్టర్
+            <EmojiIcon e="📄" />పత్రం / పోస్టర్
             <Typography component="span" variant="body2">
               PDF · Word · చిత్రం
             </Typography>
           </ToggleButton>
           <ToggleButton value="slides" sx={{ minHeight: 60, textTransform: "none", fontWeight: 800, fontSize: "1.05rem", flexDirection: "column" }}>
-            🎞️ స్లైడ్ షో
+            <EmojiIcon e="🎞️" />స్లైడ్ షో
             <Typography component="span" variant="body2">
               PowerPoint · సంగీతం
             </Typography>
@@ -174,7 +175,7 @@ export default function DesignPanel({ p, set, music, onMusic, onError, tick }: P
               >
                 <ThemeThumb themeId={t.id} p={p} tick={tick} />
                 <Typography sx={{ fontWeight: active ? 800 : 600, mt: 0.5, fontSize: "0.98rem" }}>
-                  {active ? "✓ " : ""}
+                  {active ? "" : ""}
                   {t.name}
                 </Typography>
               </Box>
@@ -252,7 +253,7 @@ export default function DesignPanel({ p, set, music, onMusic, onError, tick }: P
             <FormControlLabel control={<Switch checked={p.show.loop} onChange={(e) => set((x) => ({ ...x, show: { ...x.show, loop: e.target.checked } }))} />} label="చివరి స్లైడ్ తర్వాత మళ్ళీ మొదటి నుంచి" />
 
             <Box sx={{ p: 1.5, borderRadius: "12px", border: "1px solid var(--border-strong)", bgcolor: "var(--surface-elevated)" }}>
-              <Typography sx={{ fontWeight: 800, mb: 1 }}>🎵 నేపథ్య సంగీతం</Typography>
+              <Typography sx={{ fontWeight: 800, mb: 1 }}><EmojiIcon e="🎵" />నేపథ్య సంగీతం</Typography>
               {music ? (
                 <Stack spacing={1}>
                   <Typography sx={{ wordBreak: "break-word" }}>{music.name}</Typography>

@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useState, useMemo, useCallback, useRef } from "react";
 import {
   Box, Typography, Card, CardContent, Chip,
@@ -262,7 +263,7 @@ export default function PadalaMala() {
           </Typography>
         </Stack>
         <Typography sx={{ fontSize: "0.95rem", color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif", lineHeight: 1.8 }}>
-          తెలుగు అక్షరములతో పదములు — 🔊 ప్రతి పదం వినవచ్చు
+          తెలుగు అక్షరములతో పదములు — <EmojiIcon e="🔊" />ప్రతి పదం వినవచ్చు
         </Typography>
         <Stack direction="row" justifyContent="center" gap={1} mt={1.5} flexWrap="wrap" useFlexGap>
           <Chip label={`${TWO_LETTER.length} రెండక్షరాల పదాలు`} size="small"
@@ -325,7 +326,7 @@ export default function PadalaMala() {
             {aksharamu && (
               <Button size="small" onClick={() => setAksharamu("")}
                 sx={{ fontSize: 14, textTransform: "none", color: "text.secondary" }}>
-                Clear ✕
+                Clear <EmojiIcon e="✕" />
               </Button>
             )}
           </Stack>
@@ -341,7 +342,7 @@ export default function PadalaMala() {
       {/* Words */}
       {filtered.length === 0 ? (
         <Box sx={{ textAlign: "center", py: 8 }}>
-          <Typography sx={{ fontSize: "2rem", mb: 1 }}>🔍</Typography>
+          <Typography sx={{ fontSize: "2rem", mb: 1 }}><EmojiIcon e="🔍" /></Typography>
           <Typography sx={{ color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif", fontSize: "1.1rem" }}>
             పదాలు దొరకలేదు
           </Typography>
@@ -403,7 +404,7 @@ export default function PadalaMala() {
       {/* Tip */}
       <Box sx={{ mt: 4, p: 2, borderRadius: "10px", background: alpha("#2d6a4f", 0.05), border: `1px dashed ${alpha("#2d6a4f", 0.2)}` }}>
         <Typography sx={{ fontSize: 13, color: "text.secondary", fontFamily: "'Noto Serif Telugu', serif", textAlign: "center" }}>
-          💡 పదం పక్కన 🔊 నొక్కితే ఆ పదం వినిపిస్తుంది · "అన్నీ వినండి" నొక్కితే అన్ని పదాలు వినిపిస్తాయి
+          <EmojiIcon e="💡" />పదం పక్కన <EmojiIcon e="🔊" />నొక్కితే ఆ పదం వినిపిస్తుంది · "అన్నీ వినండి" నొక్కితే అన్ని పదాలు వినిపిస్తాయి
         </Typography>
       </Box>
 

@@ -101,7 +101,7 @@ ${finalPoem}
     return Response.json({
       success: true,
       poemsGenerated: generated,
-      message: `✅ ${generated} Markdown files generated successfully.`,
+      message: `${generated} Markdown files generated successfully.`,
     });
   } catch (err) {
     console.error(err);

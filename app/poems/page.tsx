@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -90,7 +91,7 @@ const HELP_STEPS: { icon: React.ReactNode; text: string }[] = [
   },
   {
     icon: <QuestionAnswerRoundedIcon />,
-    text: "పద్యం అర్థం తెలుసుకోవాలంటే “భావాలమాల” నొక్కి, ➤ గుర్తు నొక్కండి. అర్థాన్ని కూడా వినవచ్చు.",
+    text: "పద్యం అర్థం తెలుసుకోవాలంటే “భావాలమాల” నొక్కి, గుర్తు నొక్కండి. అర్థాన్ని కూడా వినవచ్చు.",
   },
   {
     icon: <WhatsAppIcon />,
@@ -429,7 +430,7 @@ const loadPoems = useCallback(async () => {
                     background: alpha(theme.palette.primary.main, 0.12),
                   }}
                 >
-                  {step.icon}
+                  {typeof step.icon === "string" ? <EmojiIcon e={step.icon} /> : step.icon}
                 </Box>
                 <Typography sx={{ fontSize: "1.02rem", lineHeight: 1.8, pt: 0.25 }}>{step.text}</Typography>
               </Stack>

@@ -702,7 +702,7 @@ function PdfExportDialog({ open, onClose, options, initialFontId, fonts }: PdfDi
     setProgress({ percent: 5, message: "మొదలుపెడుతున్నాం…" });
     try {
       await exportPoemsToPdf(options, settings, font, (percent, message) => setProgress({ percent, message }));
-      setProgress({ percent: 100, message: "పూర్తయింది ✓ మళ్ళీ కావాలంటే సెట్టింగ్స్ మార్చి మళ్ళీ నొక్కండి." });
+      setProgress({ percent: 100, message: "పూర్తయింది మళ్ళీ కావాలంటే సెట్టింగ్స్ మార్చి మళ్ళీ నొక్కండి." });
     } catch (err) {
       console.error("PDF export failed:", err);
       setProgress(null);

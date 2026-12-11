@@ -443,7 +443,7 @@ function More({ d }: { d: Dash }) {
       col<Row>("page_path", "Page"),
       col<Row>("letter", "Letter"),
       col<Row>("detail", "Detail"),
-      col<Row>("success", "OK", (v) => (v === false ? "✕" : v === true ? "✓" : "—")),
+      col<Row>("success", "OK", (v) => (v === false ? "విఫలం" : v === true ? "సరే" : "—")),
       col<Row>("device", "Device"),
     ],
     [],

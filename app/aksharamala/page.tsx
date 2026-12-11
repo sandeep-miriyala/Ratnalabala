@@ -1,4 +1,5 @@
 "use client";
+import EmojiIcon from "@/app/components/EmojiIcon";
 import {
   Box,
   Typography,
@@ -61,9 +62,9 @@ const helpItems: HelpItem[] = [
     title: "వినడం",
     body: (
       <>
-        ప్రతి అక్షరం కార్డ్‌లో ఉన్న 🔊 బటన్ నొక్కితే, ఆ అక్షరం, దాని పదం బిగ్గరగా వినిపిస్తాయి. ఆపాలంటే పక్కనే
+        ప్రతి అక్షరం కార్డ్‌లో ఉన్న <EmojiIcon e="🔊" />బటన్ నొక్కితే, ఆ అక్షరం, దాని పదం బిగ్గరగా వినిపిస్తాయి. ఆపాలంటే పక్కనే
         ఉన్న ఎరుపు బటన్ నొక్కండి.
-        <br />• పైన &quot;🔊 స్వరం&quot; దగ్గర <strong>మగ స్వరం</strong> లేదా <strong>స్త్రీ స్వరం</strong> ఎంచుకోండి.
+        <br />• పైన &quot;<EmojiIcon e="🔊" />స్వరం&quot; దగ్గర <strong>మగ స్వరం</strong> లేదా <strong>స్త్రీ స్వరం</strong> ఎంచుకోండి.
         <br />• ఒకసారి ఒక్క స్వరమే వినిపిస్తుంది — కొత్తది నొక్కితే పాతది ఆగుతుంది.
         <br />• ఇంటర్నెట్ నెమ్మదిగా ఉంటే మీ ఫోన్ / కంప్యూటర్‌లోని తెలుగు స్వరం వినిపిస్తుంది. అదీ లేకపోతే
         పేజీ పైన తెలుగులో సందేశం వస్తుంది.
@@ -76,7 +77,7 @@ const helpItems: HelpItem[] = [
     body: (
       <>
         &quot;మీ గొంతుతో రికార్డ్ చేయండి&quot; నొక్కి, అమ్మ, నాన్న, తాతయ్య, అమ్మమ్మ గొంతుతో అక్షరాలు రికార్డ్
-        చేయండి. తర్వాత &quot;🔊 స్వరం&quot; దగ్గర 🏠 ఎంచుకుంటే, పిల్లలు ఆ గొంతుతోనే వింటారు.
+        చేయండి. తర్వాత &quot;<EmojiIcon e="🔊" />స్వరం&quot; దగ్గర <EmojiIcon e="🏠" />ఎంచుకుంటే, పిల్లలు ఆ గొంతుతోనే వింటారు.
         <br />• రికార్డింగ్‌లు ఈ పరికరంలోనే ఉంటాయి — ఎక్కడికీ పంపబడవు.
         <br />• రికార్డ్ చేయని అక్షరాలు, AI పదాలు కంప్యూటర్ స్వరంలో వినిపిస్తాయి.
       </>
@@ -87,7 +88,7 @@ const helpItems: HelpItem[] = [
     title: "పలకడం ప్రాక్టీస్",
     body: (
       <>
-        🎤 బటన్ నొక్కి ఆ పదాన్ని చెప్పండి. పదం కింద ఉన్న అక్షరాలు 🟢 (సరిగ్గా చెప్పారు) లేదా 🔴 (మళ్ళీ
+        <EmojiIcon e="🎤" />బటన్ నొక్కి ఆ పదాన్ని చెప్పండి. పదం కింద ఉన్న అక్షరాలు <EmojiIcon e="🟢" />(సరిగ్గా చెప్పారు) లేదా <EmojiIcon e="🔴" />(మళ్ళీ
         ప్రయత్నించండి) గా మారుతాయి — ఏ అక్షరం సరిచేయాలో సులభంగా తెలుస్తుంది. మీరు చెప్పింది ఏమని
         వినిపించిందో కూడా కింద కనిపిస్తుంది.
         <br />• Chrome, Edge బ్రౌజర్‌లలో బాగా పనిచేస్తుంది. మొదటిసారి మైక్ అనుమతి అడిగితే &quot;Allow&quot;
@@ -115,7 +116,7 @@ const helpItems: HelpItem[] = [
       <>
         అక్షరం కార్డ్ మీద (బటన్‌లు కాకుండా) నొక్కితే, అదే వర్గం అక్షరాలు, ఆ అక్షరంతో మొదలయ్యే AI పదాలు
         పక్కన (ఫోన్‌లో కింద) కనిపిస్తాయి.
-        <br />• AI పదంపై నొక్కితే వినిపిస్తుంది (🔊 గుర్తు కనిపిస్తుంది). మళ్ళీ నొక్కితే ఆగుతుంది.
+        <br />• AI పదంపై నొక్కితే వినిపిస్తుంది (<EmojiIcon e="🔊" />గుర్తు కనిపిస్తుంది). మళ్ళీ నొక్కితే ఆగుతుంది.
       </>
     ),
   },
@@ -141,7 +142,7 @@ const helpItems: HelpItem[] = [
     body: (
       <>
         తెలుగు పదం (ఉదాహరణకు &quot;లక్ష్మి&quot; లేదా &quot;స్త్రీ&quot;) టైప్ చేసినప్పుడు, ఆ పదంలోని అక్షరాలు
-        మీ బ్రౌజర్‌లోనే విడదీసి చూపించబడతాయి. పక్కనే ఉన్న ⏱ గుర్తు ఆ పనికి పట్టిన సమయం చూపిస్తుంది.
+        మీ బ్రౌజర్‌లోనే విడదీసి చూపించబడతాయి. పక్కనే ఉన్న <EmojiIcon e="⏱" />గుర్తు ఆ పనికి పట్టిన సమయం చూపిస్తుంది.
         <br />• విడిపోయిన అక్షరంపై నొక్కితే ఆ అక్షరంతో వెతకవచ్చు.
         <br />• ఇది ఎలా జరుగుతుందో తెలుసుకోవాలంటే సెర్చ్ బాక్స్ కింద &quot;ఎలా పనిచేస్తుంది?&quot; నొక్కండి.
       </>
@@ -176,13 +177,13 @@ export default function AksharamalaPage() {
       {/* FEATURE CHIPS */}
       <Stack component="ul" direction="row" spacing={1} useFlexGap justifyContent="center" flexWrap="wrap" sx={{ mb: 2, p: 0, listStyle: "none" }} aria-label="ఈ పేజీలో ఏమి ఉన్నాయి">
         {[
-          { label: "👶 పిల్లలకు, 👵 పెద్దలకు" },
-          { label: "🔊 మగ / స్త్రీ స్వరం" },
-          { label: "🏠 కుటుంబ గొంతు" },
-          { label: "🎤 పలికే ప్రాక్టీస్" },
-          { label: "✍️ రాసే ప్రాక్టీస్" },
-          { label: "🤖 యుక్తి AI పట్టిక", accent: true },
-          { label: "⚡ బ్రౌజర్‌లోనే విశ్లేషణ (Rust · WASM)", accent: true },
+          { label: "పిల్లలకు, పెద్దలకు" },
+          { label: "మగ / స్త్రీ స్వరం" },
+          { label: "కుటుంబ గొంతు" },
+          { label: "పలికే ప్రాక్టీస్" },
+          { label: "రాసే ప్రాక్టీస్" },
+          { label: "యుక్తి AI పట్టిక", accent: true },
+          { label: "బ్రౌజర్‌లోనే విశ్లేషణ (Rust · WASM)", accent: true },
         ].map((c) => (
           <li key={c.label}>
             <Chip label={c.label} {...(c.accent ? { color: "secondary" as const, variant: "outlined" as const } : {})} />
@@ -221,7 +222,7 @@ export default function AksharamalaPage() {
             {helpItems.map((item) => (
               <Stack key={item.title} direction="row" spacing={1.5} alignItems="flex-start">
                 <Box component="span" aria-hidden sx={{ display: "inline-flex", flexShrink: 0 }}>
-                  {item.icon}
+                  {typeof item.icon === "string" ? <EmojiIcon e={item.icon} /> : item.icon}
                 </Box>
                 <Box>
                   <Typography component="h3" fontWeight={700} color={item.highlight ? "secondary.main" : undefined}>

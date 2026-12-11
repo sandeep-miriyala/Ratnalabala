@@ -119,9 +119,9 @@ function describeTrace(coverage: number, precision: number) {
 
   let message: string;
   if (coverage >= GREAT_PERCENT && precision >= GREAT_PERCENT) {
-    message = "అద్భుతం! చాలా బాగా రాశారు 🎉";
+    message = "అద్భుతం! చాలా బాగా రాశారు";
   } else if (correct) {
-    message = "బాగుంది! 👍";
+    message = "బాగుంది!";
   } else if (coverage < PASS_PERCENT && precision >= PASS_PERCENT) {
     message = "కొంత భాగం మిగిలిపోయింది — అక్షరం పూర్తిగా రాయండి";
   } else if (precision < PASS_PERCENT && coverage >= PASS_PERCENT) {
@@ -444,7 +444,7 @@ const AksharaTraceBoard: React.FC<TraceProps> = ({ letter }) => {
           {result.source === "rust" && result.coverage !== undefined && (
             <Typography variant="caption" sx={{ display: "block", mt: 0.5, color: "text.secondary" }}>
               పూర్తి: {result.coverage}% • ఖచ్చితత్వం: {result.precision}%
-              {result.ms !== undefined && ` • ⏱ ${formatDuration(result.ms)} (Rust · WASM)`}
+              {result.ms !== undefined && ` • ${formatDuration(result.ms)} (Rust · WASM)`}
             </Typography>
           )}
           {result.source === "server" && (

@@ -111,9 +111,9 @@ export default function SametaluList({ letter }: Props) {
         justifyContent="center"
         flexWrap="wrap"
       >
-        <Chip label={`📚 మొత్తం: ${totalCount}`} variant="outlined" />
+        <Chip label={`మొత్తం: ${totalCount}`} variant="outlined" />
         <Chip
-          label={`🔍 చూపిస్తున్నవి: ${visibleCount}`}
+          label={`చూపిస్తున్నవి: ${visibleCount}`}
           color="primary"
           variant="outlined"
         />

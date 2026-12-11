@@ -70,7 +70,7 @@ const isJpeg = (b: Buffer) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && 
 /** చదవడానికి వీలుగా: గుర్తులు తీసి, ఖాళీలు సరిచేసి */
 const clean = (s: string) =>
   s
-    .replace(/[·•|✨]/g, ", ")
+    .replace(/[·•|]/g, ", ")
     .replace(/\s*[—–]\s*/g, ", ")
     .replace(/\s+/g, " ")
     .replace(/(,\s*)+/g, ", ")

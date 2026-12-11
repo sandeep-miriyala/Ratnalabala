@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -224,11 +225,11 @@ function HowItWorks({
   ];
 
   const whyRust = [
-    "⚡ వేగం — Rust నేరుగా WebAssembly గా కంపైల్ అవుతుంది; మెమరీ శుభ్రపరిచే విరామాలు (GC) ఉండవు",
-    "🛡️ భద్రత — బఫర్ పరిమితులు దాటకుండా Rust చూసుకుంటుంది",
-    "📦 చిన్న ఫైల్ — ఒక్కసారి డౌన్‌లోడ్ అయితే బ్రౌజర్ కాష్‌లో ఉంటుంది",
-    "📴 సర్వర్ అవసరం లేదు — విశ్లేషణ మొత్తం మీ బ్రౌజర్‌లోనే జరుగుతుంది",
-    "🤖 AI తనిఖీ — AI సూచించిన పదాలను చూపించే ముందు Rust సరిచూస్తుంది",
+    "వేగం — Rust నేరుగా WebAssembly గా కంపైల్ అవుతుంది; మెమరీ శుభ్రపరిచే విరామాలు (GC) ఉండవు",
+    "భద్రత — బఫర్ పరిమితులు దాటకుండా Rust చూసుకుంటుంది",
+    "చిన్న ఫైల్ — ఒక్కసారి డౌన్‌లోడ్ అయితే బ్రౌజర్ కాష్‌లో ఉంటుంది",
+    "సర్వర్ అవసరం లేదు — విశ్లేషణ మొత్తం మీ బ్రౌజర్‌లోనే జరుగుతుంది",
+    "AI తనిఖీ — AI సూచించిన పదాలను చూపించే ముందు Rust సరిచూస్తుంది",
   ];
 
   return (
@@ -278,7 +279,7 @@ function HowItWorks({
 
       {wasmLoadMs !== null && (
         <Typography variant="caption" sx={{ display: "block", mt: 1.5, opacity: 0.75 }}>
-          📥 WASM లోడ్ సమయం: {formatDuration(wasmLoadMs)} (పేజీ తెరిచినప్పుడు ఒక్కసారి మాత్రమే)
+          <EmojiIcon e="📥" />WASM లోడ్ సమయం: {formatDuration(wasmLoadMs)} (పేజీ తెరిచినప్పుడు ఒక్కసారి మాత్రమే)
         </Typography>
       )}
 
@@ -380,7 +381,7 @@ function AiWordsPanel({
               >
                 {w.emoji && <Typography sx={{ fontSize: 26, lineHeight: 1.2 }}>{w.emoji}</Typography>}
                 <Typography sx={{ fontWeight: 800, fontSize: "1.2rem" }}>
-                  {speaking === w.word && <span aria-hidden>🔊 </span>}
+                  {speaking === w.word && <span aria-hidden><EmojiIcon e="🔊" /></span>}
                   {w.word}
                 </Typography>
                 {w.aksharas && w.aksharas.length > 1 && (
@@ -398,10 +399,10 @@ function AiWordsPanel({
           </Box>
 
           <Typography variant="caption" sx={{ display: "block", mt: 1, opacity: 0.6 }}>
-            🔊 పదంపై నొక్కితే వినిపిస్తుంది; మళ్ళీ నొక్కితే ఆగుతుంది
-            {familyMode && " • 🏠 మీ గొంతు రికార్డ్ చేసిన అక్షరాలకే — ఈ పదాలు కంప్యూటర్ స్వరంలో వినిపిస్తాయి"}
+            <EmojiIcon e="🔊" />పదంపై నొక్కితే వినిపిస్తుంది; మళ్ళీ నొక్కితే ఆగుతుంది
+            {familyMode && " • మీ గొంతు రికార్డ్ చేసిన అక్షరాలకే — ఈ పదాలు కంప్యూటర్ స్వరంలో వినిపిస్తాయి"}
             {state.rejected > 0 &&
-              ` • 🦀 Rust తనిఖీలో ${state.rejected} సరిపోని పదం(లు) తొలగించబడ్డాయి`}
+              ` • Rust తనిఖీలో ${state.rejected} సరిపోని పదం(లు) తొలగించబడ్డాయి`}
           </Typography>
         </>
       )}
@@ -613,7 +614,7 @@ function buildAksharaRules(onOpen: (row: AksharaRow) => void, onSpeak: (text: st
         const row = findLetter(input, data);
         if (!row) return 'ఏ అక్షరం? ఉదా: "క వినిపించు".';
         onSpeak(row.word ? `${row.letter} ... ${row.word}` : row.letter);
-        return `🔊 "${row.letter}" వినిపిస్తున్నాను.`;
+        return `"${row.letter}" వినిపిస్తున్నాను.`;
       },
     },
     {
@@ -1163,7 +1164,7 @@ export default function AksharamalaParent() {
             flexWrap="wrap"
             sx={{ mb: 2 }}
           >
-            <Typography id="voice-label" variant="body2" sx={{ color: "text.secondary" }}>🔊 స్వరం:</Typography>
+            <Typography id="voice-label" variant="body2" sx={{ color: "text.secondary" }}><EmojiIcon e="🔊" />స్వరం:</Typography>
             <ToggleButtonGroup
               size="small"
               value={voiceGender}
@@ -1178,11 +1179,11 @@ export default function AksharamalaParent() {
               }}
               sx={{ flexWrap: "wrap", justifyContent: "center" }}
             >
-              <ToggleButton value="male" sx={{ textTransform: "none", px: { xs: 1.25, sm: 2 } }}>🎙️ మగ స్వరం</ToggleButton>
-              <ToggleButton value="female" sx={{ textTransform: "none", px: { xs: 1.25, sm: 2 } }}>👩 స్త్రీ స్వరం</ToggleButton>
+              <ToggleButton value="male" sx={{ textTransform: "none", px: { xs: 1.25, sm: 2 } }}><EmojiIcon e="🎙️" />మగ స్వరం</ToggleButton>
+              <ToggleButton value="female" sx={{ textTransform: "none", px: { xs: 1.25, sm: 2 } }}><EmojiIcon e="👩" />స్త్రీ స్వరం</ToggleButton>
               {familyCount > 0 && (
                 <ToggleButton value="family" sx={{ textTransform: "none", px: { xs: 1.25, sm: 2 } }}>
-                  🏠 {familyName || "కుటుంబ గొంతు"}
+                  <EmojiIcon e="🏠" />{familyName || "కుటుంబ గొంతు"}
                 </ToggleButton>
               )}
             </ToggleButtonGroup>
@@ -1449,7 +1450,7 @@ export default function AksharamalaParent() {
 
                   {!exportJob && (
                     <Typography variant="caption" color="text.secondary" sx={{ px: 0.5 }}>
-                      📄 PDF: ఒక పేజీకి 12 అక్షరాలు, చిత్రాలతో. Print window లో &quot;Save as PDF&quot; ఎంచుకోండి. 📊 Excel: అక్షరం, పదం, వర్గం.
+                      <EmojiIcon e="📄" />PDF: ఒక పేజీకి 12 అక్షరాలు, చిత్రాలతో. Print window లో &quot;Save as PDF&quot; ఎంచుకోండి. <EmojiIcon e="📊" />Excel: అక్షరం, పదం, వర్గం.
                     </Typography>
                   )}
 

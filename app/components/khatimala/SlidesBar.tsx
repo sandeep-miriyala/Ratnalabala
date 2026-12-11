@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 /* స్లైడ్ల వరుస — చిన్న బొమ్మలు, కొత్త స్లైడ్ (5 అమరికలు), నకలు, తొలగించు,
    జరుపు, "పత్రం నుంచి N స్లైడ్లు" */
 
@@ -79,7 +80,7 @@ export default function SlidesBar({ p, layout, current, tick, onCurrent, set }: 
     <Box>
       <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }} flexWrap="wrap" useFlexGap>
         <Typography sx={{ fontWeight: 800, fontSize: "1.1rem", flex: 1 }}>
-          🎞️ స్లైడ్లు ({n})
+          <EmojiIcon e="🎞️" />స్లైడ్లు ({n})
         </Typography>
         <Button variant="outlined" startIcon={<AutoAwesomeRoundedIcon />} onClick={() => setMake(true)} sx={{ minHeight: 44, textTransform: "none", fontWeight: 700 }}>
           ఎన్ని స్లైడ్లు?
@@ -174,7 +175,7 @@ export default function SlidesBar({ p, layout, current, tick, onCurrent, set }: 
           onClick={() => update((s) => s.map((x, i) => (i === current ? { ...x, vAlign: x.vAlign === "middle" ? "top" : "middle" } : x)))}
           sx={{ minHeight: 44, textTransform: "none", fontWeight: 700 }}
         >
-          {p.slides[current]?.vAlign === "middle" ? "⬆ పైన పెట్టు" : "↕ మధ్యలో పెట్టు"}
+          {p.slides[current]?.vAlign === "middle" ? "పైన పెట్టు" : "↕ మధ్యలో పెట్టు"}
         </Button>
       </Stack>
 

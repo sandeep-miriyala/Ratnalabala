@@ -1,5 +1,6 @@
 "use client";
 
+import EmojiIcon from "@/app/components/EmojiIcon";
 /* ═══════════════════════════════════════════════════════════════
    ఖతి మాల — సహాయం, రెండు దారులు
 
@@ -54,7 +55,7 @@ export function Hint({ show, text, children, wide }: HintProps) {
           "@media print": { display: "none" },
         }}
       >
-        💡 {text}
+        <EmojiIcon e="💡" />{text}
       </Box>
     </Box>
   );
@@ -84,7 +85,7 @@ export const GUIDE_STEPS: GuideStep[] = [
   {
     icon: "➕",
     title: "ఇంకా చేర్చండి",
-    text: 'కింద "కొత్తది జోడించండి" లో — శీర్షిక, పేరా, పద్యం, జాబితా, పట్టిక, మీ ఫోటో, అలంకరణ గీత. ⬆ ⬇ తో జరపండి, 🗑 తో తీసేయండి.',
+    text: 'కింద "కొత్తది జోడించండి" లో — శీర్షిక, పేరా, పద్యం, జాబితా, పట్టిక, మీ ఫోటో, అలంకరణ గీత. తో జరపండి, తో తీసేయండి.',
     target: { tab: "edit", id: "kh-add" },
   },
   {
@@ -114,7 +115,7 @@ export const GUIDE_STEPS: GuideStep[] = [
   {
     icon: "↶",
     title: "భయం వద్దు",
-    text: "పొరపాటైతే ↶ వెనక్కి నొక్కండి. మీ పని (చిత్రాలు, పాటతో సహా) ఈ పరికరంలోనే తానే సేవ్ అవుతుంది. ఏ బటన్ ఏం చేస్తుందో మర్చిపోతే 💡 గుర్తులు నొక్కండి.",
+    text: "పొరపాటైతే ↶ వెనక్కి నొక్కండి. మీ పని (చిత్రాలు, పాటతో సహా) ఈ పరికరంలోనే తానే సేవ్ అవుతుంది. ఏ బటన్ ఏం చేస్తుందో మర్చిపోతే గుర్తులు నొక్కండి.",
     target: { id: "kh-undo" },
   },
 ];
@@ -157,7 +158,7 @@ export function GuideDialog({ open, onClose, onShow, onHints }: GuideProps) {
       }}
     >
       <DialogTitle id="guide-title" sx={{ fontWeight: 800, fontSize: "1.3rem", pr: 7 }}>
-        📖 ఖతి మాల — ఎలా వాడాలి?
+        <EmojiIcon e="📖" />ఖతి మాల — ఎలా వాడాలి?
         <IconButton aria-label="గైడ్ మూసివేయండి" onClick={onClose} sx={{ position: "absolute", right: 8, top: 8, width: 48, height: 48 }}>
           <CloseRoundedIcon />
         </IconButton>
@@ -170,7 +171,7 @@ export function GuideDialog({ open, onClose, onShow, onHints }: GuideProps) {
 
         <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ minHeight: 150 }}>
           <Box aria-hidden sx={{ fontSize: 46, lineHeight: 1 }}>
-            {step.icon}
+            {typeof step.icon === "string" ? <EmojiIcon e={step.icon} /> : step.icon}
           </Box>
           <Box>
             <Typography component="h3" sx={{ fontWeight: 800, fontSize: "1.35rem", mb: 0.75 }}>
@@ -201,7 +202,7 @@ export function GuideDialog({ open, onClose, onShow, onHints }: GuideProps) {
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
           {step.target && (
             <Button variant="outlined" onClick={() => onShow(step.target!)} sx={{ ...big, flex: 1 }}>
-              చూపించు 👉
+              చూపించు <EmojiIcon e="👉" />
             </Button>
           )}
           <Stack direction="row" spacing={1} sx={{ flex: 2 }}>
@@ -210,7 +211,7 @@ export function GuideDialog({ open, onClose, onShow, onHints }: GuideProps) {
             </Button>
             {last ? (
               <Button variant="contained" onClick={onClose} sx={{ ...big, flex: 1, bgcolor: "var(--secondary)" }}>
-                ✓ ముగించు
+                <EmojiIcon e="✓" />ముగించు
               </Button>
             ) : (
               <Button variant="contained" onClick={() => setI(i + 1)} sx={{ ...big, flex: 1, bgcolor: "var(--secondary)" }}>
@@ -221,7 +222,7 @@ export function GuideDialog({ open, onClose, onShow, onHints }: GuideProps) {
         </Stack>
 
         <Button fullWidth onClick={onHints} sx={{ mt: 1.5, minHeight: 48, fontWeight: 700, textTransform: "none" }}>
-          💡 బదులుగా అన్ని బటన్ల దగ్గర గుర్తులు చూపించు
+          <EmojiIcon e="💡" />బదులుగా అన్ని బటన్ల దగ్గర గుర్తులు చూపించు
         </Button>
       </DialogContent>
     </Dialog>
