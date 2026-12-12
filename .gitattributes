@@ -1,1 +1,8 @@
 * text=auto eol=lf
+
+# GitHub "Languages" పట్టీ సరిగా ఉండాలని (GitHub Linguist):
+# పద్యాలు / జ్ఞానమాల data ను చేర్చే SQL ఫైళ్లు code కాదు, data మాత్రమే — లెక్కలోకి తీసుకోకూడదు.
+DatabaseScripts/gnanamala_insert.sql linguist-generated=true linguist-detectable=false
+DatabaseScripts/Dbscript.sql linguist-generated=true linguist-detectable=false
+# Rust → WASM build ఫలితం (binary) కూడా వదిలేయాలి
+public/wasm/** linguist-generated=true
