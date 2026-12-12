@@ -3540,3 +3540,47 @@ a.rb-user__row { text-decoration: none; }
 .rb-techstack__group .rb-about__tech div:last-child { border-bottom: 0; }
 .rb-techstack__group .rb-about__tech div { grid-template-columns: minmax(150px, 34%) 1fr; }
 @media (max-width: 520px) { .rb-techstack__group .rb-about__tech div { grid-template-columns: 1fr; } }
+
+/* ═══ దిక్సూచి (గడియారం పక్కన) ═══ */
+.rb-brand__today { grid-template-columns: auto auto auto; }
+.rb-diks-btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 48px; min-height: 48px; padding: 4px 8px; border: 2px solid #173d6e; border-radius: 14px; background: #fff; color: #173d6e; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+.rb-diks-btn:hover { background: #eef3fa; }
+.rb-diks-btn:focus-visible { outline: 3px solid var(--focus-ring, #173d6e); outline-offset: 3px; }
+.rb-diks { border-radius: 20px !important; }
+.rb-diks__title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 800 !important; }
+.rb-diks__title > span { display: inline-flex; align-items: center; gap: 8px; }
+.rb-diks__body { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.rb-diks__time { margin: 0; font-size: 2.2rem; font-weight: 800; color: #173d6e; font-variant-numeric: tabular-nums; }
+.rb-diks__time small { font-size: 1rem; font-weight: 600; }
+.rb-diks__day { margin: 0; color: var(--muted-text, #475569); }
+.rb-diks__rose { width: min(78vw, 280px); height: auto; margin: 6px 0; }
+.rb-diks__rim { fill: #f2c14e; }
+.rb-diks__dial { fill: #fff9ec; }
+.rb-diks__rose.is-east .rb-diks__dial { fill: #e7f6ea; }
+.rb-diks__tick { stroke: #8a6d3b; stroke-width: 1.4; }
+.rb-diks__lbl { font-size: 13px; font-weight: 700; fill: #173d6e; }
+.rb-diks__lbl.is-main { font-size: 17px; }
+.rb-diks__lbl.is-north { fill: #b3261e; }
+.rb-diks__sun { fill: #f97316; stroke: #fff; stroke-width: 2; }
+.rb-diks__needle-n { fill: #b3261e; }
+.rb-diks__needle-s { fill: #94a3b8; }
+.rb-diks__mark { fill: #173d6e; }
+.rb-diks__pin { fill: #173d6e; stroke: #f2c14e; stroke-width: 2; }
+.rb-diks__facing { margin: 0; font-size: 1.25rem; color: #173d6e; display: flex; flex-direction: column; gap: 2px; }
+.rb-diks__facing b { font-size: 1.6rem; }
+.rb-diks__facing.is-east b { color: #1b5e20; }
+.rb-diks__lord { font-size: .95rem; color: var(--muted-text, #475569); }
+.rb-diks__east { margin: 0; padding: 6px 12px; border-radius: 12px; background: #e7f6ea; color: #1b5e20; font-weight: 700; }
+.rb-diks__sun-line { margin: 0; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: .95rem; }
+.rb-diks__start { min-height: 48px; }
+.rb-diks__err { margin: 0; display: inline-flex; gap: 6px; align-items: flex-start; color: #8c1d18; background: #fdecea; padding: 8px 12px; border-radius: 12px; text-align: left; }
+.rb-diks__actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.rb-diks__actions .MuiButton-root { min-height: 46px; }
+.rb-diks__wa.MuiButton-contained { background: #1b7a3e; }
+.rb-diks__wa.MuiButton-contained:hover { background: #14612f; }
+.rb-diks__msg { margin: 0; font-size: .92rem; }
+.rb-diks__tips { width: 100%; text-align: left; font-size: .92rem; }
+.rb-diks__tips summary { cursor: pointer; font-weight: 700; min-height: 40px; display: flex; align-items: center; }
+.rb-diks__tips ul { margin: 4px 0 0; padding-left: 20px; }
+@media (max-width: 400px) { .rb-brand__today { gap: 4px 8px; padding: 8px 10px; } }
+@media (prefers-reduced-motion: reduce) { .rb-diks__rose g { transition: none !important; } }

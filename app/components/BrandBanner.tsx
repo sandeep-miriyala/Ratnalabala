@@ -20,6 +20,7 @@ import { BookIcon, SpeedIcon } from "@yuktishaalaa/yuktai/icons";
 import { lessonNumber } from "@/lib/today";
 import { toTeluguDigits } from "@/lib/teluguDigits";
 import TeluguClock from "./TeluguClock";
+import Diksuchi from "./Diksuchi";
 
 /** ఈ పేజీ ఎన్ని సెకన్లలో తెరుచుకుంది (పరికరంలోనే, ఎక్కడికీ పంపం) */
 function useLoadSeconds() {
@@ -94,9 +95,10 @@ export default function BrandBanner() {
           </span>
         </Link>
 
-        {/* ఈ రోజు పలక: తెలుగు గడియారం (నొక్కితే పంచాంగం) + పాఠం + పేజీ వేగం */}
+        {/* ఈ రోజు పలక: తెలుగు గడియారం (నొక్కితే పంచాంగం) + దిక్సూచి + పాఠం + పేజీ వేగం */}
         <div className="rb-brand__today">
           <TeluguClock />
+          <Diksuchi />
           {lesson !== null && (
             <Link href="/#today-h" prefetch={false} className="rb-brand__lesson">
               <BookIcon size={18} aria-hidden="true" /> పాఠం {lesson} <span aria-hidden="true">→</span>
