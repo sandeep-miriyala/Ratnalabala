@@ -3584,3 +3584,4 @@ a.rb-user__row { text-decoration: none; }
 .rb-diks__tips ul { margin: 4px 0 0; padding-left: 20px; }
 @media (max-width: 400px) { .rb-brand__today { gap: 4px 8px; padding: 8px 10px; } }
 @media (prefers-reduced-motion: reduce) { .rb-diks__rose g { transition: none !important; } }
+.rb-diks__digits { min-height: 44px; font-weight: 700 !important; }

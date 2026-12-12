@@ -14,13 +14,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Dialog, DialogContent, DialogTitle, IconButton } from "@yuktishaalaa/yuktai/ui";
-import { ExploreIcon, ShareIcon, SpeakerIcon, SunriseIcon, InfoIcon } from "@yuktishaalaa/yuktai/icons";
+import { ExploreIcon, ShareIcon, SpeakerIcon, SunriseIcon, InfoIcon, SwapIcon } from "@yuktishaalaa/yuktai/icons";
 import { CloseRounded as CloseRoundedIcon } from "@/lib/yuktai-icons";
 import { DIKKULU, angleDiff, dikOf, norm, smooth, startHeading, sunriseAzimuth } from "@/lib/diksuchi";
 import { todayPanchang } from "@/lib/panchangam/todayCached";
 import { savedLocation } from "@/lib/tithulu/tithulu";
 import { defaultPlace } from "@/lib/panchangam/places";
 import { toTeluguDigits } from "@/lib/teluguDigits";
+import { useTeDigits } from "@/lib/useDigits";
 import { say } from "@/lib/speakTelugu";
 import { BODY_FAMILY, loadPosterFont, posterFamily, sharePoster } from "@/lib/today";
 import { POSTER_FONTS } from "@/lib/posterFonts";
@@ -35,17 +36,6 @@ function dayPart(h: number) {
   return "రాత్రి";
 }
 
-function useTeDigits() {
-  const [te, setTe] = useState(true);
-  useEffect(() => {
-    try {
-      if (localStorage.getItem("rb-clock-digits") === "en") setTe(false);
-    } catch {
-      /* private mode */
-    }
-  }, []);
-  return te;
-}
 
 /** తిరిగే దిక్సూచి వృత్తం: పై త్రికోణం = ఫోన్ పై భాగం చూపే దిక్కు */
 function Rose({ heading, sunAz, east }: { heading: number | null; sunAz: number | null; east: boolean }) {
@@ -202,7 +192,7 @@ export default function Diksuchi() {
   const stopRef = useRef<() => void>(() => {});
   const lastRef = useRef<number | null>(null);
   const wasEast = useRef(false);
-  const te = useTeDigits();
+  const [te, flipDigits] = useTeDigits();
 
   // గడియారం: dialog తెరిచి ఉన్నప్పుడు మాత్రమే సెకనుకొకసారి
   useEffect(() => {
@@ -293,7 +283,7 @@ export default function Diksuchi() {
     try {
       const blob = await shareImage({ time, part, dayLine, heading, sunLine, city, te });
       if (!blob) throw new Error("canvas");
-      const facing = heading == null ? "" : `\nనేను ${dikOf(heading).name} వైపు ఉన్నాను (${Math.round(heading)}°).`;
+      const facing = heading == null ? "" : `\nనేను ${dikOf(heading).name} వైపు ఉన్నాను (${num(String(Math.round(heading)))}°).`;
       const text = `ఇప్పుడు ${part} ${time} · ${dayLine}${facing}${sunLine ? `\n${sunLine}` : ""}\n\nరత్నాలబాల గడియారం, దిక్సూచి: ${SITE}`;
       const r = await sharePoster([blob], text, () => "ratnalabala-diksuchi.png");
       if (r === "downloaded") setMsg("చిత్రం దించుకున్నాం. WhatsApp తెరుచుకుంది — అక్కడ ఆ చిత్రం జత చేయండి.");
@@ -365,6 +355,9 @@ export default function Diksuchi() {
               {busy ? "తయారవుతోంది…" : "WhatsApp లో పంపండి"}
             </Button>
           </div>
+          <Button size="small" variant="text" onClick={flipDigits} startIcon={<SwapIcon size={16} />} className="rb-diks__digits">
+            {te ? "English అంకెలు (123)" : "తెలుగు అంకెలు (౧౨౩)"}
+          </Button>
           {msg && <p className="rb-diks__msg" role="status">{msg}</p>}
 
           <details className="rb-diks__tips">

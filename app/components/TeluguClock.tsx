@@ -16,9 +16,9 @@ import { Button, Popover } from "@yuktishaalaa/yuktai/ui";
 import { SunriseIcon, SunsetIcon, ClockIcon, SwapIcon } from "@yuktishaalaa/yuktai/icons";
 import { todayPanchang } from "@/lib/panchangam/todayCached";
 import { toTeluguDigits } from "@/lib/teluguDigits";
+import { useTeDigits } from "@/lib/useDigits";
 
 const TE_NUMS = ["౧౨", "౧", "౨", "౩", "౪", "౫", "౬", "౭", "౮", "౯", "౧౦", "౧౧"];
-const DIGITS_KEY = "rb-clock-digits";
 
 function dayPart(h: number) {
   if (h < 4) return "రాత్రి";
@@ -57,17 +57,12 @@ function Face({ now, te, size }: { now: Date; te: boolean; size: number }) {
 
 export default function TeluguClock() {
   const [now, setNow] = useState<Date | null>(null);
-  const [te, setTe] = useState(true);
+  const [te, flipDigits] = useTeDigits();
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setNow(new Date());
-    try {
-      if (localStorage.getItem(DIGITS_KEY) === "en") setTe(false);
-    } catch {
-      /* private mode */
-    }
     let id = 0;
     const start = () => {
       window.clearInterval(id);
@@ -85,16 +80,6 @@ export default function TeluguClock() {
     };
   }, []);
 
-  const flipDigits = () => {
-    setTe((v) => {
-      try {
-        localStorage.setItem(DIGITS_KEY, v ? "en" : "te");
-      } catch {
-        /* private mode */
-      }
-      return !v;
-    });
-  };
 
   if (!now) return <span className="rb-tclock rb-tclock--wait" aria-hidden="true" />;
 

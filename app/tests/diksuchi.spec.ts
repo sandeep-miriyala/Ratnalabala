@@ -65,3 +65,24 @@ test("WhatsApp: చిత్రం తయారై share / download అవుత
   expect(text).toMatch(/ఇప్పుడు (ఉదయం|మధ్యాహ్నం|సాయంత్రం|రాత్రి)/);
   expect(size).toBeGreaterThan(20000);
 });
+
+test("English అంకెలు: దిక్సూచిలో మార్చితే గడియారం కూడా వెంటనే మారుతుంది", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /దిక్సూచి/ }).first().click();
+  const dlg = page.getByRole("dialog", { name: /దిక్సూచి/ });
+  await expect(dlg.locator(".rb-diks__time")).toHaveText(/[౦-౯]/);
+  await dlg.getByRole("button", { name: /English అంకెలు/ }).click();
+  await expect(dlg.locator(".rb-diks__time")).toHaveText(/^\d{1,2}:\d{2}:\d{2}/);
+  await expect(dlg.locator(".rb-diks__time")).not.toHaveText(/[౦-౯]/);
+  await dlg.getByRole("button", { name: "దిక్సూచి ప్రారంభించండి" }).click();
+  await page.evaluate(() => { for (let i = 0; i < 30; i++) { const e = new Event("deviceorientationabsolute"); Object.assign(e, { alpha: 270 }); window.dispatchEvent(e); } });
+  await expect(dlg.locator(".rb-diks__facing")).toContainText("90°");
+  await dlg.getByRole("button", { name: "మూసివేయండి" }).click();
+  await expect(page.locator(".rb-tclock__time").first()).toHaveText(/^\d{1,2}:\d{2}/);
+  await page.reload();
+  await expect(page.locator(".rb-tclock__time").first()).toHaveText(/^\d{1,2}:\d{2}/);
+  // మళ్ళీ తెలుగు
+  await page.getByRole("button", { name: /దిక్సూచి/ }).first().click();
+  await page.getByRole("dialog", { name: /దిక్సూచి/ }).getByRole("button", { name: /తెలుగు అంకెలు/ }).click();
+  await expect(page.locator(".rb-diks__time")).toHaveText(/[౦-౯]/);
+});
