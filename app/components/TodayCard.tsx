@@ -17,7 +17,7 @@ import { ShareIcon, DownloadIcon, CheckIcon, ChevronRightIcon, MovieIcon, CloseI
 import { MONTH_TE } from "@/lib/panchangam/engine";
 import { monthDays, type CalDay } from "@/lib/panchangam/festivals";
 import { savedLocation } from "@/lib/tithulu/tithulu";
-import { dayNumber, pickForDay, drawTodayPosters, drawTodayItemPoster, sharePoster, downloadAll, downloadBlob, posterFontFor, lessonStartDay, setLessonStartDay, type TodayPoster, type TodayItemId } from "@/lib/today";
+import { dayNumber, pickForDay, drawTodayPosters, drawTodayItemPoster, TODAY_ITEM_ORDER, todayItemAvailable, sharePoster, downloadAll, downloadBlob, posterFontFor, lessonStartDay, setLessonStartDay, type TodayPoster, type TodayItemId } from "@/lib/today";
 import { loadLearning, type Learning } from "@/lib/todayLearning";
 import { drawTodaySlides, todaySlides } from "@/lib/todaySlides";
 import { toTeluguDigits } from "@/lib/teluguNumbers";
@@ -50,7 +50,7 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
   const [today, setToday] = useState<CalDay | null>(null);
   const [city, setCity] = useState("హైదరాబాద్");
   const [done, setDone] = useState<string[]>([]);
-  const [busy, setBusy] = useState<"share" | "save" | "video" | null>(null);
+  const [busy, setBusy] = useState<"share" | "save" | "video" | "share18" | "save18" | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   /** ఈ పరికరంలో పాఠం ౧ రోజు (మొదటిసారి తెరిచిన రోజు, లేదా పాఠకుడు ఎంచుకున్నది) */
   const [start, setStart] = useState<number | null>(null);
@@ -466,6 +466,31 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
     }
   };
 
+  /** 18 పోస్టర్లూ ఒకేసారి — "3 పేజీలు" బటన్లలానే, కానీ ఒక్కో అంశం ఒక్కటిగా (ఈ రోజు లేని భాగాలు వదిలేసి) */
+  const runAll18 = async (kind: "share18" | "save18") => {
+    if (!L) return;
+    setBusy(kind);
+    setMsg(null);
+    try {
+      const pos = poster(L);
+      const ids = TODAY_ITEM_ORDER.filter((id) => todayItemAvailable(pos, id));
+      const blobs = (await Promise.all(ids.map((id) => drawTodayItemPoster(pos, id)))).filter((b): b is Blob => !!b);
+      if (!blobs.length) throw new Error("canvas");
+      const itemFileName = (i: number) => `telugu-${ids[i]}-${stamp}.png`;
+      if (kind === "save18") {
+        downloadAll(blobs, itemFileName);
+        setMsg(`${blobs.length} పోస్టర్లూ డౌన్‌లోడ్ అయ్యాయి.`);
+      } else {
+        const r = await sharePoster(blobs, shareText, itemFileName);
+        setMsg(r === "shared" ? "పంపారు. ధన్యవాదాలు!" : r === "downloaded" ? `${blobs.length} పోస్టర్లూ డౌన్‌లోడ్ అయ్యాయి. WhatsApp లో వాటిని జత చేయండి.` : null);
+      }
+    } catch {
+      setMsg("పోస్టర్లు తయారు కాలేదు. మళ్ళీ ప్రయత్నించండి.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <section className="rb-container rb-lesson rb-section" aria-labelledby="today-h">
       <div className="rb-lesson__card">
@@ -600,7 +625,17 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
               18 విడివిడిగా
             </button>
           </div>
-          {posterMode === "18" && <p className="rb-lesson__hint">ఏ భాగం కావాలంటే ఆ వరుసలో 📥 పోస్టర్ నొక్కండి.</p>}
+          {posterMode === "18" && (
+            <>
+              <button type="button" className="rb-today-btn rb-today-btn--wa" onClick={() => void runAll18("share18")} disabled={!!busy || !L}>
+                <ShareIcon size={20} aria-hidden="true" /> {busy === "share18" ? "తయారవుతోంది…" : "18 పోస్టర్లూ WhatsApp లో పంపండి"}
+              </button>
+              <button type="button" className="rb-today-btn" onClick={() => void runAll18("save18")} disabled={!!busy || !L}>
+                <DownloadIcon size={20} aria-hidden="true" /> {busy === "save18" ? "తయారవుతోంది…" : "18 పోస్టర్లూ డౌన్‌లోడ్"}
+              </button>
+              <p className="rb-lesson__hint">ఒక్కటే కావాలంటే ఆ వరుసలో 📥 పోస్టర్ నొక్కండి.</p>
+            </>
+          )}
           <div className="rb-digits" role="radiogroup" aria-label="పోస్టర్‌లో అంకెలు">
             <span className="rb-digits__label">పోస్టర్ అంకెలు:</span>
             <button type="button" role="radio" aria-checked={digits === "te"} className="rb-digits__opt" onClick={() => chooseDigits("te")}>
