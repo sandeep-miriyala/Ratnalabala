@@ -8,8 +8,10 @@ import EmojiIcon from "@/app/components/EmojiIcon";
    │ (ఎడమ    │  ━━━ కాషాయం ☸ ఆకుపచ్చ ━━━
    │  మాత్రమే)│  « సంస్కృతంబులోని చక్కెర పాకంబు … »
    └─────────┘
-   [ బొమ్మలతో తెలుగు: కదిలే బొమ్మలు (నొక్కితే ఆట) ]
    (త్రివర్ణ "రత్నాలబాల — పద్యాలవాల — భావాలమాల", గడియారం: పేరు పట్టీలో)
+   [ గమనిక: "బొమ్మలతో తెలుగు" కదిలే బొమ్మల పట్టీ ఇక్కడ నుంచి Ratnalabala.tsx
+     లోని దాని సొంత విభాగానికి మార్చాం — మొదటి చూపులో కనిపించేది ఎక్కువ
+     "పిల్లల ఆట"లా కాకుండా ఉండటానికి. ]
 
    • శీర్షిక మూడు మాటలు త్రివర్ణంలో (కాషాయం · నీలం చక్రం · ఆకుపచ్చ)
    • పద్యం ఎప్పుడూ కదులుతూ (marquee) — మౌస్ పెడితే / Tab తో ఆగుతుంది; కదలిక తగ్గించమన్నవారికి నిలకడగా
@@ -18,7 +20,6 @@ import EmojiIcon from "@/app/components/EmojiIcon";
 import { useEffect, useRef, useState } from "react";
 import { Button, IconButton } from "@yuktishaalaa/yuktai/ui";
 import { MusicIcon, MusicOffIcon, PauseIcon, PlayIcon } from "@yuktishaalaa/yuktai/icons";
-import PictureStrip from "./PictureStrip";
 
 const POEM = [
   "సంస్కృతంబులోని చక్కెర పాకంబు",
@@ -125,9 +126,6 @@ export default function HomeHero({ asH1 = false }: { asH1?: boolean }) {
         </div>
 
       </div>
-
-      {/* బొమ్మలతో తెలుగు: ముంగిలిలోనే, యాదృచ్ఛికంగా కదిలే బొమ్మలు */}
-      <PictureStrip />
     </section>
   );
 }

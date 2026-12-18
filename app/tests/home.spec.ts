@@ -200,7 +200,8 @@ test.describe("ముంగిలి సరళంగా", () => {
     const groups = page.locator(".rb-mala-group");
     await expect(groups).toHaveCount(7);
     await expect(page.locator(".rb-mala-chip")).toHaveCount(29);
-    await expect(page.locator(".rb-countup")).toHaveCount(0);
+    // అంకెల పట్టీ (CountUpStats) తిరిగి హోమ్‌పేజీలో చూపిస్తున్నాం — ఒక్క స్ట్రిప్ మాత్రమే ఉండాలి.
+    await expect(page.locator(".rb-countup")).toHaveCount(1);
   });
 
   test("ఈ రోజు పాఠం: మొదట 5 భాగాలు, నొక్కితే అన్నీ", async ({ page }) => {

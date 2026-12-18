@@ -2258,7 +2258,7 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-hero--simple .rb-hero__actions { margin-top: 6px; }
 
 .rb-countup { padding-block: 8px 20px; }
-.rb-countup__list { list-style: none; margin: 0 auto; padding: 14px 10px; max-width: 920px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface-elevated); }
+.rb-countup__list { list-style: none; margin: 0 auto; padding: 14px 10px; max-width: 920px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface-elevated); box-shadow: var(--shadow-md); }
 .rb-countup__list li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; text-align: center; }
 .rb-countup__list li + li { border-inline-start: 1px solid var(--border); }
 .rb-countup__n { font-size: clamp(1.5rem, 3.6vw, 2.3rem); font-weight: 800; line-height: 1.15; color: var(--primary); font-variant-numeric: tabular-nums; }
@@ -2677,7 +2677,7 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
 }
 
 /* ═══ ముంగిలి పై భాగం (HomeHero): త్రివర్ణ శీర్షిక, కవి బొమ్మలు, పద్యం marquee, తెలుగు గడియారం ═══ */
-.rb-hh { background: linear-gradient(180deg, #fff8e7 0%, var(--background, #fff) 100%); border-bottom: 1px solid var(--border); }
+.rb-hh { background: linear-gradient(180deg, #fff8e7 0%, var(--background, #fff) 100%); border-bottom: 1px solid var(--border); box-shadow: var(--shadow-sm); position: relative; z-index: 1; }
 .rb-hh__inner { max-width: 1080px; margin: 0 auto; padding: 8px 16px 6px; display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 16px; }
 .rb-hh__kavi { width: 100%; height: auto; display: block; mix-blend-mode: multiply; align-self: center; }
 .rb-hh__mid { min-width: 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -2904,7 +2904,9 @@ select { background-color: var(--surface-elevated, #fff); color: var(--foregroun
 
 /* ═══ ముంగిలి సరళంగా: మాలల గుంపులు (6 పలకలు, పేర్లు మాత్రమే) ═══ */
 .rb-mala-groups { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-.rb-mala-group { padding: 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface-elevated, #fff); }
+.rb-mala-group { padding: 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface-elevated, #fff); box-shadow: var(--shadow-sm); transition: box-shadow .15s ease, transform .15s ease; }
+.rb-mala-group:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { .rb-mala-group { transition: none; } .rb-mala-group:hover { transform: none; } }
 .rb-mala-group__h { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 1.1rem; font-weight: 800; color: var(--tone, var(--primary)); }
 .rb-mala-group__h .rb-icon-box { width: 36px; height: 36px; }
 .rb-mala-group__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }

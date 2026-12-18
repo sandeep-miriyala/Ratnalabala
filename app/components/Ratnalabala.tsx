@@ -9,6 +9,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import TodayCard from "@/app/components/TodayCard";
+import PictureStrip from "@/app/components/PictureStrip";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BookIcon, CalendarIcon, ChatIcon, GridIcon, ImageIcon, InfoIcon, QuoteIcon } from "@yuktishaalaa/yuktai/icons";
@@ -253,6 +254,9 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
       {/* ═══════════ 2. ఈ రోజు తెలుగు నేర్చుకుందాం (పాఠం + WhatsApp పోస్టర్) ═══════════ */}
       <TodayCard poems={poems} poemsLoading={loading} />
 
+      {/* ═══════════ 2బి. ఒక్క చూపులో ఎంత ఉందో — అంకెలు ═══════════ */}
+      <CountUpStats />
+
       <div className="rb-container">
         {/* ═══════════ 3. అన్ని మాలలు — గుంపులు + పలకలు ═══════════ */}
         <section className="rb-section" aria-labelledby="malas-title">
@@ -268,6 +272,12 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
               <MalaGroupList groups={MALA_GROUPS_REST} />
             </details>
           )}
+        </section>
+
+        {/* ═══════════ 3బి. పిల్లల కోసం బొమ్మలు — దీని సొంత విభాగంలో (ముందు hero లో ఉండేది).
+            PictureStrip లోపలే దాని h2 ఉంది, కాబట్టి ఇక్కడ వేరే SectionHead వద్దు (రెండు శీర్షికలు వద్దు). */}
+        <section className="rb-section" aria-label="చిన్నారుల కోసం బొమ్మలతో తెలుగు">
+          <PictureStrip />
         </section>
 
         {/* ═══════════ 4. ప్రాజెక్ట్ గురించి (ముడిచి) ═══════════ */}
