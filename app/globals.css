@@ -2229,6 +2229,7 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-lesson-gun li { display: grid; place-items: center; min-height: 44px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-size: 1.3rem; font-weight: 800; }
 .rb-lesson__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border-strong); }
 .rb-lesson__font { color: var(--muted-text); font-size: .92rem; }
+.rb-lesson__hint { color: var(--muted-text); font-size: .92rem; margin: 0; flex-basis: 100%; }
 @media (max-width: 599.98px) {
   .rb-lesson__card { padding: 14px; }
   .rb-lesson-row summary { flex-wrap: wrap; }

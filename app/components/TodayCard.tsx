@@ -60,6 +60,8 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
   const [showAll, setShowAll] = useState(false);
   /** ఏ వరుస పోస్టర్ ఇప్పుడు తయారవుతోంది (ఆ వరుసకే 📥 బటన్ "…" చూపించడానికి) */
   const [itemBusy, setItemBusy] = useState<string | null>(null);
+  /** పోస్టర్: "3" (default, కలిపి 3 పేజీలు) లేదా "18" (ఒక్కో అంశానికి ఒక్కటి, విడివిడిగా) — పాఠకుడి ఎంపిక, ఈ పరికరంలో గుర్తుంటుంది */
+  const [posterMode, setPosterMode] = useState<"3" | "18">("3");
   /** వీడియో: ఎంత శాతం అయింది (తెరపై తెలుగులో), తయారైన వీడియో ముందు చూపు */
   const [progress, setProgress] = useState<{ pct: number; step: string } | null>(null);
   const [preview, setPreview] = useState<{ url: string; file: File; poster: string; note: string } | null>(null);
@@ -84,6 +86,7 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
     setStart(lessonStartDay());
     try {
       if (localStorage.getItem("rb-poster-digits") === "en") setDigits("en");
+      if (localStorage.getItem("rb-poster-mode") === "18") setPosterMode("18");
     } catch {
       /* private mode */
     }
@@ -92,6 +95,14 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
     setDigits(d);
     try {
       localStorage.setItem("rb-poster-digits", d);
+    } catch {
+      /* private mode */
+    }
+  };
+  const choosePosterMode = (m: "3" | "18") => {
+    setPosterMode(m);
+    try {
+      localStorage.setItem("rb-poster-mode", m);
     } catch {
       /* private mode */
     }
@@ -549,16 +560,18 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
                         <button type="button" className="rb-lesson-done" aria-pressed={isDone} onClick={() => toggle(r.id)}>
                           <CheckIcon size={16} aria-hidden="true" /> {isDone ? "నేర్చుకున్నాను" : "నేర్చుకున్నాను అని గుర్తించు"}
                         </button>
-                        <button
-                          type="button"
-                          className="rb-lesson-poster"
-                          disabled={!!itemBusy}
-                          aria-busy={itemBusy === r.id}
-                          aria-label={`${r.label} పోస్టర్ దించుకోండి`}
-                          onClick={() => void downloadItem(r.id as TodayItemId)}
-                        >
-                          <DownloadIcon size={16} aria-hidden="true" /> {itemBusy === r.id ? "…" : "పోస్టర్"}
-                        </button>
+                        {posterMode === "18" && (
+                          <button
+                            type="button"
+                            className="rb-lesson-poster"
+                            disabled={!!itemBusy}
+                            aria-busy={itemBusy === r.id}
+                            aria-label={`${r.label} పోస్టర్ దించుకోండి`}
+                            onClick={() => void downloadItem(r.id as TodayItemId)}
+                          >
+                            <DownloadIcon size={16} aria-hidden="true" /> {itemBusy === r.id ? "…" : "పోస్టర్"}
+                          </button>
+                        )}
                         <Link href={r.href} className="rb-lesson__link">{r.mala} →</Link>
                       </div>
                     </div>
@@ -578,6 +591,16 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
 
         {/* ── పంపండి ── */}
         <footer className="rb-lesson__foot">
+          <div className="rb-digits" role="radiogroup" aria-label="పోస్టర్ ఎన్ని">
+            <span className="rb-digits__label">పోస్టర్:</span>
+            <button type="button" role="radio" aria-checked={posterMode === "3"} className="rb-digits__opt" onClick={() => choosePosterMode("3")}>
+              3 పేజీలు (కలిపి)
+            </button>
+            <button type="button" role="radio" aria-checked={posterMode === "18"} className="rb-digits__opt" onClick={() => choosePosterMode("18")}>
+              18 విడివిడిగా
+            </button>
+          </div>
+          {posterMode === "18" && <p className="rb-lesson__hint">ఏ భాగం కావాలంటే ఆ వరుసలో 📥 పోస్టర్ నొక్కండి.</p>}
           <div className="rb-digits" role="radiogroup" aria-label="పోస్టర్‌లో అంకెలు">
             <span className="rb-digits__label">పోస్టర్ అంకెలు:</span>
             <button type="button" role="radio" aria-checked={digits === "te"} className="rb-digits__opt" onClick={() => chooseDigits("te")}>
@@ -587,12 +610,16 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
               English 1 2 3
             </button>
           </div>
-          <button type="button" className="rb-today-btn rb-today-btn--wa" onClick={() => run("share")} disabled={!!busy || !L}>
-            <ShareIcon size={20} aria-hidden="true" /> {busy === "share" ? "తయారవుతోంది…" : "పోస్టర్ WhatsApp లో పంపండి"}
-          </button>
-          <button type="button" className="rb-today-btn" onClick={() => run("save")} disabled={!!busy || !L}>
-            <DownloadIcon size={20} aria-hidden="true" /> డౌన్‌లోడ్
-          </button>
+          {posterMode === "3" && (
+            <>
+              <button type="button" className="rb-today-btn rb-today-btn--wa" onClick={() => run("share")} disabled={!!busy || !L}>
+                <ShareIcon size={20} aria-hidden="true" /> {busy === "share" ? "తయారవుతోంది…" : "పోస్టర్ WhatsApp లో పంపండి"}
+              </button>
+              <button type="button" className="rb-today-btn" onClick={() => run("save")} disabled={!!busy || !L}>
+                <DownloadIcon size={20} aria-hidden="true" /> డౌన్‌లోడ్
+              </button>
+            </>
+          )}
           <button type="button" className="rb-today-btn" onClick={() => void makeVideo()} disabled={!!busy || !L} aria-busy={busy === "video"}>
             <MovieIcon size={20} aria-hidden="true" /> {busy === "video" ? `వీడియో ${progress ? pctText(progress.pct) : ""}` : "వీడియో (మాటతో)"}
           </button>
