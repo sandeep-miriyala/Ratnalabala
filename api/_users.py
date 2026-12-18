@@ -20,10 +20,45 @@
 #   ADMIN_GOOGLE_EMAILS   (ఐచ్ఛికం) admin గా ప్రవేశించే Gmail లు, కామాతో
 #
 # "_" తో మొదలవుతుంది → Vercel దీన్ని వేరే function గా చేయదు; main.py వాడుతుంది.
+#
+# ──────────────────────────────────────────────────────────────────────────
+# "మన తిథులు" Google Calendar ఏకీకరణ (ఐచ్ఛికం, ఈ ఫైల్ చివర్లో) — పైది గుర్తింపు
+# మాత్రమే (id_token flow); ఇది వేరే, నిజమైన OAuth authorization-code flow:
+# వాడుకరి సొంత Google Calendar లో event లు రాయాలంటే access_type=offline తో
+# refresh_token కావాలి, client_secret తో మార్చుకోవాలి. ఎలా పనిచేస్తుంది:
+#   1. వాడుకరి ముందే పైని id_token flow తో ప్రవేశించి ఉండాలి (rb_user cookie).
+#      "నా Google Calendar లో తిథులు చేర్చండి" → /api/auth/calendar/start
+#      → state cookie (ఇందులో user_id బంధించి) → Google consent పేజీ (calendar.events scope).
+#   2. Google → /api/auth/calendar/callback (GET, ?code=...&state=...)
+#      → code ను access_token + refresh_token కోసం మార్చుకుంటాం,
+#      → ఒక కొత్త విడి Calendar సృష్టించి ("రత్నాలబాల పంచాంగం"),
+#      → refresh_token ను AES-256-GCM encrypt చేసి app_calendar_links లో దాస్తాం.
+#   3. ప్రతి రోజు ఒక Vercel Cron (vercel.json) → app/api/panchangam-calendar-sync
+#      (Node/TypeScript route, lib/panchangam/engine.ts లెక్కలతో) ఈ పట్టిక చదివి,
+#      రాబోయే 45 రోజుల తిథులు ప్రతి వాడుకరి క్యాలెండర్‌లో upsert చేస్తుంది.
+#   4. "డిస్కనెక్ట్" → Google వద్ద token revoke + ఈ పట్టికలో వరుస తొలగింపు
+#      (లేదా "నా ఖాతా తొలగించు" నొక్కినా ON DELETE CASCADE తో ఇది కూడా పోతుంది).
+#
+# కొత్త Environment Variables:
+#   GOOGLE_CLIENT_SECRET     Google Cloud → Credentials → అదే OAuth client → Client secret
+#                            (పైని id_token flow కి అక్కర్లేదు, దీనికే కావాలి)
+#   CALENDAR_TOKEN_ENC_KEY   32 byte key, base64. తయారీ: python3 -c
+#                            "import secrets,base64;print(base64.b64encode(secrets.token_bytes(32)).decode())"
+#   CRON_SECRET              (ఇప్పటికే ఉంది) — sync route ను Vercel Cron మాత్రమే పిలవగలదు
+#
+# Google Cloud Console లో మీరే చేయాల్సినవి (code తో సాధ్యం కాదు):
+#   1. అదే ప్రాజెక్ట్‌లో "Google Calendar API" ని ఎనేబుల్ చేయండి.
+#   2. OAuth consent screen → Scopes → జోడించండి: https://www.googleapis.com/auth/calendar.events
+#      (ఇది "sensitive scope" — Google verification review కావాలి: privacy policy URL
+#      (/privacy ఇప్పటికే ఉంది), scope justification, ఒక చిన్న demo వీడియో. కొన్ని రోజులు పట్టొచ్చు.)
+#   3. సమీక్ష పూర్తయ్యేలోపు: అదే consent screen లో "Test users" కింద మీ, మీ మిత్రుల Gmail లు
+#      చేర్చండి — వాళ్ళు వెంటనే వాడొచ్చు (ఒక హెచ్చరిక పేజీ చూసి "Continue" నొక్కితే).
+#   4. Authorized redirect URI జోడించండి: https://<మీ site>/api/auth/calendar/callback
 # ==================================================================
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -314,6 +349,20 @@ def _user_by_token(cursor, token: str) -> dict[str, Any] | None:
     )
     row = cursor.fetchone()
     return dict(row) if row else None
+
+
+def user_for_token(token: str) -> dict[str, Any] | None:
+    """cookie token → {user_id, email, name} (చెల్లుబాటు అయితే). ఇతర మాడ్యూల్స్ (ఉదా. _calendar.py) కోసం."""
+    if not enabled() or not token or not TOKEN_RE.fullmatch(token):
+        return None
+    try:
+        with psycopg.connect(DB_URL, connect_timeout=5, row_factory=dict_row) as conn:
+            with conn.cursor() as cursor:
+                row = _user_by_token(cursor, token)
+                return {"user_id": row["user_id"], "email": row["email"], "name": row["name"]} if row else None
+    except psycopg.Error as error:
+        log(f"user_for_token failed: {type(error).__name__}")
+        return None
 
 
 def me(token: str) -> dict[str, Any]:
@@ -730,3 +779,285 @@ def save_progress(token: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]
         return 200, {"progress": merged}
 
     return _with_user(token, work)
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# "మన తిథులు" Google Calendar ఏకీకరణ — పైని వివరణ ఫైల్ మొదట్లో చూడండి.
+# ══════════════════════════════════════════════════════════════════════════
+
+CAL_OAUTH_COOKIE = "rb_cal_oauth"
+CAL_OAUTH_COOKIE_SECONDS = 600
+CAL_CALLBACK_PATH = "/api/auth/calendar/callback"
+CAL_SCOPE = "https://www.googleapis.com/auth/calendar.events"
+CAL_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+CAL_TOKEN_URL = "https://oauth2.googleapis.com/token"
+CAL_REVOKE_URL = "https://oauth2.googleapis.com/revoke"
+CAL_API = "https://www.googleapis.com/calendar/v3"
+CAL_NAME = "రత్నాలబాల పంచాంగం"
+CAL_DESCRIPTION = "ratnalabala.vercel.app నుంచి — మీ రోజువారీ తిథి, నక్షత్రం, వారం. ఎప్పుడైనా డిస్కనెక్ట్ చేసుకోవచ్చు."
+
+CAL_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS app_calendar_links (
+    link_id           BIGSERIAL PRIMARY KEY,
+    user_id           BIGINT NOT NULL UNIQUE REFERENCES app_users(user_id) ON DELETE CASCADE,
+    google_calendar_id VARCHAR(300) NOT NULL,
+    refresh_token_enc TEXT NOT NULL,
+    city              VARCHAR(100) NOT NULL DEFAULT 'హైదరాబాద్',
+    lat               DOUBLE PRECISION NOT NULL DEFAULT 17.385,
+    lng               DOUBLE PRECISION NOT NULL DEFAULT 78.486,
+    tz                VARCHAR(60) NOT NULL DEFAULT 'Asia/Kolkata',
+    synced_until      DATE,
+    last_sync_error   TEXT,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS ix_app_calendar_links_user ON app_calendar_links (user_id);
+"""
+_cal_schema_ready = False
+
+
+def cal_client_secret() -> str:
+    return os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+
+
+def _cal_enc_key() -> bytes | None:
+    raw = os.environ.get("CALENDAR_TOKEN_ENC_KEY", "").strip()
+    if not raw:
+        return None
+    try:
+        key = base64.b64decode(raw, validate=True)
+    except Exception:
+        return None
+    return key if len(key) == 32 else None
+
+
+def cal_enabled() -> bool:
+    return bool(client_id() and cal_client_secret() and DB_URL and _cal_enc_key())
+
+
+def ensure_cal_schema(cursor) -> None:
+    global _cal_schema_ready
+    if not _cal_schema_ready:
+        cursor.execute(CAL_SCHEMA_SQL)
+        _cal_schema_ready = True
+
+
+def cal_encrypt(plain: str) -> str:
+    """AES-256-GCM: base64(nonce(12) || ciphertext+tag). Node సైడ్ (panchangam-calendar-sync) ఇదే format చదువుతుంది."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    key = _cal_enc_key()
+    if not key:
+        raise RuntimeError("CALENDAR_TOKEN_ENC_KEY is not configured")
+    nonce = secrets.token_bytes(12)
+    ciphertext = AESGCM(key).encrypt(nonce, plain.encode("utf-8"), None)
+    return base64.b64encode(nonce + ciphertext).decode("ascii")
+
+
+def cal_decrypt(encoded: str) -> str:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    key = _cal_enc_key()
+    if not key:
+        raise RuntimeError("CALENDAR_TOKEN_ENC_KEY is not configured")
+    raw = base64.b64decode(encoded)
+    nonce, ciphertext = raw[:12], raw[12:]
+    return AESGCM(key).decrypt(nonce, ciphertext, None).decode("utf-8")
+
+
+# ── 1. మొదలు: Google consent పేజీకి ─────────────────────────────────────
+
+def cal_start(host: str, user_id: int, next_path: str) -> tuple[str, str]:
+    """(Google URL, Set-Cookie). state cookie లోనే user_id బంధిస్తాం — callback వచ్చేసరికి
+    వేరే వాడుకరి సెషన్‌కి ఈ token అతకకుండా."""
+    state = secrets.token_urlsafe(24)
+    redirect_uri = f"https://{host}{CAL_CALLBACK_PATH}"
+    params = {
+        "client_id": client_id(),
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": f"openid email {CAL_SCOPE}",
+        "state": state,
+        "access_type": "offline",
+        "prompt": "consent",
+        "include_granted_scopes": "true",
+    }
+    cookie = (
+        f"{CAL_OAUTH_COOKIE}={state}.{user_id}.{quote(safe_next(next_path), safe='')}; Path=/; HttpOnly; "
+        f"Secure; SameSite=Lax; Max-Age={CAL_OAUTH_COOKIE_SECONDS}"
+    )
+    return f"{CAL_AUTH_URL}?{urlencode(params)}", cookie
+
+
+def cal_clear_oauth_cookie() -> str:
+    return f"{CAL_OAUTH_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
+
+
+def cal_read_oauth_cookie(value: str) -> tuple[str, int, str] | None:
+    parts = (value or "").split(".", 2)
+    if len(parts) != 3 or not STATE_RE.fullmatch(parts[0]):
+        return None
+    try:
+        user_id = int(parts[1])
+    except ValueError:
+        return None
+    return parts[0], user_id, safe_next(unquote(parts[2]))
+
+
+# ── 2. Google నుంచి తిరిగి: code → token → calendar సృష్టించడం ──────────
+
+def _cal_exchange_code(code: str, host: str) -> dict[str, Any] | None:
+    try:
+        with httpx.Client(timeout=10) as client:
+            res = client.post(
+                CAL_TOKEN_URL,
+                data={
+                    "code": code,
+                    "client_id": client_id(),
+                    "client_secret": cal_client_secret(),
+                    "redirect_uri": f"https://{host}{CAL_CALLBACK_PATH}",
+                    "grant_type": "authorization_code",
+                },
+            )
+        if res.status_code != 200:
+            log(f"[Calendar] token exchange rejected ({res.status_code}): {res.text[:300]}")
+            return None
+        return res.json()
+    except (httpx.HTTPError, ValueError) as error:
+        log(f"[Calendar] token exchange failed: {type(error).__name__}")
+        return None
+
+
+def _cal_create_calendar(access_token: str) -> str | None:
+    try:
+        with httpx.Client(timeout=10) as client:
+            res = client.post(
+                f"{CAL_API}/calendars",
+                headers={"Authorization": f"Bearer {access_token}"},
+                json={"summary": CAL_NAME, "description": CAL_DESCRIPTION, "timeZone": "Asia/Kolkata"},
+            )
+        if res.status_code not in (200, 201):
+            log(f"[Calendar] calendar create rejected ({res.status_code}): {res.text[:300]}")
+            return None
+        return res.json().get("id")
+    except (httpx.HTTPError, ValueError) as error:
+        log(f"[Calendar] calendar create failed: {type(error).__name__}")
+        return None
+
+
+def cal_callback(code: str, host: str, user_id: int) -> bool:
+    """code → tokens → కొత్త calendar → database లో దాచడం. విజయమైతే True."""
+    if not cal_enabled():
+        return False
+    tokens = _cal_exchange_code(code, host)
+    refresh_token = tokens and tokens.get("refresh_token")
+    access_token = tokens and tokens.get("access_token")
+    if not refresh_token or not access_token:
+        # prompt=consent వాడినా, కొన్నిసార్లు Google refresh_token ఇవ్వకపోవచ్చు —
+        # అలాంటప్పుడు వాడుకరికి డిస్కనెక్ట్ చేసి మళ్ళీ ప్రయత్నించమని చెప్పాలి.
+        log("[Calendar] no refresh_token in response (ask user to disconnect & reconnect)")
+        return False
+    calendar_id = _cal_create_calendar(access_token)
+    if not calendar_id:
+        return False
+    try:
+        encrypted = cal_encrypt(refresh_token)
+    except RuntimeError as error:
+        log(f"[Calendar] {error}")
+        return False
+    try:
+        with psycopg.connect(DB_URL, connect_timeout=8, row_factory=dict_row) as conn:
+            with conn.cursor() as cursor:
+                ensure_cal_schema(cursor)
+                cursor.execute(
+                    """
+                    INSERT INTO app_calendar_links (user_id, google_calendar_id, refresh_token_enc, synced_until)
+                    VALUES (%s, %s, %s, NULL)
+                    ON CONFLICT (user_id) DO UPDATE
+                       SET google_calendar_id = EXCLUDED.google_calendar_id,
+                           refresh_token_enc = EXCLUDED.refresh_token_enc,
+                           synced_until = NULL, last_sync_error = NULL, updated_at = NOW()
+                    """,
+                    (user_id, calendar_id, encrypted),
+                )
+        return True
+    except psycopg.Error as error:
+        log(f"[Calendar] save link failed: {type(error).__name__}")
+        return False
+
+
+# ── 3. స్థితి / ఊరు మార్చడం / డిస్కనెక్ట్ (ఇప్పటికే ప్రవేశించిన వారికి) ──
+
+def _cal_with_user(token: str, work):
+    if not DB_URL:
+        return 503, {"error": "ఏర్పాటు కాలేదు."}
+    user = user_for_token(token)
+    if not user:
+        return 401, {"error": "మళ్ళీ ప్రవేశించండి."}
+    try:
+        with psycopg.connect(DB_URL, connect_timeout=8, row_factory=dict_row) as conn:
+            with conn.cursor() as cursor:
+                ensure_cal_schema(cursor)
+                return work(cursor, user["user_id"])
+    except psycopg.Error as error:
+        log(f"[Calendar] action failed: {type(error).__name__}")
+        return 500, {"error": "ఇప్పుడు కుదరలేదు. కొద్దిసేపటి తర్వాత ప్రయత్నించండి."}
+
+
+def cal_status(token: str) -> tuple[int, dict[str, Any]]:
+    def work(cursor, user_id):
+        cursor.execute(
+            "SELECT city, synced_until::text AS synced_until, last_sync_error FROM app_calendar_links WHERE user_id = %s",
+            (user_id,),
+        )
+        row = cursor.fetchone()
+        if not row:
+            return 200, {"connected": False}
+        return 200, {"connected": True, "city": row["city"], "synced_until": row["synced_until"], "error": row["last_sync_error"]}
+
+    return _cal_with_user(token, work)
+
+
+def cal_set_city(token: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    city = str(body.get("city") or "").strip()[:100]
+    try:
+        lat = float(body.get("lat"))
+        lng = float(body.get("lng"))
+    except (TypeError, ValueError):
+        return 400, {"error": "ఊరు ఎంచుకోండి."}
+    tz = str(body.get("tz") or "Asia/Kolkata").strip()[:60]
+    if not city or not (-90 <= lat <= 90) or not (-180 <= lng <= 180):
+        return 400, {"error": "ఊరు ఎంచుకోండి."}
+
+    def work(cursor, user_id):
+        cursor.execute(
+            """
+            UPDATE app_calendar_links
+               SET city = %s, lat = %s, lng = %s, tz = %s, synced_until = NULL, last_sync_error = NULL, updated_at = NOW()
+             WHERE user_id = %s
+            """,
+            (city, lat, lng, tz, user_id),
+        )
+        if cursor.rowcount == 0:
+            return 404, {"error": "ముందు Google Calendar కనెక్ట్ చేయండి."}
+        return 200, {"ok": True}
+
+    return _cal_with_user(token, work)
+
+
+def cal_disconnect(token: str) -> tuple[int, dict[str, Any]]:
+    def work(cursor, user_id):
+        cursor.execute("SELECT refresh_token_enc FROM app_calendar_links WHERE user_id = %s", (user_id,))
+        row = cursor.fetchone()
+        if row:
+            # Google వద్ద token రద్దు — ఇది విఫలమైనా డేటాబేస్ వరుస తొలగింపు ఆగకూడదు
+            try:
+                plain = cal_decrypt(row["refresh_token_enc"])
+                with httpx.Client(timeout=8) as client:
+                    client.post(CAL_REVOKE_URL, data={"token": plain})
+            except Exception as error:
+                log(f"[Calendar] revoke failed (continuing): {type(error).__name__}")
+        cursor.execute("DELETE FROM app_calendar_links WHERE user_id = %s", (user_id,))
+        return 200, {"ok": True}
+
+    return _cal_with_user(token, work)

@@ -173,6 +173,13 @@ const nextConfig: NextConfig = {
       // Google తో ప్రవేశం (ఐచ్ఛికం): Google Console లో redirect URI = https://<site>/api/auth/google
       { source: "/api/auth/google/start", destination: `${api}?endpoint=google_start` },
       { source: "/api/auth/google", destination: `${api}?endpoint=google_callback` },
+      // "మన తిథులు" Google Calendar ఏకీకరణ (ఐచ్ఛికం): Google Console లో ఇంకో redirect URI జోడించండి:
+      // https://<site>/api/auth/calendar/callback
+      { source: "/api/auth/calendar/start", destination: `${api}?endpoint=calendar_start` },
+      { source: "/api/auth/calendar/callback", destination: `${api}?endpoint=calendar_callback` },
+      { source: "/api/calendar/status", destination: `${api}?endpoint=calendar_status` },
+      { source: "/api/calendar/set-city", destination: `${api}?endpoint=calendar_set_city` },
+      { source: "/api/calendar/disconnect", destination: `${api}?endpoint=calendar_disconnect` },
 
       ...API_FN_ROUTES.map((fn) => ({
         source: `/api/${fn}`,

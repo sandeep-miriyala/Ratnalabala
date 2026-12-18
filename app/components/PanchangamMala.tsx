@@ -26,6 +26,7 @@ import { calcForDate, rawAtSunrise, MONTH_TE, VARA_FULL } from "@/lib/panchangam
 import { monthDays, type CalDay, type Mark } from "@/lib/panchangam/festivals";
 import { savedLocation, saveLocation, locateMe, type Loc, type LocateError } from "@/lib/tithulu/tithulu";
 import { ALL_PLACES, INDIA_PLACES, isIndiaTime, placesForDevice } from "@/lib/panchangam/places";
+import CalendarSync from "@/app/components/CalendarSync";
 
 const WEEK_SHORT = ["ఆది", "సోమ", "మంగళ", "బుధ", "గురు", "శుక్ర", "శని"];
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -182,6 +183,9 @@ export default function PanchangamMala() {
       )}
       {geo === "unavailable" && <p className="rb-pan-note is-warn" role="alert">ప్రదేశం దొరకలేదు. ఫోన్‌లో Location / GPS ఆన్ చేసి మళ్ళీ &quot;నా ప్రదేశం&quot; నొక్కండి, లేదా జాబితాలోంచి దగ్గరి ఊరు ఎంచుకోండి.</p>}
       {geo === "insecure" && <p className="rb-pan-note is-warn" role="alert">ప్రదేశం https:// చిరునామాలో మాత్రమే పనిచేస్తుంది. ratnalabala.vercel.app లో తెరవండి.</p>}
+
+      {/* "మన తిథులు": Google Calendar ఏకీకరణ — ప్రవేశించిన వారికే కనిపిస్తుంది (CalendarSync.tsx లోనే చెక్) */}
+      <CalendarSync />
 
       <div className="rb-pan-layout">
         {/* ── నెల క్యాలెండర్ ── */}

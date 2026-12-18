@@ -1919,6 +1919,13 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-pan-help { margin: 0 0 14px; color: var(--muted-text); line-height: 1.7; }
 .rb-pan-note { margin: 0 0 12px; color: var(--muted-text); }
 .rb-pan-note.is-warn { color: var(--error); }
+
+/* "మన తిథులు": Google Calendar ఏకీకరణ (CalendarSync.tsx) */
+.rb-calsync { margin: 0 0 16px; }
+.rb-calsync__h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 1.1rem; font-weight: 800; color: var(--primary); }
+.rb-calsync__hint { margin: 0 0 10px; color: var(--muted-text); }
+.rb-calsync__msg { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--surface); color: var(--foreground); font-weight: 700; }
+.rb-calsync__err { margin: 0 0 10px; color: var(--error); font-weight: 700; }
 .rb-pan-link { color: var(--primary); font-weight: 800; }
 
 /* పైన పట్టీ */
@@ -2359,8 +2366,8 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
    లేత పసుపు నేపథ్యం (మెనూ పట్టీ ముదురు నీలం — రెండూ వేరుగా కనిపించాలి), పైన తోరణం, కింద పిల్లలు */
 .rb-brand { position: relative; background: #fff6dc; color: #1c2433; border-bottom: 4px solid var(--accent); overflow: hidden; }
 .rb-brand__toran { display: block; width: 100%; height: 34px; }
-.rb-brand__inner { max-width: 1200px; margin: 0 auto; padding: 0 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; min-height: 88px; }
-.rb-brand__home { display: flex; align-items: center; gap: 18px; color: inherit; text-decoration: none; min-width: 0; flex: 1; align-self: center; padding-bottom: 8px; }
+.rb-brand__inner { max-width: 1200px; margin: 0 auto; padding: 0 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; min-height: 68px; }
+.rb-brand__home { display: flex; align-items: center; gap: 18px; color: inherit; text-decoration: none; min-width: 0; flex: 1; align-self: center; padding-bottom: 4px; }
 .rb-brand__home:focus-visible, .rb-brand__today:focus-visible { outline: 3px solid var(--focus-ring, #173d6e); outline-offset: 4px; border-radius: 12px; }
 /* రత్నం: 45° తిప్పిన చతురస్రం, లోపల "ర" నిటారుగా */
 .rb-brand__mark { flex: none; width: 50px; height: 50px; margin: 6px; transform: rotate(45deg); border-radius: 12px; background: #173d6e; box-shadow: 0 0 0 4px #f2c14e, 0 6px 14px rgba(23, 61, 110, .25); display: grid; place-items: center; }
@@ -2388,7 +2395,7 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 :root[data-theme="dark"] .rb-brand__tag--g { color: #6fd17c; }
 .rb-brand__line { font-size: clamp(.92rem, .86rem + .3vw, 1.1rem); color: #434c5c; line-height: 1.5; }
 /* ఈ రోజు పలక: తెలుగు గడియారం + పాఠం + పేజీ వేగం */
-.rb-brand__today { align-self: center; margin-bottom: 8px; display: grid; grid-template-columns: auto auto; align-items: center; gap: 4px 12px; padding: 8px 14px; border-radius: 16px; background: #fff; border: 2px solid #f2c14e; box-shadow: 0 3px 10px rgba(154, 91, 0, .12); }
+.rb-brand__today { align-self: center; margin-bottom: 4px; display: grid; grid-template-columns: auto auto; align-items: center; gap: 4px 12px; padding: 6px 14px; border-radius: 16px; background: #fff; border: 2px solid #f2c14e; box-shadow: 0 3px 10px rgba(154, 91, 0, .12); }
 .rb-brand__lesson { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 12px; border-radius: 999px; background: #173d6e; color: #fff; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .rb-brand__lesson:hover { background: #0f2c52; }
 .rb-brand__lesson:focus-visible { outline: 3px solid var(--focus-ring, #173d6e); outline-offset: 3px; }
@@ -2424,15 +2431,11 @@ p.rb-tclock-pop__en { font-size: .82rem; color: #5b6475; }
 .rb-tclock-pop__sun { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .rb-tclock-pop__flip { align-self: flex-start; margin-top: 6px !important; font-family: inherit !important; }
 @media (max-width: 520px) { .rb-tclock-pop__in { flex-direction: column; text-align: center; } .rb-tclock-pop__text { align-items: center; } .rb-tclock-pop__flip { align-self: center; } }
-/* పిల్లలు: పట్టీ అడుగున నిలబడి */
-.rb-brand__kids { flex: none; width: 200px; height: auto; display: block; mix-blend-mode: multiply; }
-@media (min-width: 721px) and (max-width: 980px) { .rb-brand__kids { display: none; } }
 @media (max-width: 720px) {
-  /* phone: వరుస 1 = ర + పేరు + పిల్లల కార్టూన్; వరుస 2 = గడియారం · పాఠం (పూర్తి వెడల్పు) */
+  /* phone: వరుస 1 = ర + పేరు; వరుస 2 = గడియారం · పాఠం (పూర్తి వెడల్పు) */
   .rb-brand__inner { flex-wrap: wrap; align-items: center; row-gap: 0; }
   .rb-brand__home { order: 1; padding-bottom: 4px; }
-  .rb-brand__kids { order: 2; display: block; align-self: flex-end; }
-  .rb-brand__today { order: 3; flex: 1 1 100%; display: flex; justify-content: space-between; align-items: center; padding: 2px 8px; border-width: 1px; border-radius: 12px; margin: 0 0 6px; }
+  .rb-brand__today { order: 2; flex: 1 1 100%; display: flex; justify-content: space-between; align-items: center; padding: 2px 8px; border-width: 1px; border-radius: 12px; margin: 0 0 6px; }
   .rb-brand__speed, .rb-tclock__day { display: none; }
   .rb-brand__lesson { min-height: 36px; padding: 2px 10px; font-size: .9rem; }
   .rb-tclock__time { font-size: 1rem; }
@@ -2448,25 +2451,21 @@ p.rb-tclock-pop__en { font-size: .82rem; color: #5b6475; }
   .rb-brand__tag { font-size: .7rem; white-space: normal; }
   .rb-brand__sub { font-size: .62em; }
   .rb-brand__line { font-size: .84rem; }
-  .rb-brand__kids { width: 70px; }
 }
-@media (max-width: 340px) { .rb-brand__kids { display: none; } }
 /* చీకటి మోడ్: లేత పసుపు బదులు ముదురు, పసుపు అక్షరాలు */
 :root[data-theme="dark"] .rb-brand { background: #1a2333; color: #e8eef7; }
 :root[data-theme="dark"] .rb-brand__name { color: #f2c14e; }
 :root[data-theme="dark"] .rb-brand__sub { color: #f6d98a; }
 :root[data-theme="dark"] .rb-brand__line { color: #c7d2e2; }
 :root[data-theme="dark"] .rb-brand__today { background: #222d40; color: #e8eef7; }
-:root[data-theme="dark"] .rb-brand__kids { mix-blend-mode: normal; border-radius: 14px; align-self: center; margin-bottom: 12px; filter: brightness(.88); width: 190px; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .rb-brand { background: #1a2333; color: #e8eef7; }
   :root:not([data-theme="light"]) .rb-brand__name { color: #f2c14e; }
   :root:not([data-theme="light"]) .rb-brand__sub { color: #f6d98a; }
   :root:not([data-theme="light"]) .rb-brand__line { color: #c7d2e2; }
   :root:not([data-theme="light"]) .rb-brand__today { background: #222d40; color: #e8eef7; }
-  :root:not([data-theme="light"]) .rb-brand__kids { mix-blend-mode: normal; border-radius: 14px; align-self: center; margin-bottom: 12px; filter: brightness(.88); width: 190px; }
 }
-@media print { .rb-brand__toran, .rb-brand__today, .rb-brand__kids { display: none; } }
+@media print { .rb-brand__toran, .rb-brand__today { display: none; } }
 :root[data-theme="dark"] .rb-brand__today { background: #222d40; }
 :root[data-theme="dark"] .rb-tclock__time { color: #f2c14e; }
 :root[data-theme="dark"] .rb-tclock__day, :root[data-theme="dark"] .rb-brand__speed { color: #c7d2e2; }
@@ -2676,9 +2675,11 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
   .rb-admin-section { padding: 0; }
 }
 
-/* ═══ ముంగిలి పై భాగం (HomeHero): త్రివర్ణ శీర్షిక, కవి బొమ్మలు, పద్యం marquee, తెలుగు గడియారం ═══ */
-.rb-hh { background: linear-gradient(180deg, #fff8e7 0%, var(--background, #fff) 100%); border-bottom: 1px solid var(--border); box-shadow: var(--shadow-sm); position: relative; z-index: 1; }
-.rb-hh__inner { max-width: 1080px; margin: 0 auto; padding: 8px 16px 6px; display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 16px; }
+/* ═══ ముంగిలి పై భాగం (HomeHero): త్రివర్ణ శీర్షిక, కవి బొమ్మలు, పద్యం marquee, తెలుగు గడియారం ═══
+   గమనిక: ఇది పైన ఉన్న పేరు పట్టీ (BrandBanner) లాగే వేరే "బ్యానర్ పెట్టె"లా కనిపించకూడదు —
+   అందుకే సొంత నేపథ్యం/అంచు/నీడ లేవు; సాధారణ పేజీ నేపథ్యంలోనే, ఒకే కొనసాగింపుగా కనిపిస్తుంది. */
+.rb-hh { position: relative; z-index: 1; }
+.rb-hh__inner { max-width: 1080px; margin: 0 auto; padding: 6px 16px 4px; display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 16px; }
 .rb-hh__kavi { width: 100%; height: auto; display: block; mix-blend-mode: multiply; align-self: center; }
 .rb-hh__mid { min-width: 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .rb-hh__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; }
@@ -2710,7 +2711,7 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
 .rb-hh__marquee .rb-hh__pause { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 1px solid #e0a100; background: #fff8e7; color: #6e4300; }
 .rb-hh__pause:focus-visible { outline: 3px solid var(--focus-ring, #173d6e); outline-offset: 2px; }
 @media (max-width: 720px) {
-  .rb-hh__inner { grid-template-columns: 64px minmax(0, 1fr) 64px; padding: 10px 8px 8px; gap: 6px; }
+  .rb-hh__inner { grid-template-columns: 64px minmax(0, 1fr) 64px; padding: 6px 8px 4px; gap: 6px; }
   .rb-hh__title { flex-direction: column; gap: 0; font-size: 1.45rem; }
   .rb-hh__dash { display: none; }
 }
@@ -2731,7 +2732,6 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
 :root[data-motion="off"] .rb-hh__poem + .rb-hh__poem { display: none; }
 :root[data-motion="off"] .rb-hh__w, :root[data-motion="off"] .rb-hh__chakra { animation: none; }
 /* చీకటి మోడ్ */
-:root[data-theme="dark"] .rb-hh { background: linear-gradient(180deg, #1a2333 0%, transparent 100%); }
 :root[data-theme="dark"] .rb-hh__kavi { mix-blend-mode: normal; border-radius: 14px; }
 :root[data-theme="dark"] .rb-hh__w--saffron { color: #ffb366; }
 :root[data-theme="dark"] .rb-hh__w--navy { color: #9cc0ff; }
@@ -2740,7 +2740,6 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
 :root[data-theme="dark"] .rb-hh__line { color: #f6d98a; }
 :root[data-theme="dark"] .rb-hh__pause { background: #1a2333; color: #f6d98a; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .rb-hh { background: linear-gradient(180deg, #1a2333 0%, transparent 100%); }
   :root:not([data-theme="light"]) .rb-hh__kavi { mix-blend-mode: normal; border-radius: 14px; }
   :root:not([data-theme="light"]) .rb-hh__w--saffron { color: #ffb366; }
   :root:not([data-theme="light"]) .rb-hh__w--navy { color: #9cc0ff; }
@@ -2928,10 +2927,14 @@ select { background-color: var(--surface-elevated, #fff); color: var(--foregroun
   .rb-nav__compact-tools .rb-nav__pill { min-height: 34px; padding: 2px 10px; font-size: .9rem; gap: 4px; }
   .rb-nav__compact-tools .MuiButton-startIcon { margin-right: 2px; }
   .rb-drawer .rb-nav__gicon { width: 18px !important; height: 18px !important; }
+  /* ☰ మెనూ బటన్: చిన్న తెరలో అక్షరం వద్దు, ఐకాన్ మాత్రమే (చిన్న వృత్తాకార బటన్) — aria-label తోనే అందుబాటు */
+  .rb-nav__menu-txt { display: none; }
+  .rb-nav__compact-tools .rb-nav__menu-btn { min-height: 34px; min-width: 34px; width: 34px; padding: 0; border-radius: 50%; }
+  .rb-nav__compact-tools .rb-nav__menu-btn .MuiButton-startIcon { margin: 0; }
 }
 @media (display-mode: standalone) and (max-width: 900px), (display-mode: fullscreen) and (max-width: 900px) {
   /* యాప్ పేరు ఫోన్ పైనే ఉంటుంది: పెద్ద పట్టీ సన్నగా */
-  .rb-brand__kids, .rb-brand__tag, .rb-brand__speed { display: none !important; }
+  .rb-brand__tag, .rb-brand__speed { display: none !important; }
   .rb-brand__inner { padding-block: 4px !important; gap: 8px !important; }
   .rb-brand__mark { width: 34px !important; height: 34px !important; }
   .rb-brand__name { font-size: 1.15rem !important; }

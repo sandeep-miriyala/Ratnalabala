@@ -36,6 +36,14 @@ export default function PrivacyPage() {
           <li>మొదటి / చివరి ప్రవేశం సమయం, ఎన్నిసార్లు ప్రవేశించారు, పరికరం రకం (ఫోన్ / ట్యాబ్ / కంప్యూటర్) నమోదు చేస్తాం.</li>
           <li>ఇవి మిమ్మల్ని గుర్తుపట్టి స్వాగతం చెప్పడానికి, సైట్ ఎంతమంది వాడుతున్నారో తెలుసుకోవడానికి మాత్రమే.</li>
           <li>
+            <b>&ldquo;మన తిథులు&rdquo; (Google Calendar, ఐచ్ఛికం):</b> పంచాంగం పేజీలో మీరే వేరే, అదనపు అనుమతి ఇస్తేనే —
+            మీ Google Calendar లో ఒక విడి క్యాలెండర్ (&ldquo;రత్నాలబాల పంచాంగం&rdquo;) సృష్టించి, ప్రతి రోజు తిథి/నక్షత్రం/వారం
+            event గా చేరుస్తాం. దీని కోసం Google ఇచ్చే ఒక &ldquo;refresh token&rdquo; ను encrypt చేసి దాస్తాం (ఇది మీ password కాదు;
+            ఈ ఒక్క విడి క్యాలెండర్‌లో మాత్రమే రాయగలదు, మీ Gmail, Drive, మిగతా Calendar డేటా దీనికి అందదు). ఎప్పుడైనా అదే పేజీలో
+            &ldquo;డిస్కనెక్ట్&rdquo; నొక్కితే ఈ token వెంటనే తొలగుతుంది, Google వద్ద కూడా రద్దు చేస్తాం. &ldquo;నా ఖాతా తొలగించు&rdquo;
+            నొక్కినా ఇది కూడా దానంతట అదే తొలగుతుంది.
+          </li>
+          <li>
             <b>తొలగింపు:</b> పైన మీ పేరు గుర్తు → &ldquo;నా పేజీ&rdquo; → &ldquo;నా ఖాతా తొలగించు&rdquo; నొక్కితే మీ సమాచారం, ఫోటో, పంపిన బొమ్మలు, రచనలు అన్నీ వెంటనే పూర్తిగా తొలగుతాయి (అప్పటికే ఆమోదించి సైట్‌లో పెట్టిన బొమ్మ తీసేయాలంటే అభిప్రాయం form లో అడగండి).
           </li>
         </ul>
@@ -90,7 +98,11 @@ export default function PrivacyPage() {
           first and last name, email address and profile picture link, and we record when you signed in and your device type (phone, tablet or computer).
           On &ldquo;My page&rdquo; you may also choose to save a profile photo, your font, text size and colour settings, and pictures you send for
           Telugu words; your photo is visible only to you and the site admin, and a sent picture becomes public only if the admin approves it. We
-          use this only to greet you and to count our readers. We never sell or share it. You can delete your account and all of its data at any
+          use this only to greet you and to count our readers. We never sell or share it. If you separately opt in on the panchangam (tithi)
+          page, we create one extra calendar (&ldquo;రత్నాలబాల పంచాంగం&rdquo;) in your Google Calendar and add a daily tithi/nakshatra event to
+          it; this needs a Google-issued refresh token, which we store encrypted and use only to write to that one calendar — never your Gmail,
+          Drive or any other calendar. You can disconnect it at any time from the same page, which deletes the token here and revokes it at
+          Google. You can delete your account and all of its data at any
           time from the account menu (&ldquo;Delete my account&rdquo;). Signed-in readers can also send writings
           (text or PDF) that become public only after admin approval, and their game stars and reading list are saved to the account. Without
           signing in, we keep only anonymous page statistics (for daily limits on voice and file services we keep a one-day, non-reversible

@@ -3566,6 +3566,52 @@ class handler(BaseHTTPRequestHandler):
                 location, cookie = users.start(host, nxt)
                 self._send_redirect(location, [cookie], status=302)
                 return
+            # "మన తిథులు": Google Calendar కనెక్ట్ — ముందే /api/main?endpoint=google_start తో
+            # ప్రవేశించి ఉండాలి (rb_user cookie); లేకపోతే ముందు అదే చేయమని పంపేస్తాం.
+            if endpoint == "calendar_start":
+                nxt = query.get("next", ["/panchangam"])[0]
+                host = self._site_host()
+                user = users.user_for_token(self._cookie(users.USER_COOKIE)) if users else None
+                if users is None or not users.cal_enabled() or not host:
+                    self._send_redirect(f"{nxt}{'&' if '?' in nxt else '?'}calendar=off", status=302)
+                    return
+                if not user:
+                    login_location, login_cookie = users.start(host, nxt)
+                    self._send_redirect(login_location, [login_cookie], status=302)
+                    return
+                location, cookie = users.cal_start(host, user["user_id"], nxt)
+                self._send_redirect(location, [cookie], status=302)
+                return
+            if endpoint == "calendar_callback":
+                nxt = "/panchangam"
+                try:
+                    if users is None or not users.cal_enabled():
+                        self._send_redirect(f"{nxt}?calendar=off", status=302)
+                        return
+                    saved = users.cal_read_oauth_cookie(self._cookie(users.CAL_OAUTH_COOKIE))
+                    if not saved:
+                        self._send_redirect(f"{nxt}?calendar=expired", [users.cal_clear_oauth_cookie()], status=302)
+                        return
+                    state, user_id, nxt = saved
+                    got_state = query.get("state", [""])[0]
+                    if not secrets.compare_digest(got_state, state) or query.get("error"):
+                        self._send_redirect(f"{nxt}{'&' if '?' in nxt else '?'}calendar=failed", [users.cal_clear_oauth_cookie()], status=302)
+                        return
+                    host = self._site_host()
+                    code = query.get("code", [""])[0]
+                    ok = bool(host) and users.cal_callback(code, host, user_id)
+                    sep = "&" if "?" in nxt else "?"
+                    self._send_redirect(f"{nxt}{sep}calendar={'ok' if ok else 'failed'}", [users.cal_clear_oauth_cookie()], status=302)
+                    return
+                except Exception as error:
+                    log(f"[Calendar] callback failed: {type(error).__name__}")
+                    self._send_redirect(f"{nxt}?calendar=failed")
+                    return
+            if endpoint == "calendar_status":
+                token = self._cookie(users.USER_COOKIE) if users else ""
+                status, payload = users.cal_status(token) if users else (503, {"error": "ఏర్పాటు కాలేదు."})
+                self._send_json(status, payload, cache="no-store")
+                return
             if endpoint == "admin_github":
                 status, payload = admin_github_activity(self._admin_session_token())
                 self._send_json(status, payload, cache="no-store")
@@ -3726,6 +3772,23 @@ class handler(BaseHTTPRequestHandler):
                 self._send_json(400, {"error": "bad request"}, cache="no-store")
                 return
             status, payload = users.save_progress(self._cookie(users.USER_COOKIE), body)
+            self._send_json(status, payload, cache="no-store")
+            return
+
+        # ── "మన తిథులు": Google Calendar ఊరు మార్చడం / డిస్కనెక్ట్ (ప్రవేశించిన వారు) ──
+        if users is not None and endpoint in ("calendar_set_city", "calendar_disconnect"):
+            if not self._same_origin_request():
+                self._send_json(403, {"error": "Request origin was rejected."}, cache="no-store")
+                return
+            token = self._cookie(users.USER_COOKIE)
+            if endpoint == "calendar_set_city":
+                body = self._read_limited_json(4_000)
+                if body is None:
+                    self._send_json(400, {"error": "bad request"}, cache="no-store")
+                    return
+                status, payload = users.cal_set_city(token, body)
+            else:
+                status, payload = users.cal_disconnect(token)
             self._send_json(status, payload, cache="no-store")
             return
 

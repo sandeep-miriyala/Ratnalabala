@@ -438,8 +438,9 @@ function NavbarView({ pathname, withFavorite }: { pathname: string | null; withF
             <StyleToggle compact />
             {withFavorite && <ModuleFavoriteButton />}
             <UserButton variant="mini" />
-            <Button onClick={() => setDrawerOpen(true)} aria-expanded={drawerOpen} aria-haspopup="dialog" startIcon={<MenuIcon />} className="rb-nav__pill rb-nav__outline">
-              మెనూ
+            {/* చిన్న తెరలో ఐకాన్ మాత్రమే (అక్షరం దాక్కుంటుంది, aria-label తోనే అందుబాటు) */}
+            <Button onClick={() => setDrawerOpen(true)} aria-expanded={drawerOpen} aria-haspopup="dialog" aria-label="మెనూ తెరవండి" startIcon={<MenuIcon />} className="rb-nav__pill rb-nav__outline rb-nav__menu-btn">
+              <span className="rb-nav__menu-txt">మెనూ</span>
             </Button>
           </div>
         </Toolbar>

@@ -6,3 +6,4 @@ Pillow==10.4.0                # Image processing (aksharamala)
 edge-tts==7.0.2               # Text-to-speech
 beautifulsoup4==4.12.3        # HTML parsing (news extraction)
 psycopg[binary]==3.3.6        # PostgreSQL (Neon) + pgvector queries via SQL
+cryptography==44.0.0           # AES-GCM: Google Calendar refresh_token encryption (api/_users.py)
