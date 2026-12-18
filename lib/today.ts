@@ -614,3 +614,335 @@ export function downloadBlob(blob: Blob, fileName: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   ఒక్కో అంశానికి ఒక్కటే పోస్టర్ (18 అంశాలు విడివిడిగా): పైన combined 3-పేజీల
+   పోస్టర్ పక్కనే — దాన్ని మార్చకుండా. ప్రతి వరుసకూ దాని సొంత చిన్న 📥 బటన్,
+   ఆ ఒక్క అంశం పోస్టర్‌ను మాత్రమే దించుకుంటుంది (TodayCard.tsx లో వాడతారు).
+   ───────────────────────────────────────────────────────────────────────── */
+export const TODAY_ITEM_ORDER = [
+  "letter", "number", "guninta", "word", "sameta", "story", "poem", "gita",
+  "sandhi", "samasa", "panchang", "tithi", "nakshatra", "vara", "samvatsara", "masa", "ritu", "ayana",
+] as const;
+export type TodayItemId = (typeof TODAY_ITEM_ORDER)[number];
+
+const TODAY_ITEM_LABEL: Record<TodayItemId, string> = {
+  letter: "అక్షరం", number: "అంకె", guninta: "హల్లుల గుణింతం", word: "ఈ రోజు పదం",
+  sameta: "సామెత", story: "కథ", poem: "పద్యం", gita: "గీత",
+  sandhi: "సంధి", samasa: "సమాసం", panchang: "పంచాంగం",
+  tithi: "తిథి", nakshatra: "నక్షత్రం", vara: "వారం", samvatsara: "సంవత్సరం",
+  masa: "మాసం", ritu: "ఋతువు", ayana: "ఆయనం",
+};
+
+/** ఈ అంశం ఈ రోజు పాఠంలో ఉందా (గీత/సామెత/కథ కొన్ని రోజులు ఉండకపోవచ్చు) */
+export function todayItemAvailable(p: TodayPoster, id: TodayItemId): boolean {
+  if (id === "sameta") return !!p.learning.sameta;
+  if (id === "story") return !!p.learning.story;
+  if (id === "poem") return !!p.poem;
+  if (id === "gita") return !!p.learning.gita;
+  return true;
+}
+
+export async function drawTodayItemPoster(p: TodayPoster, id: TodayItemId): Promise<Blob | null> {
+  if (!todayItemAvailable(p, id)) return null;
+  const fontOk = await loadPosterFont(p.font);
+  const L = p.learning;
+  const num = TODAY_ITEM_ORDER.indexOf(id) + 1;
+  const label = TODAY_ITEM_LABEL[id];
+  const lesson = lessonNumber();
+
+  const [kids, logo, letterPic, wordPic, poet] = await Promise.all([
+    loadImg("/cartoonkids1.png"),
+    loadImg("/icons/icon-192.png"),
+    id === "letter" && L.letter.picture ? loadImg(L.letter.picture.src) : Promise.resolve(null),
+    id === "word" ? wordImg(L.word) : Promise.resolve(null),
+    id === "poem" && p.poem ? loadImg("/CartoonStyle.png") : Promise.resolve(null),
+  ]);
+
+  type Kit = ReturnType<typeof makeKit>;
+  type Part = { s: string; size: number; weight?: 400 | 700; color?: string; max: number };
+
+  function makeKit(ctx: CanvasRenderingContext2D, K: number) {
+    const z = (n: number) => Math.round(n * K);
+    const maxW = W - PAD * 2;
+    const F = (w: 400 | 700, px: number) => `${w} ${z(px)}px ${BODY}`;
+    const D = (w: 400 | 700, px: number) => `${w} ${z(px)}px ${FONT}`;
+    const tn = (s: string) => (p.teluguDigits ? toTeluguDigits(s) : s);
+    const text = (s: string, x: number, y: number, font: string, color: string = C.ink, raw = false) => {
+      if (!raw) s = tn(s);
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.fillText(s, x, y);
+    };
+    const widthOf = (s: string, font: string, raw = false) => {
+      ctx.font = font;
+      return ctx.measureText(raw ? s : tn(s)).width;
+    };
+    const center = (s: string, cx: number, y: number, font: string, color: string = C.ink, raw = false) =>
+      text(s, cx - widthOf(s, font, raw) / 2, y, font, color, raw);
+    const wrapN = (s: string, w: number, font: string, max: number) => {
+      s = tn(s);
+      ctx.font = font;
+      const ls = wrap(ctx, s, w);
+      const shown = ls.slice(0, max);
+      if (ls.length > max) shown[max - 1] = `${shown[max - 1]} …`;
+      return shown;
+    };
+    const box = (x: number, y: number, w: number, h: number) => {
+      ctx.fillStyle = C.paper;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 18);
+      ctx.fill();
+      ctx.strokeStyle = C.line;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    };
+    const drawFit = (im: HTMLImageElement, x: number, y: number, w: number, h: number) => {
+      const r = Math.min(w / im.width, h / im.height);
+      const iw = im.width * r;
+      const ih = im.height * r;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x + (w - iw) / 2, y + (h - ih) / 2, iw, ih, 10);
+      ctx.clip();
+      ctx.drawImage(im, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+      ctx.restore();
+    };
+    const heading = (hnum: number, hlabel: string, x: number, y: number) => {
+      const r = z(26);
+      ctx.fillStyle = C.accent;
+      ctx.beginPath();
+      ctx.arc(x + 22 + r, y + 18 + r, r, 0, Math.PI * 2);
+      ctx.fill();
+      center(String(hnum), x + 22 + r, y + 18 + r - z(16), F(700, 30), "#ffffff");
+      text(hlabel, x + 34 + 2 * r, y + 18 + r - z(24), D(700, 42), C.accent);
+      return y + 18 + 2 * r + z(20);
+    };
+    const strip = (y: number, snum: number, slabel: string, parts: Part[], img?: HTMLImageElement | null) => {
+      const imgW = img ? z(240) : 0;
+      const rows = parts.map((pt) => ({ ...pt, lines: wrapN(pt.s, maxW - 56 - imgW, F(pt.weight ?? 400, pt.size), pt.max) })).filter((r) => r.lines.length);
+      const headH = 18 + z(52) + z(20);
+      const bodyH = rows.reduce((k, r) => k + r.lines.length * (z(r.size) + z(16)) + z(10), 0);
+      const imgH = img ? Math.round((img.height / img.width) * (imgW - 20)) : 0;
+      const h = Math.max(headH + bodyH + 20, imgH ? imgH + 40 : 0);
+      box(PAD, y, maxW, h);
+      if (img) drawFit(img, PAD + maxW - imgW, y + h - imgH - 16, imgW - 20, imgH);
+      let yy = heading(snum, slabel, PAD, y);
+      for (const r of rows) {
+        r.lines.forEach((l) => {
+          text(l, PAD + 28, yy, F(r.weight ?? 400, r.size), r.color ?? C.ink);
+          yy += z(r.size) + z(16);
+        });
+        yy += z(10);
+      }
+      return h;
+    };
+    return { z, maxW, F, D, text, widthOf, center, wrapN, box, drawFit, heading, strip };
+  }
+
+  function header(ctx: CanvasRenderingContext2D): number {
+    const k = makeKit(ctx, 1);
+    const kW = 260;
+    const kH = kids ? Math.round((kids.height / kids.width) * kW) : 0;
+    if (kids) ctx.drawImage(kids, W - kW - 24, 26, kW, kH);
+    const title = "ఈ రోజు తెలుగు నేర్చుకుందాం";
+    let t = 58;
+    while (t > 34 && k.widthOf(title, k.D(700, t)) > W - PAD - kW - 44) t -= 2;
+    k.text(title, PAD, 34, k.D(700, t), C.accent);
+    let bx = PAD;
+    if (logo) {
+      ctx.drawImage(logo, PAD, 112, 46, 46);
+      bx += 58;
+    }
+    k.text(`రత్నాలబాల · పాఠం ${lesson}`, bx, 114, k.F(700, 34));
+    k.text(p.dateLine, PAD, 170, k.F(700, 32), C.muted);
+    const pw = k.widthOf(`${fontOk ? p.font.label : "నోటో సాన్స్ తెలుగు"}`, k.F(700, 26)) + 32;
+    ctx.fillStyle = C.soft;
+    ctx.beginPath();
+    ctx.roundRect(PAD, 226, pw, 48, 24);
+    ctx.fill();
+    k.text(fontOk ? p.font.label : "నోటో సాన్స్ తెలుగు", PAD + 16, 234, k.F(700, 26), C.accent);
+    const y = Math.max(296, 26 + kH + 20);
+    ctx.fillStyle = C.accent;
+    ctx.fillRect(PAD, y, W - PAD * 2, 4);
+    return y + 28;
+  }
+
+  const FOOT = p.teluguDigits ? 158 : 96;
+  function footer(ctx: CanvasRenderingContext2D, total: number) {
+    const k = makeKit(ctx, 1);
+    ctx.fillStyle = C.band;
+    ctx.fillRect(0, total - FOOT, W, FOOT);
+    if (p.teluguDigits) {
+      const key = Array.from({ length: 10 }, (_, d) => `${toTeluguDigits(String(d))}=${d}`).join("   ");
+      k.center(`తెలుగు అంకెలు:  ${key}`, W / 2, total - FOOT + 20, k.F(700, 30), "#ffe7a8", true);
+    }
+    k.center(`చదవండి · వినండి · నేర్చుకోండి — ${p.site}`, W / 2, total - 68, k.F(700, 32), "#ffffff", true);
+  }
+
+  type Body = (ctx: CanvasRenderingContext2D, k: Kit, y: number) => number;
+
+  const body: Body = (ctx, k, y0) => {
+    const { maxW, z, F, D, text, center, wrapN, box, drawFit, heading, strip } = k;
+    let y = y0;
+
+    if (id === "letter") {
+      const rowH = z(440);
+      box(PAD, y, maxW, rowH);
+      const ty = heading(num, label, PAD, y);
+      let rx = PAD + 28;
+      const picW = z(230);
+      if (letterPic) {
+        drawFit(letterPic, PAD + 24, ty, picW, rowH - (ty - y) - 24);
+        rx = PAD + 24 + picW + 24;
+      }
+      text(L.letter.letter, rx, ty, F(700, 150));
+      text(L.letter.kind, rx, ty + z(180), F(700, 38), C.muted);
+      if (L.letter.note) wrapN(L.letter.note, maxW - (rx - PAD) - 24, F(400, 32), 3).forEach((l, i) => text(l, rx, ty + z(240) + i * z(44), F(400, 32), C.muted));
+      y += rowH;
+    } else if (id === "number") {
+      const rowH = z(380);
+      box(PAD, y, maxW, rowH);
+      const ty = heading(num, label, PAD, y);
+      const n = L.number.n;
+      center(`${L.number.te} = ${n}`, PAD + maxW / 2, ty + z(10), F(700, 110), C.ink, true);
+      center(L.number.word, PAD + maxW / 2, ty + z(160), F(700, 56), C.accent);
+      if (n <= 20) {
+        const r = z(15);
+        const per = 10;
+        const rowsN = Math.ceil(n / per);
+        for (let i = 0; i < n; i++) {
+          const row = Math.floor(i / per);
+          const inRow = Math.min(per, n - row * per);
+          const cx = PAD + maxW / 2 - ((inRow - 1) * (r * 2 + 10)) / 2 + (i % per) * (r * 2 + 10);
+          const cy = y + rowH - z(40) - (rowsN - 1 - row) * (r * 2 + 10);
+          ctx.fillStyle = "#e05a2b";
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      y += rowH;
+    } else if (id === "guninta") {
+      const gH = z(100) + 2 * z(90) + 20;
+      box(PAD, y, maxW, gH);
+      const ty = heading(num, `${label} · ${L.guninta.base}`, PAD, y);
+      const cell = (maxW - 48) / 8;
+      L.guninta.forms.forEach((f, i) => center(f, PAD + 24 + (i % 8) * cell + cell / 2, ty + Math.floor(i / 8) * z(90), F(700, 60)));
+      y += gH;
+    } else if (id === "word") {
+      const EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      const mainEmoji = WORD_EMOJI[L.word];
+      const pic = z(260);
+      const h = z(100) + Math.max(pic, z(180)) + 30;
+      box(PAD, y, maxW, h);
+      const ty = heading(num, label, PAD, y);
+      let tx = PAD + 28;
+      if (wordPic) {
+        drawFit(wordPic, PAD + 24, ty, pic, pic);
+        tx = PAD + 24 + pic + 28;
+      } else if (mainEmoji) {
+        ctx.textBaseline = "middle";
+        center(mainEmoji, PAD + 24 + pic / 2, ty + pic / 2, `${z(170)}px ${EMOJI}`);
+        ctx.textBaseline = "top";
+        tx = PAD + 24 + pic + 28;
+      }
+      text(L.word, tx, ty + z(10), D(700, 100));
+      if (L.wordParts.length > 1) text(L.wordParts.join(" + "), tx, ty + z(130), F(700, 36), C.muted);
+      y += h;
+    } else {
+      const parts: Part[] = (() => {
+        switch (id) {
+          case "sameta":
+            return [
+              { s: L.sameta!.text, size: 48, weight: 700, max: 3 },
+              { s: `అర్థం: ${L.sameta!.meaning}`, size: 36, color: C.muted, max: 4 },
+            ];
+          case "story":
+            return [
+              { s: L.story!.title, size: 42, weight: 700, max: 2 },
+              { s: L.story!.text, size: 32, max: 8 },
+              ...(L.story!.moral ? [{ s: `నీతి: ${L.story!.moral}`, size: 36, weight: 700 as const, max: 3 }] : []),
+            ];
+          case "poem":
+            return [
+              { s: p.poem!.title, size: 40, weight: 700, max: 2 },
+              { s: p.poem!.text, size: 36, max: 10 },
+              { s: "— మిరియాల వెంకటరత్నం", size: 30, color: C.muted, max: 1 },
+            ];
+          case "gita":
+            return [
+              ...(L.gita!.speaker ? [{ s: L.gita!.speaker, size: 34, weight: 700 as const, color: C.accent, max: 1 }] : []),
+              { s: L.gita!.ref, size: 30, color: C.muted, max: 1 },
+              { s: L.gita!.sloka, size: 38, weight: 700, max: 5 },
+              ...(L.gita!.meaning ? [{ s: `భావం: ${L.gita!.meaning}`, size: 34, color: C.muted, max: 6 }] : []),
+            ];
+          case "sandhi":
+            return [
+              { s: `${L.sandhi.before} = ${L.sandhi.after}`, size: 46, weight: 700, max: 1 },
+              ...(L.sandhi.meaning ? [{ s: `అర్థం: ${L.sandhi.meaning}`, size: 36, weight: 700 as const, max: 2 }] : []),
+              { s: L.sandhi.rule, size: 32, color: C.muted, max: 4 },
+            ];
+          case "samasa":
+            return [
+              { s: L.samasa.samasa, size: 46, weight: 700, max: 1 },
+              { s: `విగ్రహం: ${L.samasa.vigraha}`, size: 36, weight: 700, max: 2 },
+              ...(L.samasa.definition ? [{ s: L.samasa.definition, size: 32, color: C.muted, max: 4 }] : []),
+            ];
+          case "panchang":
+            return [
+              ...p.panchangLines.map((l) => ({ s: l, size: 36, max: 2 })),
+              ...(p.festival ? [{ s: `✨ ${p.festival}`, size: 38, weight: 700 as const, color: C.accent, max: 2 }] : []),
+            ];
+          case "tithi":
+            return [{ s: p.day.tithi, size: 70, weight: 700, max: 1 }, { s: `${p.day.paksha} · ${p.day.tithiEnd}`, size: 34, color: C.muted, max: 2 }];
+          case "nakshatra":
+            return [{ s: p.day.nak, size: 70, weight: 700, max: 1 }, { s: p.day.nakEnd, size: 34, color: C.muted, max: 2 }];
+          case "vara":
+            return [{ s: p.day.vara, size: 70, weight: 700, max: 1 }, { s: p.dateLine, size: 34, color: C.muted, max: 1 }];
+          case "samvatsara":
+            return [{ s: `శ్రీ ${p.day.samvatsara}`, size: 60, weight: 700, max: 1 }, { s: "నామ సంవత్సరం", size: 34, color: C.muted, max: 1 }];
+          case "masa":
+            return [{ s: p.day.masa, size: 70, weight: 700, max: 1 }, { s: `${p.day.masa} మాసం`, size: 34, color: C.muted, max: 1 }];
+          case "ritu":
+            return [{ s: p.day.ritu, size: 70, weight: 700, max: 1 }, { s: `${p.day.ritu} ఋతువు`, size: 34, color: C.muted, max: 1 }];
+          case "ayana":
+            return [
+              { s: p.day.ayana, size: 60, weight: 700, max: 1 },
+              { s: p.day.ayana.startsWith("ఉత్తర") ? "సూర్యుడు ఉత్తరం వైపు" : "సూర్యుడు దక్షిణం వైపు", size: 34, color: C.muted, max: 2 },
+            ];
+          default:
+            return [];
+        }
+      })();
+      const img = id === "poem" ? poet : undefined;
+      y += strip(y, num, label, parts, img);
+    }
+    return y;
+  };
+
+  const cv = document.createElement("canvas");
+  const MAXH = 2000;
+  cv.width = Math.round(W * S);
+  cv.height = Math.round(MAXH * S);
+  const ctx = cv.getContext("2d");
+  if (!ctx) return null;
+  ctx.scale(S, S);
+  ctx.imageSmoothingQuality = "high";
+  ctx.textBaseline = "top";
+  let end = 0;
+  for (const K of [1.3, 1.2, 1.1, 1.0, 0.92, 0.85, 0.78]) {
+    ctx.fillStyle = C.paper;
+    ctx.fillRect(0, 0, W, MAXH);
+    const top = header(ctx);
+    end = body(ctx, makeKit(ctx, K), top);
+    if (end + FOOT <= H) break;
+  }
+  const total = Math.min(MAXH, Math.max(H, end + FOOT));
+  footer(ctx, total);
+  const out = document.createElement("canvas");
+  out.width = Math.round(W * S);
+  out.height = Math.round(total * S);
+  out.getContext("2d")?.drawImage(cv, 0, 0);
+  return new Promise((res) => out.toBlob((b) => res(b), "image/png"));
+}

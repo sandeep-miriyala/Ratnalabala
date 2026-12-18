@@ -12,13 +12,10 @@ import TodayCard from "@/app/components/TodayCard";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BookIcon, CalendarIcon, ChatIcon, GridIcon, ImageIcon, InfoIcon, QuoteIcon } from "@yuktishaalaa/yuktai/icons";
-import { Button, CircularProgress, Collapse } from "@yuktishaalaa/yuktai/ui";
-import type { GridColumn } from "@yuktishaalaa/yuktai";
+import { Button, Collapse } from "@yuktishaalaa/yuktai/ui";
 import type { SvgIconComponent } from "@yuktishaalaa/yuktai/ui";
-import { ArrowForwardRounded as ArrowForwardRoundedIcon } from "@/lib/yuktai-icons";
 import { ExpandMoreRounded as ExpandMoreRoundedIcon } from "@/lib/yuktai-icons";
 import { ExpandLessRounded as ExpandLessRoundedIcon } from "@/lib/yuktai-icons";
-import { DownloadRounded as DownloadRoundedIcon } from "@/lib/yuktai-icons";
 import { AutoStoriesTwoTone as AutoStoriesTwoToneIcon } from "@/lib/yuktai-icons";
 import { HeadphonesTwoTone as HeadphonesTwoToneIcon } from "@/lib/yuktai-icons";
 import { SchoolTwoTone as SchoolTwoToneIcon } from "../../lib/yuktai-icons";
@@ -26,42 +23,12 @@ import { BrushTwoTone as BrushTwoToneIcon } from "@/lib/yuktai-icons";
 import { ForumTwoTone as ForumTwoToneIcon } from "@/lib/yuktai-icons";
 import { VolunteerActivismTwoTone as VolunteerActivismTwoToneIcon } from "../../lib/yuktai-icons";
 import { LockTwoTone as LockTwoToneIcon } from "../../lib/yuktai-icons";
-import { GridViewTwoTone as GridViewTwoToneIcon } from "@/lib/yuktai-icons";
-import { PhoneAndroidTwoTone as PhoneAndroidTwoToneIcon } from "../../lib/yuktai-icons";
-import { MALA_GROUPS, MALA_COUNT, toneClass, type Tone } from "@/lib/malas";
-import YGrid from "./YuktaiGridClient";
-import DownloadAllPosters from "./DownloadAllPosters";
-import DownloadAllVoices from "./DownloadAllVoices";
-import DownloadAllVideos from "./DownloadAllVideos";
-import PoemRadio from "./Poemradio";
+import { MALA_GROUPS, MALA_COUNT, toneClass } from "@/lib/malas";
 interface Poem {
   title: string;
   content: string;
   slug?: string;
 }
-
-const POETRY_NAME = "రత్నాలబాల – జ్ఞానమాల";
-const AUTHORS: string | string[] = "మిరియాల వెంకటరత్నం";
-
-const SOMANA = `అమిత యశస్క ఆద్యయన ఇద్రుచి ఈశ్వర ఉగ్ర ఊర్జిత
-క్రమ ఋషభాంక ౠజిహర ఌస్తిత ౡస్మిత ఏకరుద్ర ఐం
-ద్రమహిత రూప ఓమితి పదద్యుతి ఔర్వ లలాట అంబికా
-సమరసభావ అఃకలిత వర్ణనుతం బసవేశ పాహిమాం!!`;
-
-const DO_HERE: { title: string; text: string; path: string; Icon: SvgIconComponent; tone: Tone }[] = [
-  { title: "చదవండి", text: "పద్యాలు, శతకాలు, కథలు", path: "/poems", Icon: AutoStoriesTwoToneIcon, tone: "maroon" },
-  { title: "వినండి", text: "మగ, స్త్రీ స్వరాల్లో", path: "/swaramala", Icon: HeadphonesTwoToneIcon, tone: "gold" },
-  { title: "నేర్చుకోండి", text: "అక్షరాలు, గుణింతాలు, సంధులు", path: "/aksharamala", Icon: SchoolTwoToneIcon, tone: "maroon" },
-  { title: "సృష్టించండి", text: "పోస్టర్, వీడియో, PDF", path: "/khatiMala", Icon: BrushTwoToneIcon, tone: "gold" },
-  { title: "అడగండి", text: "మీ PDF పై ప్రశ్నలు", path: "/prashnottari", Icon: ForumTwoToneIcon, tone: "maroon" },
-];
-
-const HERO_STATS: [string, string][] = [
-  ["1,280+", "పద్యాలు"],
-  ["130", "కథలు"],
-  [String(MALA_COUNT), "మాలలు"],
-  ["50+", "ఫాంట్లు"],
-];
 
 const STATS: [string, string][] = [
   ["1,280+", "మొత్తం పద్యాలు"],
@@ -80,89 +47,36 @@ const PROMISES: { title: string; text: string; Icon: SvgIconComponent }[] = [
   { title: "మీ గోప్యత", text: "మీరు చేర్చిన ఫాంట్లు మీ పరికరంలోనే ఉంటాయి. PDF ఫైల్ సేవ్ కాదు, దాని పాఠ్యం 24 గంటల్లో తొలగిపోతుంది.", Icon: LockTwoToneIcon },
 ];
 
-const TECH: { group: string; items: { name: string; does: string }[] }[] = [
-  {
-    group: "మీరు చూసేది, వాడేది",
-    items: [
-      { name: "Next.js · React", does: "వెబ్‌సైట్ పునాది — పేజీలు వేగంగా తెరుచుకోవడానికి" },
-      { name: "MUI", does: "బటన్లు, మెనూలు, కార్డులు — పెద్ద అక్షరాలు, స్పష్టమైన రంగులతో" },
-      { name: "TypeScript", does: "code లో తప్పులను ముందే పట్టుకుంటుంది, site స్థిరంగా ఉంటుంది" },
-      { name: "PWA (Serwist)", does: "phone లో app లా install చేసుకోవచ్చు; internet లేకపోయినా తెరుచుకుంటుంది" },
-      { name: "Telugu Fonts API", does: "50+ తెలుగు ఫాంట్లు, మీ సొంత ఫాంట్ కూడా చేర్చుకోవచ్చు" },
-    ],
-  },
-  {
-    group: "వినడం, చదవడం",
-    items: [
-      { name: "Microsoft Edge స్వరాలు", does: "మగ (Mohan), స్త్రీ (Shruti) తెలుగు స్వరాల్లో పద్యాలు చదివి వినిపిస్తాయి" },
-      { name: "Google TTS · Svara", does: "ఇంకో రెండు తెలుగు స్వరాలు — నచ్చిన స్వరం ఎంచుకోవచ్చు" },
-      { name: "OCR (Tesseract)", does: "చిత్రంలోని తెలుగు అక్షరాలను పాఠ్యంగా మారుస్తుంది (లిపిమాల)" },
-      { name: "Rust · WebAssembly", does: "తెలుగు అక్షర విశ్లేషణ — మీ browser లోనే, వేగంగా" },
-    ],
-  },
-  {
-    group: "AI, వెతకడం",
-    items: [
-      { name: "Python (Vercel)", does: "site వెనుక సర్వర్ — పద్యాలు, స్వరాలు, PDF పనులు" },
-      { name: "Neon PostgreSQL · pgvector", does: "పద్యాలు, అర్థాల డేటాబేస్ — అర్థం ద్వారా పద్యాలు వెతకడం" },
-      { name: "LangGraph · BAML · Groq", does: "భావాలమాల AI — పద్యాల అర్థం, సామెతలు, చదవడానికి సూచనలు" },
-      { name: "సొంత RAG", does: "PDF ప్రశ్నోత్తరి — బయటి AI కి పంపకుండా, మీ PDF నుండే జవాబు" },
-      { name: "WebMCP", does: "AI సహాయకులు కూడా ఈ site లో నేరుగా వెతకగలిగే కొత్త web ప్రమాణం" },
-    ],
-  },
-  {
-    group: "నడిచే చోటు",
-    items: [
-      { name: "Vercel", does: "site ఎప్పుడూ అందుబాటులో, ప్రపంచమంతా వేగంగా" },
-      { name: "Vercel Analytics · Google Analytics", does: "ఎంతమంది, ఏ పేజీలు చదువుతున్నారో — site ను మెరుగుపరచడానికి" },
-    ],
-  },
-];
+/* మాలల గుంపు జాబితా: మొదటి 3 గుంపులు నేరుగా, మిగతావి <details> లో (ఎక్కువ లింకులతో గందరగోళం వద్దు) */
+const MALA_GROUPS_FIRST = MALA_GROUPS.slice(0, 3);
+const MALA_GROUPS_REST = MALA_GROUPS.slice(3);
+const MALA_GROUPS_REST_COUNT = MALA_GROUPS_REST.reduce((n, g) => n + g.items.length, 0);
 
-/* ─── Yuktai Grid rows ─── */
-type MalaRow = { id: string; name: string; intro: string; group: string; open: string };
-const MALA_META = new Map(MALA_GROUPS.flatMap((g) => g.items.map((m) => [m.path, { Icon: m.Icon, tone: g.tone }] as const)));
-const rowsFor = (gi: number): MalaRow[] =>
-  (gi === 0 ? MALA_GROUPS : [MALA_GROUPS[gi - 1]]).flatMap((g) => g.items.map((m) => ({ id: m.path, name: m.label, intro: m.intro, group: g.label, open: m.path })));
-
-const MALA_COLUMNS: GridColumn<MalaRow>[] = [
-  {
-    key: "name",
-    label: "మాల",
-    sortable: true,
-    render: (_v, r) => {
-      const meta = MALA_META.get(r.id)!;
-      return (
-        <Link href={r.open} className={`rb-mala-link ${toneClass(meta.tone)}`}>
-          <span className="rb-icon-box" aria-hidden>
-            <meta.Icon />
-          </span>
-          {r.name}
-        </Link>
-      );
-    },
-  },
-  { key: "intro", label: "ఇందులో ఏముంది" },
-  { key: "group", label: "గుంపు", type: "badge", sortable: true, hiddenOnMobile: true },
-  {
-    key: "open",
-    label: "",
-    align: "right",
-    render: (_v, r) => (
-      <Button component={Link} href={r.open} endIcon={<ArrowForwardRoundedIcon />} aria-label={`${r.name} తెరవండి`} className="rb-btn rb-btn--outline rb-btn--sm">
-        తెరవండి
-      </Button>
-    ),
-  },
-];
-
-type TechRow = { id: string; name: string; group: string; does: string };
-const TECH_ROWS: TechRow[] = TECH.flatMap((g) => g.items.map((t) => ({ id: t.name, name: t.name, group: g.group, does: t.does })));
-const TECH_COLUMNS: GridColumn<TechRow>[] = [
-  { key: "name", label: "సాంకేతికత", sortable: true, render: (v) => <strong>{String(v)}</strong> },
-  { key: "does", label: "మీకు ఏం చేస్తుంది" },
-  { key: "group", label: "విభాగం", type: "badge", sortable: true, hiddenOnMobile: true },
-];
+function MalaGroupList({ groups }: { groups: typeof MALA_GROUPS }) {
+  return (
+    <ul className="rb-mala-groups">
+      {groups.map((g) => (
+        <li key={g.label} className={`rb-mala-group ${toneClass(g.tone)}`}>
+          <h3 className="rb-mala-group__h">
+            <span className="rb-icon-box" aria-hidden>
+              <g.Icon />
+            </span>
+            {g.label}
+          </h3>
+          <ul className="rb-mala-group__list">
+            {g.items.map((m) => (
+              <li key={m.path}>
+                <Link href={m.path} className="rb-mala-chip" title={m.intro}>
+                  {m.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /* ─── small parts ─── */
 function SectionHead({ id, kicker, children }: { id: string; kicker?: string; children: React.ReactNode }) {
@@ -265,7 +179,6 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pick, setPick] = useState(0);
-  const [toolsOpen, setToolsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
 
   useEffect(() => {
@@ -347,28 +260,14 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
             మాలలు అన్వేషించండి
           </SectionHead>
 
-          {/* సరళంగా: 6 గుంపులు, ఒక్కో గుంపులో మాలల పేర్లు మాత్రమే (వివరణలు మెనూలో / ఆ పేజీలో) */}
-          <ul className="rb-mala-groups">
-            {MALA_GROUPS.map((g) => (
-              <li key={g.label} className={`rb-mala-group ${toneClass(g.tone)}`}>
-                <h3 className="rb-mala-group__h">
-                  <span className="rb-icon-box" aria-hidden>
-                    <g.Icon />
-                  </span>
-                  {g.label}
-                </h3>
-                <ul className="rb-mala-group__list">
-                  {g.items.map((m) => (
-                    <li key={m.path}>
-                      <Link href={m.path} className="rb-mala-chip" title={m.intro}>
-                        {m.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
+          {/* సరళంగా: మొదటి 3 గుంపులు నేరుగా కనిపిస్తాయి; మిగతావి "మరిన్ని" లో — అన్నీ ఒకేసారి చూపిస్తే గందరగోళం */}
+          <MalaGroupList groups={MALA_GROUPS_FIRST} />
+          {MALA_GROUPS_REST.length > 0 && (
+            <details className="rb-fold">
+              <summary>మరిన్ని మాలలు చూడండి ({MALA_GROUPS_REST_COUNT})</summary>
+              <MalaGroupList groups={MALA_GROUPS_REST} />
+            </details>
+          )}
         </section>
 
         {/* ═══════════ 4. ప్రాజెక్ట్ గురించి (ముడిచి) ═══════════ */}

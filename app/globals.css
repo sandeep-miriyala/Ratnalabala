@@ -2221,6 +2221,10 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-lesson-done { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 14px; border-radius: 999px; border: 2px solid var(--primary); background: var(--surface-elevated); color: var(--primary); font: inherit; font-weight: 800; cursor: pointer; }
 .rb-lesson-done[aria-pressed="true"] { background: var(--primary); color: var(--background); }
 .rb-lesson-done:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.rb-lesson-poster { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 14px; border-radius: 999px; border: 2px solid var(--border-strong); background: var(--surface-elevated); color: var(--foreground); font: inherit; font-weight: 800; cursor: pointer; }
+.rb-lesson-poster:hover { background: var(--surface); }
+.rb-lesson-poster:disabled { opacity: 0.6; cursor: wait; }
+.rb-lesson-poster:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .rb-lesson-gun { list-style: none; margin: 6px 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
 .rb-lesson-gun li { display: grid; place-items: center; min-height: 44px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-size: 1.3rem; font-weight: 800; }
 .rb-lesson__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border-strong); }

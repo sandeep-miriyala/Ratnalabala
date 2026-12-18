@@ -17,7 +17,7 @@ import { ShareIcon, DownloadIcon, CheckIcon, ChevronRightIcon, MovieIcon, CloseI
 import { MONTH_TE } from "@/lib/panchangam/engine";
 import { monthDays, type CalDay } from "@/lib/panchangam/festivals";
 import { savedLocation } from "@/lib/tithulu/tithulu";
-import { dayNumber, pickForDay, drawTodayPosters, sharePoster, downloadAll, posterFontFor, lessonStartDay, setLessonStartDay, type TodayPoster } from "@/lib/today";
+import { dayNumber, pickForDay, drawTodayPosters, drawTodayItemPoster, sharePoster, downloadAll, downloadBlob, posterFontFor, lessonStartDay, setLessonStartDay, type TodayPoster, type TodayItemId } from "@/lib/today";
 import { loadLearning, type Learning } from "@/lib/todayLearning";
 import { drawTodaySlides, todaySlides } from "@/lib/todaySlides";
 import { toTeluguDigits } from "@/lib/teluguNumbers";
@@ -58,6 +58,8 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
   const [digits, setDigits] = useState<"te" | "en">("te");
   // ముంగిలి సరళంగా: మొదటి 5 భాగాలే; మిగతావి "ఇంకా చూడండి" నొక్కితే
   const [showAll, setShowAll] = useState(false);
+  /** ఏ వరుస పోస్టర్ ఇప్పుడు తయారవుతోంది (ఆ వరుసకే 📥 బటన్ "…" చూపించడానికి) */
+  const [itemBusy, setItemBusy] = useState<string | null>(null);
   /** వీడియో: ఎంత శాతం అయింది (తెరపై తెలుగులో), తయారైన వీడియో ముందు చూపు */
   const [progress, setProgress] = useState<{ pct: number; step: string } | null>(null);
   const [preview, setPreview] = useState<{ url: string; file: File; poster: string; note: string } | null>(null);
@@ -282,6 +284,22 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
   const shareText = `ఈ రోజు తెలుగు నేర్చుకుందాం · ${dateLine}\nఅక్షరం, గుణింతం, పదం, సంధి, సమాసం, సామెత, గీత, కథ, పద్యం, పంచాంగం — రత్నాలబాల\nhttps://${SITE}`;
   const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const fileName = (i: number) => `telugu-today-${stamp}-${i + 1}.png`;
+
+  /** ఒక్కో వరుసకూ దాని సొంత పోస్టర్ — 18 అంశాల్లో ఏది కావాలో అదే దించుకోవచ్చు (మొత్తం 3 పేజీల బదులు) */
+  const downloadItem = async (id: TodayItemId) => {
+    if (!L) return;
+    setItemBusy(id);
+    setMsg(null);
+    try {
+      const blob = await drawTodayItemPoster(poster(L), id);
+      if (blob) downloadBlob(blob, `telugu-${id}-${stamp}.png`);
+      else setMsg("ఈ రోజు ఈ భాగం లేదు.");
+    } catch {
+      setMsg("పోస్టర్ తయారవ్వలేదు. మళ్ళీ ప్రయత్నించండి.");
+    } finally {
+      setItemBusy(null);
+    }
+  };
 
   /** వీడియో: ప్రతి భాగం ఒక slide (lib/todaySlides) + ఆ slide మాట → MP4 (server లో FFmpeg).
    *  దశలు, శాతం (తెరపై): slides గీయడం 0–10% · మాట 10–70% · పంపడం 70–80% · కలపడం 80–97% · తిరిగి రావడం 97–100%.
@@ -530,6 +548,16 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
                       <div className="rb-lesson-row__actions">
                         <button type="button" className="rb-lesson-done" aria-pressed={isDone} onClick={() => toggle(r.id)}>
                           <CheckIcon size={16} aria-hidden="true" /> {isDone ? "నేర్చుకున్నాను" : "నేర్చుకున్నాను అని గుర్తించు"}
+                        </button>
+                        <button
+                          type="button"
+                          className="rb-lesson-poster"
+                          disabled={!!itemBusy}
+                          aria-busy={itemBusy === r.id}
+                          aria-label={`${r.label} పోస్టర్ దించుకోండి`}
+                          onClick={() => void downloadItem(r.id as TodayItemId)}
+                        >
+                          <DownloadIcon size={16} aria-hidden="true" /> {itemBusy === r.id ? "…" : "పోస్టర్"}
                         </button>
                         <Link href={r.href} className="rb-lesson__link">{r.mala} →</Link>
                       </div>
