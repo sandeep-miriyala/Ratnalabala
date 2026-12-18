@@ -2359,7 +2359,7 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
    లేత పసుపు నేపథ్యం (మెనూ పట్టీ ముదురు నీలం — రెండూ వేరుగా కనిపించాలి), పైన తోరణం, కింద పిల్లలు */
 .rb-brand { position: relative; background: #fff6dc; color: #1c2433; border-bottom: 4px solid var(--accent); overflow: hidden; }
 .rb-brand__toran { display: block; width: 100%; height: 34px; }
-.rb-brand__inner { max-width: 1200px; margin: 0 auto; padding: 0 16px; display: flex; align-items: flex-end; gap: 20px; min-height: 88px; }
+.rb-brand__inner { max-width: 1200px; margin: 0 auto; padding: 0 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; min-height: 88px; }
 .rb-brand__home { display: flex; align-items: center; gap: 18px; color: inherit; text-decoration: none; min-width: 0; flex: 1; align-self: center; padding-bottom: 8px; }
 .rb-brand__home:focus-visible, .rb-brand__today:focus-visible { outline: 3px solid var(--focus-ring, #173d6e); outline-offset: 4px; border-radius: 12px; }
 /* రత్నం: 45° తిప్పిన చతురస్రం, లోపల "ర" నిటారుగా */
