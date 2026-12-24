@@ -29,7 +29,7 @@ import {
 } from "@/app/components/games/kidsGames";
 
 /* సైకిల్ ఆట చిహ్నం — ప్యాకేజీలో లేదు కాబట్టి ఇక్కడే చిన్న SVG */
-function CycleIcon({ size = 34 }: { size?: number }) {
+function CycleIcon({ size = 34 }: { size?: number | string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <circle cx="5.5" cy="17.5" r="3.5" stroke="currentColor" strokeWidth="1.8" />
@@ -232,7 +232,7 @@ function Result({ game, level, score, onAgain, onNext, onBack }: { game: GameId;
 }
 
 export default function KidsGames() {
-  const [progress, setProgress] = useState<Progress>({ pictures: {}, letters: {}, numbers: {} });
+  const [progress, setProgress] = useState<Progress>({ pictures: {}, letters: {}, numbers: {}, cycle: {} });
   const [words, setWords] = useState<{ word: string; image: string }[]>([]);
   const [game, setGame] = useState<GameId | null>(null);
   const [level, setLevel] = useState(1);

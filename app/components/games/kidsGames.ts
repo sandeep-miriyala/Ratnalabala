@@ -167,7 +167,7 @@ export function replaceProgress(p: Partial<Progress>) {
 }
 
 export function loadProgress(): Progress {
-  const empty: Progress = { pictures: {}, letters: {}, numbers: {} };
+const empty: Progress = { pictures: {}, letters: {}, numbers: {}, cycle: {} };
   try {
     const p = JSON.parse(localStorage.getItem(KEY) || "{}");
     return { ...empty, ...p };
