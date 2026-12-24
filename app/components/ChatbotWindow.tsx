@@ -390,7 +390,7 @@ export default function ChatbotWindow({ open, onClose }: { open: boolean; onClos
         )}
 
         <Typography variant="body2" sx={{ color: "var(--muted-text)", mt: "auto" }}>
-          ఈ సహాయకుడు ఎడమ వైపు &ldquo;AI&rdquo; బటన్‌తో అన్ని పేజీలలో అందుబాటులో ఉంటుంది.
+          ఈ సహాయకుడు ⚙ సెట్టింగుల బటన్‌లో &ldquo;భావాలమాల AI&rdquo; తో అన్ని పేజీలలో అందుబాటులో ఉంటుంది.
         </Typography>
       </Stack>
     </Drawer>

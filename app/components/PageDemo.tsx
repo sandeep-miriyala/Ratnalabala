@@ -1,15 +1,17 @@
 "use client";
 
-import EmojiIcon from "@/app/components/EmojiIcon";
 // ─────────────────────────────────────────────────────────────────────────────
-// "▶ చూసి నేర్చుకోండి": ఈ పేజీకి demo వీడియో ఉంటే, పేజీ పైన ముడుచుకున్న చిన్న పెట్టె.
+// "▶ చూసి నేర్చుకోండి": ఈ పేజీకి demo వీడియో ఉంటే ఒక entry దొరుకుతుంది (useDemoEntry).
+//  ఇక్కడ దాని UI లేదు — ⚙ సెట్టింగుల బటన్ లోపల "▶ సహాయం వీడియో" నొక్కితేనే కనిపిస్తుంది
+//  (RootClientLayout.tsx చూడండి; ఇంతకు ముందు ప్రతి పేజీలో ఇదే తనదైన తేలే బటన్‌గా ఉండేది —
+//  అనవసరంగా ఎప్పుడూ కనిపించేది అని తీసేశాం, 2026-12).
 //  • వీడియో: public/videos/<పేజీ>.webm (webreel తో — scripts/webreel-config.mjs)
 //  • తెలుగు captions: public/videos/<పేజీ>.vtt (scripts/videos-manifest.mjs)
 //  • మాట: వీడియో ▶ నొక్కితే చాలు. మాట వీడియో లోనే ఉంటుంది (scripts/demo-voice.mjs, శ్రుతి గొంతు);
 //    మాట కలపని పాత వీడియోలకు మాత్రమే, ప్రతి caption వచ్చినప్పుడు browser లో చదువుతుంది. బటన్లు, ఎంపికలు లేవు.
 //    గొంతు: మన /api/tts (Edge: శ్రుతి / మోహన్, రాకపోతే Google); అదీ రాకపోతే
 //    browser లోని తెలుగు గొంతు. పంపేది సైట్ వాక్యాలు మాత్రమే, పాఠకుడి సమాచారం ఏదీ కాదు.
-// ఎవరైనా ▶ నొక్కినప్పుడే వీడియో, మాట load అవుతాయి. ?tour=1 (వీడియో రికార్డింగ్) లో దాగుతుంది.
+// ఎవరైనా ▶ నొక్కినప్పుడే వీడియో, మాట load అవుతాయి.
 // ─────────────────────────────────────────────────────────────────────────────
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { speakTelugu } from "@/app/components/TeluguDataGrid";
@@ -27,9 +29,6 @@ export type DemoEntry = {
 type Entry = DemoEntry;
 type Voice = "female" | "male";
 const VOICE: Voice = "female"; // శ్రుతి గొంతు
-
-/** సహాయం బటన్ చిన్నదవడానికి / తెరిచిన వీడియో తనంతట మూసుకోవడానికి సమయం */
-const AUTO_MS = 10_000;
 
 let manifest: Promise<Record<string, Entry>> | null = null;
 export const loadManifest = () =>
@@ -95,52 +94,13 @@ const hasTeluguVoice = () => {
 };
 
 
-/** ప్రతి పేజీ పక్కన తేలే చిన్న "▶ సహాయం" బటన్: నొక్కితే ఆ పేజీ వీడియో తెరుచుకుంటుంది, మళ్ళీ నొక్కితే మూసుకుంటుంది.
- *  పేజీ పైన స్థలం తీసుకోదు. side = ⚙ సెట్టింగ్‌ల బటన్‌కు ఎదురువైపు. */
-export default function PageDemo({ pathname, side = "left" }: { pathname: string | null; side?: "left" | "right" }) {
+/** ఈ పేజీకి demo వీడియో ఉందో లేదో (ఉంటే entry, లేకపోతే null). UI ఏదీ గీయదు —
+ *  దీన్ని ⚙ సెట్టింగుల బటన్‌లో "▶ సహాయం వీడియో" ని చూపించాలా వద్దా అని నిర్ణయించడానికి వాడండి. */
+export function useDemoEntry(pathname: string | null): Entry | null {
   const [entry, setEntry] = useState<Entry | null>(null);
-  const [open, setOpen] = useState(false);
-  /** 10 సెకన్ల తర్వాత "సహాయం వీడియో" పెద్ద బటన్ చిన్న ▶ గుండ్రంగా మారుతుంది (పేజీని కప్పకుండా) */
-  const [small, setSmall] = useState(false);
-  const panelId = useId();
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    setSmall(false);
-    const t = window.setTimeout(() => setSmall(true), AUTO_MS);
-    return () => window.clearTimeout(t);
-  }, [pathname]);
-
-  // వీడియో తెరిచి 10 సెకన్లు ఆడించకపోతే / ఆట అయిపోయాక 10 సెకన్లకు తనంతట తానే మూసుకుంటుంది
-  useEffect(() => {
-    const panel = panelRef.current;
-    if (!open || !panel) return;
-    let t = 0;
-    const arm = () => {
-      window.clearTimeout(t);
-      t = window.setTimeout(() => {
-        setOpen(false);
-        setSmall(true);
-      }, AUTO_MS);
-    };
-    const hold = () => window.clearTimeout(t);
-    arm();
-    // media events బుడగలా పైకి రావు: capture తో వింటాం
-    panel.addEventListener("play", hold, true);
-    panel.addEventListener("pause", arm, true);
-    panel.addEventListener("ended", arm, true);
-    return () => {
-      window.clearTimeout(t);
-      panel.removeEventListener("play", hold, true);
-      panel.removeEventListener("pause", arm, true);
-      panel.removeEventListener("ended", arm, true);
-    };
-  }, [open]);
 
   useEffect(() => {
     setEntry(null);
-    setOpen(false);
     if (!pathname) return;
     try {
       if (new URLSearchParams(window.location.search).has("tour")) return;
@@ -154,48 +114,7 @@ export default function PageDemo({ pathname, side = "left" }: { pathname: string
     };
   }, [pathname]);
 
-  // Esc తో మూసివేత, బటన్ మీదకు focus తిరిగి
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        btnRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  if (!entry) return null;
-  return (
-    <div className={`rb-help rb-help--${side}`}>
-      {open && (
-        <section ref={panelRef} id={panelId} className="rb-help__panel" aria-label="ఈ పేజీ ఎలా వాడాలి? వీడియో">
-          <header className="rb-help__head">
-            <h2 className="rb-help__title">ఈ పేజీ ఎలా వాడాలి?</h2>
-            <button type="button" className="rb-help__close" aria-label="వీడియో మూసేయండి" onClick={() => (setOpen(false), btnRef.current?.focus())}>
-              <EmojiIcon e="✕" />
-            </button>
-          </header>
-          <DemoPlayer entry={entry} />
-        </section>
-      )}
-      <button
-        ref={btnRef}
-        type="button"
-        className={`rb-help__btn${open ? " is-open" : ""}${small && !open ? " is-small" : ""}`}
-        aria-expanded={open}
-        aria-label={small && !open ? "సహాయం వీడియో" : undefined}
-        aria-controls={panelId}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <span className="rb-help__play" aria-hidden="true">{open ? <EmojiIcon e="✕" /> : <EmojiIcon e="▶" />}</span>
-        {!(small && !open) && <span className="rb-help__label">{open ? "మూసేయండి" : "సహాయం"}</span>}
-        {!open && !small && <span className="rb-help__sub">వీడియో</span>}
-      </button>
-    </div>
-  );
+  return entry;
 }
 
 /** వీడియో + తెలుగు captions + మాట (వీడియోల పేజీ కూడా ఇదే వాడుతుంది).

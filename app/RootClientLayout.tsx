@@ -1,15 +1,14 @@
 "use client";
 
-import PageDemo from "@/app/components/PageDemo";
+import { useDemoEntry, DemoPlayer, type DemoEntry } from "@/app/components/PageDemo";
 import PageSessionTracker from "@/app/components/PageSessionTracker";
 import ProgressSync from "@/app/components/ProgressSync";
 import { loadPanchangWasm } from "@/lib/panchangam/wasm";
 import BrandBanner from "@/app/components/BrandBanner";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Box, Button, CircularProgress, ClickAwayListener, Fab, IconButton, Stack, TextField, Typography } from "@yuktishaalaa/yuktai/ui";
+import { Box, ClickAwayListener, Fab, IconButton, Stack, Typography } from "@yuktishaalaa/yuktai/ui";
 import { CloseRounded as CloseRoundedIcon } from "@/lib/yuktai-icons";
 import { AutoAwesomeRounded as AutoAwesomeRoundedIcon } from "@/lib/yuktai-icons";
-import { TravelExploreRounded as TravelExploreRoundedIcon } from "@/lib/yuktai-icons";
 import { SettingsRounded as SettingsRoundedIcon, TextFieldsRounded as TextFieldsRoundedIcon } from "@/lib/yuktai-icons";
 import { SwapHorizRounded as SwapHorizRoundedIcon } from "../lib/yuktai-icons";
 import Navbar from "@/app/components/Navbar";
@@ -20,12 +19,11 @@ import Footer from "@/app/components/Footer";
 import GoToTopButton from "@/app/components/GoToTopButton";
 import type { TeluguFont } from "@/app/types/fonts";
 import { FAB_EDGE, FAB_GAP, FAB_HEIGHT, FAB_Z, fabSx } from "@/lib/floating";
-import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { useSiteStyle } from "@/lib/ask/style";
 import { YuktAIWrapper } from "@yuktishaalaa/yuktai";
 import AskPageClient from "@/app/components/AskPageClient";
-import { initWebMCP, isWebMCPAvailable, searchBhavalamala, TOOL_NAME, type SearchResult } from "@/lib/webmcp";
+import { initWebMCP } from "@/lib/webmcp";
 import yuktai from "@/yuktai.config";
 
 /* ═══════════════════════════════════════════
@@ -35,8 +33,9 @@ import yuktai from "@/yuktai.config";
    up to 4 buttons covering the text on a phone.
    Now   : one small ⚙ settings button (bottom right). Tap → the group opens above it:
              అ అక్షరాలు: ఫాంట్, సైజ్ (పైన అక్షరాల పట్టీ తెరుచుకుంటుంది)
-             🤖 భావాలమాల AI
-             🔍 జ్ఞానశోధన
+             🤖 భావాలమాల AI      (ప్రశ్న అడగండి — వెతికి, ఆధారాలతో జవాబు ఇస్తుంది; విడిగా
+                                 "జ్ఞానశోధన" బటన్ ఉండేది, ఒకే ఏజెంట్‌గా విలీనం చేశాం, 2026-12)
+             ▶ సహాయం వీడియో     (ఈ పేజీకి వీడియో ఉంటేనే కనిపిస్తుంది)
              📲 ఇన్‌స్టాల్      (only until the app is installed)
              ⇆ ఎడమ / కుడి వైపుకి   (moves the button; remembered on this device)
            Tap again, Esc, or tap anywhere outside → the group hides.
@@ -71,13 +70,7 @@ const GOLD = "var(--accent-light)";
 const INK = "var(--foreground)";
 const PAPER = "var(--background)";
 const ON_GOLD = "var(--on-accent)";
-const ERROR = "var(--error)";
 const LINE = "var(--border-strong)";
-const SOFT = "color-mix(in srgb, var(--foreground) 6%, transparent)";
-
-const STEPS = ["Agent", "Browser", "Tool", "Name", "Description", "Input", "Execute", "Result"];
-
-type Status = "idle" | "loading" | "done" | "error";
 
 /* Must match DEFAULT_FONT / DEFAULT_SIZE in FontControlsTelugu.tsx
    (and the default --telugu-font-family in globals.css) */
@@ -107,7 +100,8 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
   const [fontBarAsked, setFontBarAsked] = useState(false); // ⚙ నుంచి తెరిచారా (చాట్ ముఖ పేజీలోనూ చూపించాలి)
   const fontBarRef = useRef<HTMLElement>(null);
   const [chatOpen, setChatOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
+  const demoEntry = useDemoEntry(pathname);
   const [menuOpen, setMenuOpen] = useState(false);
   const [side, setSide] = useState<Side>("right");
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -148,15 +142,9 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
   const edge = side === "right" ? { right: EDGE_RIGHT } : { left: EDGE_LEFT };
   const align = side === "right" ? "flex-end" : "flex-start";
 
-  // Register the WebMCP tool once, for every page. Cleanup unregisters it.
+  // Register the WebMCP tool once, for every page (for outside AI agents —
+  // unrelated to the page's own UI, no button needed for it). Cleanup unregisters it.
   useEffect(() => (yuktai.features.webmcp ? initWebMCP() : undefined), []);
-
-  // Stable function, so the panel's Esc listener isn't re-added on every keystroke
-  const closeSearch = useCallback(() => {
-    setSearchOpen(false);
-    // Return focus to the one floating button
-    requestAnimationFrame(() => launcherRef.current?.focus());
-  }, []);
 
   // yuktai tools always go to the corner opposite the సహాయం button
   const yuktaiSide: Side = yuktai.position === "auto" ? (side === "right" ? "left" : "right") : yuktai.position;
@@ -184,8 +172,6 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
 
       {/* id="main-content" = Navbar skip-link target (and where the "పైకి" button sends focus) */}
       <main id="main-content">
-        {/* ▶ సహాయం వీడియో — ఈ పేజీకి demo వీడియో ఉంటేనే; పక్కన తేలే చిన్న బటన్ (⚙ కు ఎదురువైపు) */}
-        <PageDemo pathname={pathname} side={yuktaiSide} />
         {/* Font + size controls: first thing under the menu on every page.
             Inside <main>, so the skip link lands here and readers can fix
             the text size before they start reading. */}
@@ -289,19 +275,28 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
               భావాలమాల AI
             </Fab>
 
-            <Fab
-              variant="extended"
-              onClick={() => {
-                closeMenu(false);
-                setSearchOpen(true);
-              }}
-              aria-haspopup="dialog"
-              aria-expanded={searchOpen}
-              sx={{ ...fabSx, bgcolor: GREEN, color: PAPER, "&:hover": { bgcolor: GREEN, filter: "brightness(1.08)" } }}
-            >
-              <TravelExploreRoundedIcon />
-              జ్ఞానశోధన
-            </Fab>
+            {/* జ్ఞానశోధన (విడి శోధన బటన్) ఇక్కడ నుంచి తీసేశాం — భావాలమాల AI ప్రశ్న అడిగితేనే
+                శోధించి, ఆధారాలతో సహా జవాబు ఇస్తుంది కాబట్టి ఒకే ఏజెంట్ చాలు (2026-12 విలీనం).
+                WebMCP నమోదు (initWebMCP) ఇప్పటికీ నడుస్తుంది — అది బయటి AI ఏజెంట్ల కోసం,
+                ఈ పేజీ UI తో సంబంధం లేదు. */}
+
+            {/* ఈ పేజీకి demo వీడియో ఉంటేనే కనిపిస్తుంది — ఇంతకు ముందు ఎప్పుడూ కనిపించే
+                తేలే బటన్‌గా ఉండేది, ఇప్పుడు ⚙ లో దాగి ఉంటుంది (2026-12) */}
+            {demoEntry && (
+              <Fab
+                variant="extended"
+                onClick={() => {
+                  closeMenu(false);
+                  setDemoOpen(true);
+                }}
+                aria-haspopup="dialog"
+                aria-expanded={demoOpen}
+                sx={{ ...fabSx, bgcolor: "var(--surface-elevated)", color: INK, border: `2px solid ${LINE}`, "&:hover": { bgcolor: "var(--surface)" } }}
+              >
+                <span aria-hidden="true">▶</span>
+                సహాయం వీడియో
+              </Fab>
+            )}
 
             {/* Shows itself only until the app is installed */}
             <PwaInstallPrompt />
@@ -329,14 +324,14 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
               right above the సహాయం button, so it is always one tap away */}
           <GoToTopButton />
 
-          {/* The one button: a small ⚙ — opens / hides the group (అక్షరాలు, AI, శోధన, ఇన్‌స్టాల్) */}
+          {/* The one button: a small ⚙ — opens / hides the group (అక్షరాలు, AI, ఇన్‌స్టాల్) */}
           <Fab
             ref={launcherRef}
             size="medium"
             onClick={() => (menuOpen ? closeMenu(false) : setMenuOpen(true))}
             aria-expanded={menuOpen}
             aria-controls="floating-group"
-            aria-label={menuOpen ? "సెట్టింగ్‌లు దాచండి" : "సెట్టింగ్‌లు: అక్షరాలు, AI, శోధన, ఇన్‌స్టాల్"}
+            aria-label={menuOpen ? "సెట్టింగ్‌లు దాచండి" : "సెట్టింగ్‌లు: అక్షరాలు, AI, ఇన్‌స్టాల్"}
             title="సెట్టింగ్‌లు"
             sx={{
               width: 48,
@@ -346,7 +341,7 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
               bgcolor: menuOpen ? INK : "var(--surface-elevated)",
               color: menuOpen ? PAPER : INK,
               border: `1px solid ${LINE}`,
-              visibility: searchOpen ? "hidden" : "visible",
+              visibility: demoOpen ? "hidden" : "visible",
               "& .MuiSvgIcon-root, & svg": { fontSize: 22, width: 22, height: 22 },
               "&:hover": { bgcolor: menuOpen ? INK : "var(--surface)" },
               "&:focus-visible": { outline: `3px solid ${GOLD}`, outlineOffset: 3 },
@@ -359,7 +354,7 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
 
       <ChatbotWindow open={chatOpen} onClose={() => setChatOpen(false)} />
 
-      <WebMCPPanel open={searchOpen} onClose={closeSearch} side={side} />
+      <DemoPanel open={demoOpen} onClose={() => setDemoOpen(false)} side={side} entry={demoEntry} />
 
       {/* Ask page panel: same corner as the yuktai tools, lifted above them.
           On or off in yuktai.config.ts (features.ask). */}
@@ -370,24 +365,11 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
   );
 }
 
-/* ═══════════════════════════════════════════
-   WebMCP search panel
-   Phone: bottom sheet. Desktop: card in the floating button's corner.
-═══════════════════════════════════════════ */
-function WebMCPPanel({ open, onClose, side }: { open: boolean; onClose: () => void; side: Side }) {
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<Status>("idle");
-  const [result, setResult] = useState<SearchResult | null>(null);
-  const [error, setError] = useState("");
-  const [available, setAvailable] = useState<boolean | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => setAvailable(isWebMCPAvailable()), []);
-
-  // Focus the input on open; Esc closes
+/** ⚙ → "▶ సహాయం వీడియో" నొక్కితే తెరుచుకునే పెట్టె — జ్ఞానశోధన పెట్టె ఇంతకు ముందు ఉన్న అదే
+ *  మూల (corner) స్థానంలో. */
+function DemoPanel({ open, onClose, side, entry }: { open: boolean; onClose: () => void; side: Side; entry: DemoEntry | null }) {
   useEffect(() => {
     if (!open) return;
-    inputRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
@@ -395,32 +377,15 @@ function WebMCPPanel({ open, onClose, side }: { open: boolean; onClose: () => vo
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
-
-  const reached =
-    status === "done" ? 7 : status === "loading" || status === "error" ? 6 : query.trim() ? 5 : 4;
-
-  const run = async () => {
-    setStatus("loading");
-    setError("");
-    setResult(null);
-    try {
-      setResult(await searchBhavalamala(query));
-      setStatus("done");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "ఏదో పొరపాటు జరిగింది. మళ్ళీ ప్రయత్నించండి.");
-      setStatus("error");
-    }
-  };
+  if (!open || !entry) return null;
 
   return (
     <Box
       role="dialog"
-      aria-labelledby="webmcp-title"
+      aria-labelledby="demo-title"
       sx={{
         position: "fixed",
         zIndex: PANEL_Z,
-        /* Desktop: opens in the same corner as the floating button */
         left: { xs: 0, sm: side === "left" ? EDGE_LEFT : "auto" },
         right: { xs: 0, sm: side === "right" ? EDGE_RIGHT : "auto" },
         bottom: { xs: 0, sm: EDGE_BOTTOM },
@@ -434,182 +399,24 @@ function WebMCPPanel({ open, onClose, side }: { open: boolean; onClose: () => vo
         borderRadius: { xs: "20px 20px 0 0", sm: "var(--radius)" },
         boxShadow: "0 12px 40px rgba(0,0,0,0.28)",
         pb: { xs: "env(safe-area-inset-bottom, 0px)", sm: 0 },
-        /* The whole panel scrolls, so on short screens the header
-           scrolls away and the search box stays reachable */
         overflowY: "auto",
       }}
     >
-      {/* Header */}
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, px: 2, py: 1.5, bgcolor: GREEN, color: PAPER }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography id="webmcp-title" component="h2" sx={{ fontWeight: 800, fontSize: "1.15rem" }}>
-            జ్ఞానశోధన
-          </Typography>
-          {available !== null && (
-            <Typography sx={{ fontSize: "0.85rem", lineHeight: 1.5 }}>
-              {available
-                ? "WebMCP ఉంది: AI ఏజెంట్లు కూడా వెతకగలవు"
-                : "ఈ బ్రౌజర్‌లో WebMCP లేదు: శోధన మామూలుగా పనిచేస్తుంది"}
-            </Typography>
-          )}
-        </Box>
-        <IconButton onClick={onClose} aria-label="శోధన మూసివేయండి" sx={{ color: PAPER, flexShrink: 0 }}>
+        <Typography id="demo-title" component="h2" sx={{ fontWeight: 800, fontSize: "1.15rem" }}>
+          ఈ పేజీ ఎలా వాడాలి?
+        </Typography>
+        <IconButton onClick={onClose} aria-label="వీడియో మూసేయండి" sx={{ color: PAPER, flexShrink: 0 }}>
           <CloseRoundedIcon />
         </IconButton>
       </Box>
-
-      {/* Body (scrolls) */}
       <Box sx={{ p: 2 }}>
-        <Box component="form" onSubmit={(e) => { e.preventDefault(); void run(); }}>
-          <Stack direction="row" spacing={1} alignItems="stretch">
-            <TextField
-              inputRef={inputRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              label="ఏమి వెతకాలి?"
-              placeholder="ఉదా: అసహనం"
-              fullWidth
-              autoComplete="off"
-              sx={{ "& .MuiOutlinedInput-root": { bgcolor: PAPER, borderRadius: "var(--radius-sm)", color: INK } }}
-            />
-            <Button
-              type="submit"
-              disabled={status === "loading" || !query.trim()}
-              sx={{
-                flexShrink: 0,
-                px: 2.5,
-                minWidth: 96,
-                borderRadius: "var(--radius-sm)",
-                bgcolor: GREEN,
-                color: PAPER,
-                fontWeight: 700,
-                fontSize: "1rem",
-                textTransform: "none",
-                "&:hover": { bgcolor: GREEN, filter: "brightness(1.08)" },
-                /* stays readable when disabled */
-                "&.Mui-disabled": { bgcolor: SOFT, color: "var(--muted-text)" },
-              }}
-            >
-              {status === "loading" ? <CircularProgress size={22} sx={{ color: "inherit" }} /> : "వెతకండి"}
-            </Button>
-          </Stack>
-        </Box>
-
-        {/* Lifecycle: lights up as the search runs */}
-        <Box
-          component="ol"
-          aria-label="WebMCP దశలు"
-          sx={{ listStyle: "none", p: 0, m: "16px 0 0", display: "flex", flexWrap: "wrap", gap: 0.75 }}
-        >
-          {STEPS.map((step, i) => {
-            const current = i === reached;
-            const isError = status === "error" && current;
-            return (
-              <Box
-                component="li"
-                key={step}
-                aria-current={current ? "step" : undefined}
-                sx={{
-                  px: 1.25,
-                  py: 0.4,
-                  borderRadius: "999px",
-                  fontSize: "0.85rem",
-                  fontWeight: 700,
-                  border: `1.5px solid ${isError ? ERROR : current ? GOLD : "var(--border)"}`,
-                  bgcolor: current && !isError ? GOLD : i < reached ? SOFT : "transparent",
-                  color: isError ? ERROR : current ? ON_GOLD : i <= reached ? INK : "var(--muted-text)",
-                }}
-              >
-                {isError ? `${step}` : i < reached ? `${step}` : step}
-              </Box>
-            );
-          })}
-        </Box>
-
-        {/* Result */}
-        <Box sx={{ mt: 2 }} aria-live="polite">
-          {status === "idle" && (
-            <Typography sx={{ fontSize: "0.95rem", color: "var(--muted-text)", lineHeight: 1.8 }}>
-              ఒక పదం లేదా ప్రశ్న రాసి &ldquo;వెతకండి&rdquo; నొక్కండి. AI ఏజెంట్లు వాడే <code>{TOOL_NAME}</code> టూల్‌నే ఇది వాడుతుంది.
-            </Typography>
-          )}
-          {status === "loading" && (
-            <Typography sx={{ fontSize: "0.95rem", color: "var(--muted-text)" }}>వెతుకుతోంది…</Typography>
-          )}
-          {status === "error" && (
-            <Box role="alert" sx={{ p: 1.5, borderRadius: "var(--radius-sm)", border: `1.5px solid ${ERROR}`, color: ERROR, fontSize: "0.95rem" }}>
-              {error}
-            </Box>
-          )}
-          {status === "done" && result && (
-            <Box>
-              {result.results.length === 0 ? (
-                <Typography sx={{ fontSize: "0.95rem", color: "var(--muted-text)" }}>
-                  ఈ పదానికి సరిపోయే పద్యాలు దొరకలేదు. వేరే పదంతో ప్రయత్నించండి.
-                </Typography>
-              ) : (
-                <Stack component="ol" spacing={1} sx={{ listStyle: "none", p: 0, m: 0 }}>
-                  {result.results.map((src, i) => (
-                    <Box
-                      component="li"
-                      key={`${src.title}-${i}`}
-                      sx={{ p: 1.25, border: "1px solid var(--border-strong)", borderRadius: "var(--radius-sm)" }}
-                    >
-                      <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
-                        <Box sx={{ minWidth: 0 }}>
-                          {src.link ? (
-                            <Typography
-                              component={NextLink}
-                              href={src.link}
-                              onClick={onClose}
-                              sx={{ fontWeight: 700, color: "var(--accent-text)", textDecoration: "underline", textUnderlineOffset: "3px" }}
-                            >
-                              {src.title}
-                            </Typography>
-                          ) : (
-                            <Typography sx={{ fontWeight: 700 }}>{src.title}</Typography>
-                          )}
-                          {src.mala && (
-                            <Typography sx={{ fontSize: "0.9rem", color: "var(--muted-text)" }}>{src.mala}</Typography>
-                          )}
-                        </Box>
-                        <Typography sx={{ fontWeight: 800, whiteSpace: "nowrap", color: src.matchPercent >= 85 ? "var(--success)" : "var(--muted-text)" }}>
-                          {src.matchPercent}%
-                        </Typography>
-                      </Stack>
-                      {src.snippet && (
-                        <Typography sx={{ mt: 0.75, fontSize: "0.95rem", lineHeight: 1.8, whiteSpace: "pre-line" }}>
-                          {src.snippet}
-                        </Typography>
-                      )}
-                    </Box>
-                  ))}
-                </Stack>
-              )}
-
-              {/* What an AI agent receives from the same tool */}
-              <Box component="details" sx={{ mt: 1.5 }}>
-                <Box component="summary" sx={{ cursor: "pointer", fontSize: "0.9rem", color: "var(--muted-text)", py: 0.5 }}>
-                  AI ఏజెంట్‌కు వెళ్ళే డేటా (JSON)
-                </Box>
-                <Box
-                  component="pre"
-                  sx={{
-                    m: 0, mt: 1, p: 1.5, borderRadius: "var(--radius-sm)", border: "1px solid var(--border)", bgcolor: SOFT,
-                    fontFamily: "inherit", fontSize: "0.85rem", lineHeight: 1.7, whiteSpace: "pre-wrap", wordBreak: "break-word",
-                    maxHeight: 260, overflow: "auto",
-                  }}
-                >
-                  {JSON.stringify(result, null, 2)}
-                </Box>
-              </Box>
-            </Box>
-          )}
-        </Box>
+        <DemoPlayer entry={entry} />
       </Box>
     </Box>
   );
 }
+
 /** వాజసనేయీ లాగే: పంచాంగ Rust/WASM engine (19 KB) ఖాళీ సమయంలో ఒకసారి; రాకపోతే TypeScript లెక్కలే (అవే ఫలితాలు). */
 function PanchangWasmLoader() {
   useEffect(() => {

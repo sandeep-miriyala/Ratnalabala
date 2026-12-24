@@ -22,10 +22,10 @@ import { Button, IconButton } from "@yuktishaalaa/yuktai/ui";
 import { MusicIcon, MusicOffIcon, PauseIcon, PlayIcon } from "@yuktishaalaa/yuktai/icons";
 
 const POEM = [
-  "సంస్కృతంబులోని చక్కెర పాకంబు",
-  "అరవ భాషలోని అమృత రాశి",
-  "కన్నడంబులోని కస్తూరి వాసన",
-  "కలిసిపోయె తేట తెలుగునందు !",
+  "ఉగ్గుపాలనుండి ఉయ్యాలలోననుండి",
+  "అమ్మ పాట పాడినట్టి భాష",
+  "తేనెవంటి మందు వీనులకును విందు",
+  "దేశభాషలందు తెలుగులెస్స!",
 ];
 
 /** అశోక చక్రం: 24 ఆకులు */

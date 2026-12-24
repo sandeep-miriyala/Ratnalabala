@@ -2514,28 +2514,11 @@ p.rb-tclock-pop__en { font-size: .82rem; color: #5b6475; }
 @media (min-width: 900px) { .rb-brand ~ header .rb-nav__brand-text { display: none; } }
 
 /* ═══ ▶ సహాయం వీడియో: పక్కన తేలే చిన్న బటన్ (ప్రతి పేజీలో) ═══ */
-.rb-help { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 1200; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.rb-help--left { left: calc(16px + env(safe-area-inset-left, 0px)); }
-.rb-help--right { right: calc(16px + env(safe-area-inset-right, 0px)); align-items: flex-end; }
-.rb-help__btn { font: inherit; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 18px 6px 6px; border-radius: 999px; border: 2px solid var(--accent); background: var(--surface-elevated, #fff); color: var(--primary); box-shadow: 0 6px 18px rgba(23, 61, 110, .22); cursor: pointer; }
-.rb-help__btn:hover { background: var(--surface); }
-.rb-help__btn.is-small { padding: 6px; min-height: 52px; }
-.rb-help__btn:focus-visible { outline: 3px solid var(--focus-ring, var(--primary)); outline-offset: 3px; }
-.rb-help__play { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-light); color: var(--on-accent, #1c2433); font-weight: 700; padding-left: 2px; animation: rb-demo-pulse 1.6s ease-out 1.5s 3; }
-.rb-help__btn.is-open .rb-help__play { padding-left: 0; animation: none; }
-.rb-help__label { font-size: 1.05rem; font-weight: 700; }
-.rb-help__sub { font-size: .9rem; color: var(--muted-text); }
-.rb-help__panel { width: min(360px, calc(100vw - 32px)); max-height: calc(100dvh - 170px); overflow: auto; padding: 12px 14px 14px; border-radius: 18px; background: var(--surface-elevated, #fff); border: 2px solid var(--accent); box-shadow: 0 12px 32px rgba(23, 61, 110, .28); }
-.rb-help__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.rb-help__title { margin: 0; font-size: 1.1rem; color: var(--primary); }
-.rb-help__close { font: inherit; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-strong); background: transparent; color: var(--foreground); cursor: pointer; font-size: 1.1rem; }
-.rb-help__close:focus-visible { outline: 3px solid var(--focus-ring, var(--primary)); outline-offset: 2px; }
-.rb-help__panel video { display: block; width: 100%; max-height: calc(100dvh - 330px); border-radius: 12px; border: 1px solid var(--border); background: #000; }
-.rb-help__panel video::cue { font-size: 1rem; background: rgba(0,0,0,.75); color: #fff; }
-.rb-help__panel .rb-demo__note { margin: 8px 0 0; font-size: .9rem; color: var(--muted-text); }
-.rb-help__panel .rb-demo__status { margin: 6px 0 0; font-size: .9rem; }
-@media (prefers-reduced-motion: reduce) { .rb-help__play { animation: none; } }
-@media print { .rb-help { display: none; } }
+/* "▶ సహాయం వీడియో" ఇక్కడ నుంచి తీసేశాం — ఇప్పుడు ⚙ సెట్టింగుల లోపల ఒక బటన్‌గా ఉంది,
+   నొక్కితేనే DemoPanel తెరుచుకుంటుంది (RootClientLayout.tsx, 2026-12). వీడియో/caption
+   శైలి rb-demo__player కిందే ఉంటుంది కాబట్టి ఏ పెట్టెలో చూపినా అలాగే కనిపిస్తుంది. */
+.rb-demo__player video { display: block; width: 100%; max-height: calc(100dvh - 330px); border-radius: 12px; border: 1px solid var(--border); background: #000; }
+.rb-demo__player video::cue { font-size: 1rem; background: rgba(0,0,0,.75); color: #fff; }
 
 /* ═══ FOOTER: పేజీ చివర, మూడు గుంపుల లింకులు ═══ */
 .rb-foot { margin-top: 24px; background: var(--secondary); color: #e8eef7; border-top: 5px solid var(--accent); }
@@ -2935,7 +2918,7 @@ p { text-wrap: pretty; }
 /* Windows చీకటి మోడ్‌లో select కనిపించేలా */
 select { background-color: var(--surface-elevated, #fff); color: var(--foreground); }
 /* తెరలు / drawer / పెద్ద మెనూ లోపల జరిపితే వెనక పేజీ జరగదు */
-.rb-dd, .rb-help__panel, .MuiDrawer-paper, .rb-tclock-pop { overscroll-behavior: contain; }
+.rb-dd, .MuiDrawer-paper, .rb-tclock-pop { overscroll-behavior: contain; }
 /* సంఖ్యలు ఒకే వెడల్పు (కదిలే లెక్కలు) */
 .rb-countup__n, .rb-pgame__score, .rb-pgame__count, .rb-tclock__time { font-variant-numeric: tabular-nums; }
 
