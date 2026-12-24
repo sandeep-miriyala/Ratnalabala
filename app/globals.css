@@ -1776,12 +1776,15 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 @media (max-width: 820px) { .rb-ask-side { max-width: none; } }
 
 .rb-ask-hello { text-align: center; display: flex; flex-direction: column; gap: 10px; }
+.rb-ask-greeting { margin: 0; font-weight: 700; color: var(--accent-text, var(--primary)); font-size: 1.05rem; }
 .rb-ask-hello h1 { margin: 0; color: var(--foreground); font-size: clamp(1.8rem, 4.5vw, 2.8rem); line-height: 1.3; }
 .rb-ask-hello p { margin: 0 auto; max-width: 600px; color: var(--muted-text); line-height: 1.8; }
 .rb-ask-title { margin: 0; font-size: 1.8rem; color: var(--foreground); }
 
 .rb-ask-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px; border: 2px solid var(--border-strong); border-radius: 18px; background: var(--surface-elevated); }
 .rb-ask-form:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
+/* వెతుకు-పెట్టె 🔍 గుర్తు — టెక్స్ట్‌ఏరియా పక్కనే, నిలువుగా మధ్యలో (బహుళ వరుసలైనా మొదటి వరుసతో సరిపోయేలా) */
+.rb-ask-form__search-icon { flex: 0 0 auto; align-self: flex-start; display: flex; align-items: center; height: 52px; padding-inline: 4px 0; font-size: 1.3rem; color: var(--muted-text); }
 .rb-ask-form textarea { flex: 1 1 260px; min-width: 0; min-height: 52px; resize: vertical; border: 0; background: transparent; color: var(--foreground); font: inherit; font-size: 1.15rem; line-height: 1.7; padding: 8px; }
 .rb-ask-form textarea:focus { outline: none; }
 .rb-ask-form.is-big { padding: 16px; box-shadow: 0 14px 36px color-mix(in srgb, var(--foreground) 10%, transparent); }
@@ -1789,6 +1792,9 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-ask-mic, .rb-ask-send, .rb-ask-btn, .rb-ask-new, .rb-ask-starter { min-height: 48px; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; }
 .rb-ask-mic { width: 52px; border: 2px solid var(--border-strong); background: var(--background); font-size: 1.3rem; }
 .rb-ask-mic.is-on { background: var(--accent-light); color: var(--on-accent); border-color: var(--accent); }
+/* 🎤 తెలుగు/English వినే-భాష మార్చుకునే చిన్న బటన్ (translit.ts, 2026-12) */
+.rb-ask-voice-lang { width: 40px; min-height: 48px; border: 2px solid var(--border-strong); border-radius: 12px; background: var(--background); font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
+.rb-ask-voice-lang:disabled { opacity: .5; cursor: not-allowed; }
 .rb-ask-send { padding: 0 22px; border: 0; background: var(--primary); color: var(--background); font-size: 1.1rem; }
 .rb-ask-send:disabled { opacity: .6; cursor: not-allowed; }
 .rb-ask-help { margin: 0; text-align: center; font-size: .95rem; color: var(--muted-text); }
@@ -2237,6 +2243,8 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-lesson__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border-strong); }
 .rb-lesson__font { color: var(--muted-text); font-size: .92rem; }
 .rb-lesson__hint { color: var(--muted-text); font-size: .92rem; margin: 0; flex-basis: 100%; }
+.rb-lesson__more-opts { flex-basis: 100%; }
+.rb-lesson__more-opts-body { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
 @media (max-width: 599.98px) {
   .rb-lesson__card { padding: 14px; }
   .rb-lesson-row summary { flex-wrap: wrap; }
@@ -2361,6 +2369,8 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-hero-tile__name { font-size: 1.3rem; font-weight: 700; color: var(--primary); line-height: 1.4; }
 .rb-hero-tile__line { font-size: .95rem; color: var(--muted-text); line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) { .rb-hero-tile { transition: none; } .rb-hero-tile:hover { transform: none; } }
+/* "రోజూ పోస్టర్" పలక ఇప్పుడు <button> (ట్యాబ్ మారుస్తుంది) — <a> లా కనిపించాలంటే browser button డిఫాల్ట్‌లు తీసేయాలి */
+.rb-hero-tile--btn { width: 100%; font: inherit; cursor: pointer; }
 
 /* ═══ పేరు పట్టీ (BrandBanner): ప్రతి పేజీలో అన్నింటికంటే పైన ═══
    లేత పసుపు నేపథ్యం (మెనూ పట్టీ ముదురు నీలం — రెండూ వేరుగా కనిపించాలి), పైన తోరణం, కింద పిల్లలు */

@@ -16,6 +16,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BookIcon, SpeedIcon } from "@yuktishaalaa/yuktai/icons";
 import { lessonNumber } from "@/lib/today";
@@ -64,6 +65,7 @@ function Toran() {
 }
 
 export default function BrandBanner() {
+  const pathname = usePathname();
   const [lesson, setLesson] = useState<number | null>(null);
   const sec = useLoadSeconds();
   const [debug, setDebug] = useState(false);
@@ -101,7 +103,19 @@ export default function BrandBanner() {
           <TeluguClock />
           <Diksuchi />
           {lesson !== null && (
-            <Link href="/#today-h" prefetch={false} className="rb-brand__lesson">
+            <Link
+              href="/#today-h"
+              prefetch={false}
+              className="rb-brand__lesson"
+              onClick={(e) => {
+                /* ముంగిలి మీదే ఉంటే "#today-h" id కనిపించకపోవచ్చు (ట్యాబ్‌లలో ఒకటే కనిపిస్తుంది) —
+                   అప్పుడు నేరుగా ట్యాబ్ మార్చమని ముంగిలికి చెప్తాం (hero/brand anchor fix, 2026-12) */
+                if (pathname === "/") {
+                  e.preventDefault();
+                  window.dispatchEvent(new CustomEvent("rb:goto-today"));
+                }
+              }}
+            >
               <BookIcon size={18} aria-hidden="true" /> పాఠం {lesson} <span aria-hidden="true">→</span>
             </Link>
           )}

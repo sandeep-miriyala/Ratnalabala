@@ -179,6 +179,15 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
     window.setTimeout(() => tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
   };
 
+  /* BrandBanner లోని "పాఠం N →" (ప్రతి పేజీలో కనిపించే header షార్ట్‌కట్) ముంగిలి మీదే ఉన్నప్పుడు
+     ఇక్కడికి నేరుగా స్క్రోల్ చేయలేదు (#today-h id "ఈ రోజు పాఠం" ట్యాబ్ ఎంచుకున్నప్పుడే DOM లో ఉంటుంది) —
+     అందుకే ఆ లింకు ఈ event పంపుతుంది, దీనికి ట్యాబ్ మారుస్తాం (hero-tile anchor fix, 2026-12) */
+  useEffect(() => {
+    const toToday = () => goTab("today");
+    window.addEventListener("rb:goto-today", toToday);
+    return () => window.removeEventListener("rb:goto-today", toToday);
+  }, []);
+
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -223,17 +232,36 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
           </p>
           {/* ఇది ఏమిటో ఒక్క చూపులో: పెద్ద బొమ్మలు, ఒక్కో మాట */}
           <ul className="rb-hero-tiles" aria-label="రత్నాలబాలలో ఏమున్నాయి">
-            {HERO_TILES.map((t) => (
-              <li key={t.href}>
-                <Link href={t.href} className="rb-hero-tile">
+            {HERO_TILES.map((t) => {
+              const tileBody = (
+                <>
                   <span className={`rb-hero-tile__icon${t.Icon ? "" : " rb-hero-tile__icon--letter"}`} aria-hidden="true">
                     {t.Icon ? <t.Icon size={40} /> : "అ"}
                   </span>
                   <span className="rb-hero-tile__name">{t.name}</span>
                   <span className="rb-hero-tile__line">{t.line}</span>
-                </Link>
-              </li>
-            ))}
+                </>
+              );
+              /* "రోజూ పోస్టర్" పలక #today-h కు స్క్రోల్ చేయాలని ఉద్దేశం, కానీ ట్యాబ్‌లుగా మార్చాక
+                 "ఈ రోజు పాఠం" ట్యాబ్ ఎంచుకోనప్పుడు ఆ id DOM లో ఉండదు — అందుకే బటన్‌గా, ట్యాబ్‌ను కూడా మారుస్తూ
+                 (hero-tile anchor fix, tabs redesign follow-up, 2026-12) */
+              if (t.href === "#today-h") {
+                return (
+                  <li key={t.href}>
+                    <button type="button" onClick={() => goTab("today")} className="rb-hero-tile rb-hero-tile--btn">
+                      {tileBody}
+                    </button>
+                  </li>
+                );
+              }
+              return (
+                <li key={t.href}>
+                  <Link href={t.href} className="rb-hero-tile">
+                    {tileBody}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="rb-row rb-row--center rb-row--stack-xs rb-hero__actions">

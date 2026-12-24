@@ -39,12 +39,14 @@ function formatDeployed(iso: string): Deployed | null {
 
 const FEEDBACK_URL = "https://forms.gle/neSAQEpdRrQZPCCQ8";
 
+/* ముంగిలి పైన "బొమ్మల పలకలు" (HERO_TILES, Ratnalabala.tsx) ఇప్పటికే అక్షరాలు/పద్యాలు/కథలు/సామెతలు/పంచాంగం
+   చూపిస్తాయి కాబట్టి ఇక్కడ అవే మళ్ళీ ఇవ్వం — పైన కనిపించని వర్గాలు (వ్యాకరణం, చదువు, కళలు) + అన్ని మాలల
+   సూచిక + ఉపయోగకర లింకులు మాత్రమే (duplicate footer link review, 2026-12) */
 const LINKS: { label: string; href: string; Icon: typeof BookIcon }[] = [
-  { label: "అక్షరాలు", href: "/aksharamala", Icon: TextIcon },
-  { label: "పద్యాలు", href: "/poems", Icon: QuoteIcon },
-  { label: "కథలు", href: "/kathamala", Icon: BookIcon },
-  { label: "సామెతలు", href: "/sametalu", Icon: ChatIcon },
-  { label: "పంచాంగం", href: "/panchangam", Icon: CalendarIcon },
+  { label: "వ్యాకరణం", href: "/sandhi", Icon: TextIcon },
+  { label: "చదువు", href: "/pustakamala", Icon: BookIcon },
+  { label: "కళలు", href: "/khatiMala", Icon: QuoteIcon },
+  { label: "జ్ఞానమాల — అన్ని మాలలు", href: "/gnanamala", Icon: CalendarIcon },
   { label: "సహాయ వీడియోలు", href: "/video", Icon: PlayIcon },
   { label: "మా కవులు", href: "/mira", Icon: PenIcon },
   { label: "పిల్లల ఆటలు", href: "/aatalu", Icon: PlayIcon },
@@ -121,7 +123,8 @@ export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }
         </a>
         <Link href="/privacy" prefetch={false}>గోప్యత</Link>
         <Link href="/gurinchi" prefetch={false}>గురించి</Link>
-        <Link href="/admin" prefetch={false} className="rb-foot__admin">Admin</Link>
+        {/* Admin లింకు ఇక్కడ నుంచి తీసేశాం — పిల్లల సైట్ footer లో ప్రతి పేజీలో కనిపించడం అనవసరం;
+            నిర్వాహకులకు నేరుగా /admin URL తెలుసు (duplicate/clutter review, 2026-12) */}
         <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
           <ChatIcon size={16} aria-hidden="true" /> అభిప్రాయం<span className="rb-sr-only"> (కొత్త ట్యాబ్‌లో)</span>
         </a>

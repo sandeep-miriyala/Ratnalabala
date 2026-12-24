@@ -15,6 +15,7 @@ import EmojiIcon from "@/app/components/EmojiIcon";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { MALA_GROUPS } from "@/lib/malas";
 import { prepare, reply, titleFor, type Item, type Prepared } from "@/lib/ask/core";
+import { expandQuery } from "@/lib/ask/translit";
 import { replyToSpec } from "@/lib/ask/cards";
 import AskCards from "./AskCards";
 import { loadChats, newId, saveChats, stamp, type Conversation, type Turn } from "@/lib/ask/store";
@@ -82,7 +83,7 @@ const MIC_ERRORS: Record<string, string> = {
   network: "మాట వినడానికి ఈ browser కు ఇంటర్నెట్ కావాలి. దయచేసి టైప్ చేయండి.",
   "language-not-supported": "ఈ browser తెలుగు వినలేదు. దయచేసి టైప్ చేయండి.",
 };
-function useVoice(onText: (t: string) => void, onDone: () => void, onProblem: (m: string) => void) {
+function useVoice(onText: (t: string) => void, onDone: () => void, onProblem: (m: string) => void, lang: string) {
   const [supported, setSupported] = useState(false);
   const [listening, setListening] = useState(false);
   const rec = useRef<Recognition | null>(null);
@@ -95,7 +96,7 @@ function useVoice(onText: (t: string) => void, onDone: () => void, onProblem: (m
     const Ctor = recognition();
     if (!Ctor) return;
     const r = new Ctor();
-    r.lang = "te-IN";
+    r.lang = lang;
     r.interimResults = true;
     r.continuous = false;
     r.onresult = (e) => onText(Array.from(e.results).map((x) => x[0].transcript).join(""));
@@ -175,10 +176,18 @@ export default function RatnaChat() {
   const [note, setNote] = useState("");
   const [live, setLive] = useState("");
   const [remembers, setRemembers] = useState(true);
+  // సమయాన్ని బట్టి పలకరింపు (server render లో ఉండదు, hydration తేడా రాకుండా — client effect లోనే)
+  const [greeting, setGreeting] = useState("");
+  useEffect(() => {
+    const h = new Date().getHours();
+    setGreeting(h < 12 ? "శుభోదయం!" : h < 17 ? "నమస్కారం!" : "శుభ సాయంత్రం!");
+  }, []);
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const follow = useRef(false);
-  const voice = useVoice(setQ, () => input.current?.focus(), setNote);
+  // 🎤 ఏ భాషలో వినాలి: తెలుగు (te-IN) డిఫాల్ట్, కావాలంటే ఇంగ్లీష్‌కు మార్చుకోవచ్చు (toggle బటన్)
+  const [voiceLang, setVoiceLang] = useState<"te-IN" | "en-IN">("te-IN");
+  const voice = useVoice(setQ, () => input.current?.focus(), setNote, voiceLang);
   const speech = useSpeak();
 
   useEffect(() => {
@@ -207,7 +216,9 @@ export default function RatnaChat() {
     setQ("");
     setNote("");
     const ix = await loadIndex();
-    const r = reply(ix, text);
+    // text ఇంగ్లీష్ అక్షరాలతో ఉంటే (టైప్ చేసినా, మాట్లాడినా) తెలుగు వెతుకుటకు విస్తరిస్తుంది;
+    // చాట్‌లో కనిపించేది మాత్రం అసలు టైప్ చేసిన టెక్స్ట్ (పైన q: text) — మార్చం
+    const r = reply(ix, expandQuery(text));
     const turn: Turn = { q: text, reply: r, at: stamp() };
     const id = chat?.id ?? newId();
     const base = chat ?? { id, title: titleFor(text), at: stamp(), turns: [] };
@@ -240,6 +251,8 @@ export default function RatnaChat() {
 
   const form = (
     <form className={landing ? "rb-ask-form is-big" : "rb-ask-form"} onSubmit={submit}>
+      {/* వెతుకు-పెట్టె అని మొదటి చూపులోనే తెలియాలని 🔍 (TCS Ultimatix లాంటి పోర్టల్ సెర్చ్ బార్ స్ఫూర్తితో, 2026-12) */}
+      <span className="rb-ask-form__search-icon" aria-hidden="true"><EmojiIcon e="🔍" /></span>
       <label htmlFor="rb-ask-q" className="rb-sr-only">మీ ప్రశ్న</label>
       <textarea
         id="rb-ask-q" ref={input} lang="te" rows={landing ? 3 : 2} value={q} maxLength={300}
@@ -250,8 +263,18 @@ export default function RatnaChat() {
       <div className="rb-ask-form__tools">
         {voice.supported && (
           <button
+            type="button" className="rb-ask-voice-lang" disabled={voice.listening}
+            onClick={() => setVoiceLang((l) => (l === "te-IN" ? "en-IN" : "te-IN"))}
+            aria-label={voiceLang === "te-IN" ? "మాట వినేది తెలుగులో — మార్చడానికి నొక్కండి" : "మాట వినేది ఇంగ్లీష్‌లో — మార్చడానికి నొక్కండి"}
+          >
+            {voiceLang === "te-IN" ? "తె" : "EN"}
+          </button>
+        )}
+        {voice.supported && (
+          <button
             type="button" className={voice.listening ? "rb-ask-mic is-on" : "rb-ask-mic"} onClick={voice.toggle}
-            aria-pressed={voice.listening} aria-label={voice.listening ? "వినడం ఆపండి" : "మాట్లాడి అడగండి"}
+            aria-pressed={voice.listening}
+            aria-label={voice.listening ? "వినడం ఆపండి" : voiceLang === "te-IN" ? "మాట్లాడి అడగండి (తెలుగు)" : "మాట్లాడి అడగండి (English)"}
           >
             {voice.listening ? <EmojiIcon e="⏹" /> : <EmojiIcon e="🎤" />}
           </button>
@@ -264,7 +287,7 @@ export default function RatnaChat() {
   const help = (
     <>
       {note && <p className="rb-ask-voice-note" role="alert">{note}</p>}
-      <p id="rb-ask-help" className="rb-ask-help">Enter నొక్కితే అడుగుతుంది · Shift + Enter కొత్త వరుస · మీ ప్రశ్నలు ఈ browser దాటి వెళ్ళవు</p>
+      <p id="rb-ask-help" className="rb-ask-help">Enter నొక్కితే అడుగుతుంది · Shift + Enter కొత్త వరుస · ఇంగ్లీష్ అక్షరాల్లో టైప్ చేసినా అర్థమవుతుంది · మీ ప్రశ్నలు ఈ browser దాటి వెళ్ళవు</p>
     </>
   );
 
@@ -311,6 +334,7 @@ export default function RatnaChat() {
           <>
             <div className="rb-ask-hello">
               {/* సైట్ పేరు, ఉపశీర్షిక పైన HomeHero లో ఉన్నాయి — ఇక్కడ రెండోసారి వద్దు */}
+              {greeting && <p className="rb-ask-greeting" aria-hidden="true">{greeting}</p>}
               <h1 id="rb-ask-title">ఏమి తెలుసుకోవాలనుకుంటున్నారు?</h1>
               <p>పద్యం, కథ, సామెత, ఏ మాల అయినా అడగండి. జవాబు రత్నాలబాల నుంచే, ఉన్నది ఉన్నట్టే. లేదా పైన మెనూ నుంచి ఎంచుకోండి.</p>
             </div>

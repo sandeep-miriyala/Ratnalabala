@@ -86,6 +86,9 @@ export default function KhatiMala() {
   // సహాయం: 💡 notes on every button (help) · 📖 step-by-step guide (guide)
   const [help, setHelp] = useState(false);
   const [guide, setGuide] = useState(false);
+  // మొబైల్‌లో వెనక్కి/ముందుకు + బటన్ల గుర్తులు + ఎలా వాడాలి? పైనే కనిపిస్తే టైటిల్ కింద 6 బటన్లు కుప్పలా
+  // కనిపించేవి — ఇప్పుడు ఇవి "మరిన్ని ఎంపికలు" లో (mobile toolbar declutter, 2026-12)
+  const [moreOpen, setMoreOpen] = useState(false);
   const restored = useRef(false);
   const last = useRef<{ key: string; at: number } | null>(null);
   const { fonts } = useTeluguFonts();
@@ -459,6 +462,7 @@ export default function KhatiMala() {
               </Button>
             </Tooltip>
             </Hint>
+            {desktop && (
             <Hint show={help} text="↶ పొరపాటు? వెనక్కి · ↷ మళ్ళీ ముందుకు">
             <Stack direction="row" spacing={0.75} id="kh-undo">
             <Tooltip title="వెనక్కి (Ctrl+Z)">
@@ -477,15 +481,24 @@ export default function KhatiMala() {
             </Tooltip>
             </Stack>
             </Hint>
+            )}
             <Hint show={help} text="PDF · చిత్రం · వీడియో (పాటతో) · Word · PowerPoint">
             <Button id="kh-download" variant="contained" startIcon={<DownloadRoundedIcon />} onClick={() => setExportOpen(true)} disabled={!layout} sx={{ minHeight: 48, fontWeight: 800, textTransform: "none", bgcolor: "var(--secondary)" }}>
               డౌన్‌లోడ్
             </Button>
             </Hint>
+            {/* మొబైల్‌లో: వెనక్కి/ముందుకు + బటన్ల గుర్తులు + గైడ్ — అన్నీ పైనే ఉంటే టైటిల్ కిందే 6 బటన్లు
+                కుప్పలా కనిపించేవి. ఇప్పుడు ఇక్కడ ఒకే "మరిన్ని" బటన్ (desktop లో పైనే కనిపిస్తాయి కాబట్టి అవసరం లేదు) */}
+            {!desktop && (
+              <Button variant="outlined" onClick={() => setMoreOpen(true)} sx={{ minHeight: 48, textTransform: "none", fontWeight: 700 }}>
+                మరిన్ని ⋯
+              </Button>
+            )}
           </Stack>
         </Stack>
 
-        {/* సహాయం — two ways */}
+        {/* సహాయం — two ways (desktop: పైనే కనిపిస్తాయి; mobile: "మరిన్ని" డైలాగ్ లో) */}
+        {desktop && (
         <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
           <Button
             variant={help ? "contained" : "outlined"}
@@ -500,6 +513,59 @@ export default function KhatiMala() {
             <EmojiIcon e="📖" />ఎలా వాడాలి? (దశలు)
           </Button>
         </Stack>
+        )}
+
+        {/* మొబైల్ "మరిన్ని" డైలాగ్: వెనక్కి/ముందుకు, బటన్ల గుర్తులు, ఎలా వాడాలి? */}
+        {!desktop && (
+          <Dialog open={moreOpen} onClose={() => setMoreOpen(false)} fullWidth maxWidth="xs" aria-labelledby="more-title">
+            <DialogTitle id="more-title" sx={{ fontWeight: 800 }}>మరిన్ని ఎంపికలు</DialogTitle>
+            <DialogContent>
+              <Stack spacing={1.25} sx={{ pb: 1 }}>
+                <Stack direction="row" spacing={1}>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    startIcon={<UndoRoundedIcon />}
+                    disabled={!hist.past.length}
+                    onClick={() => { undo(); setMoreOpen(false); }}
+                    sx={{ minHeight: 48, textTransform: "none", fontWeight: 700 }}
+                  >
+                    వెనక్కి
+                  </Button>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    startIcon={<RedoRoundedIcon />}
+                    disabled={!hist.future.length}
+                    onClick={() => { redo(); setMoreOpen(false); }}
+                    sx={{ minHeight: 48, textTransform: "none", fontWeight: 700 }}
+                  >
+                    ముందుకు
+                  </Button>
+                </Stack>
+                <Button
+                  fullWidth
+                  variant={help ? "contained" : "outlined"}
+                  startIcon={<TipsAndUpdatesRoundedIcon />}
+                  onClick={() => { toggleHelp(); setMoreOpen(false); }}
+                  aria-pressed={help}
+                  sx={{ minHeight: 48, fontWeight: 800, textTransform: "none", ...(help ? { bgcolor: "#d9a400", color: "#241f1a" } : {}) }}
+                >
+                  {help ? "గుర్తులు దాచు" : "బటన్ల గుర్తులు"}
+                </Button>
+                <Button
+                  fullWidth
+                  variant="outlined"
+                  startIcon={<MenuBookRoundedIcon />}
+                  onClick={() => { setGuide(true); setMoreOpen(false); }}
+                  sx={{ minHeight: 48, fontWeight: 800, textTransform: "none" }}
+                >
+                  <EmojiIcon e="📖" />ఎలా వాడాలి? (దశలు)
+                </Button>
+              </Stack>
+            </DialogContent>
+          </Dialog>
+        )}
         {help && (
           <Alert
             severity="info"
