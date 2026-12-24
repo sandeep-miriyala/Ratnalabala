@@ -13,54 +13,14 @@ import EmojiIcon from "@/app/components/EmojiIcon";
    ═══════════════════════════════════════════════════════════════ */
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { MALA_GROUPS } from "@/lib/malas";
-import { KIND_LABEL, prepare, reply, suggest, titleFor, type Item, type Prepared } from "@/lib/ask/core";
+import { KIND_LABEL, reply, suggest, titleFor, type Item } from "@/lib/ask/core";
+import { loadIndex } from "@/lib/ask/index-data";
 import { expandQuery } from "@/lib/ask/translit";
 import { replyToSpec } from "@/lib/ask/cards";
 import AskCards from "./AskCards";
 import { loadChats, newId, saveChats, stamp, type Conversation, type Turn } from "@/lib/ask/store";
 
 const STARTERS = ["ఆకలి గురించి పద్యం", "స్నేహం గురించి కథ", "ఆవు సామెత", "సుమతీ శతకం", "గుణింతం ఎలా నేర్చుకోవాలి?"];
-
-/* ---------- సమాచారం: ఒక్కసారే, అవసరమైనప్పుడు ---------- */
-let loading: Promise<Prepared[]> | null = null;
-function loadIndex(): Promise<Prepared[]> {
-  loading ??= (async () => {
-    const malas: Item[] = MALA_GROUPS.flatMap((g) => g.items.map((m) => ({ k: "g" as const, t: m.label, c: g.label, x: m.intro, u: m.path })));
-    // పద్యాలమాల (1), మిరా (2): database లో ఉంటాయి, అదే పేజీలు వాడే endpoint నుంచి
-    const fromDb = async (poetId: number, c: string, a: string, u: string): Promise<Item[]> => {
-      try {
-        const res = await fetch(`/api/getpoems?poet_id=${poetId}`);
-        const data: unknown = res.ok ? await res.json() : [];
-        const rows = Array.isArray(data)
-          ? (data as { title?: unknown; content?: unknown }[]).map((p) => [p.title, p.content] as const)
-          : Object.entries((data ?? {}) as Record<string, unknown>).filter(([k]) => k !== "error");
-        return rows
-          .filter((r): r is readonly [string, string] => typeof r[0] === "string" && typeof r[1] === "string")
-          .map(([t, x]) => ({ k: "p" as const, t, c, a, x: x.trim(), u }));
-      } catch (error) {
-        console.error(`[అడగండి] poet_id=${poetId} పద్యాలు రాలేదు:`, error);
-        return [];
-      }
-    };
-    try {
-      const [res, own, mira] = await Promise.all([
-        fetch("/ask-index.json"),
-        fromDb(1, "పద్యాలమాల", "శ్రీ మిరియాల వెంకటరత్నం గారు", "/poems"),
-        fromDb(2, "మిరా పద్యాలు", "డాక్టర్ శ్రీ మిరియాల రామకృష్ణ గారు", "/mirapoems"),
-      ]);
-      const data = res.ok ? ((await res.json()) as { items?: Item[] }) : {};
-      // database పద్యాలమాల వస్తే, అదే పద్యాల పాత కాపీ (content/chatbot) వదిలేయండి: రెండుసార్లు చూపకూడదు
-      const fixed = (data.items ?? []).filter((i) => !(own.length && i.c === "భావరత్నబాల"));
-      return prepare([...malas, ...own, ...mira, ...fixed]);
-    } catch (error) {
-      console.error("[అడగండి] /ask-index.json చదవలేకపోయాం:", error);
-      loading = null; // మళ్ళీ ప్రయత్నించవచ్చు
-      return prepare(malas);
-    }
-  })();
-  return loading;
-}
 
 /* ---------- 🎤 వినడం (browser స్వంత speech recognition) ---------- */
 type Recognition = {
@@ -194,6 +154,19 @@ export default function RatnaChat() {
     // సంభాషణలు ఈ browser లోనే ఉంటాయి, అందుకే పేజీ వచ్చాకే చదవగలం
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setChats(loadChats());
+  }, []);
+
+  // పై పట్టీ వెతుకు బాక్స్ (Navbar → NavSearch) నుంచి "చాట్‌లో పూర్తిగా వెతకండి" నొక్కితే
+  // ఇక్కడికే (?ask=...) వస్తారు — ఆ ప్రశ్న ఒక్కసారే అడిగి, చిరునామా నుంచి తీసేస్తాం
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const fromNav = url.searchParams.get("ask");
+    if (!fromNav) return;
+    url.searchParams.delete("ask");
+    url.searchParams.delete("style");
+    window.history.replaceState(null, "", url);
+    void ask(fromNav);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const chat = chats.find((c) => c.id === current) ?? null;
@@ -383,10 +356,10 @@ export default function RatnaChat() {
         {landing ? (
           <>
             <div className="rb-ask-hello">
-              {/* సైట్ పేరు, ఉపశీర్షిక పైన HomeHero లో ఉన్నాయి — ఇక్కడ రెండోసారి వద్దు */}
-              {greeting && <p className="rb-ask-greeting" aria-hidden="true">{greeting}</p>}
-              <h1 id="rb-ask-title">ఏమి తెలుసుకోవాలనుకుంటున్నారు?</h1>
-              <p>పద్యం, కథ, సామెత, ఏ మాల అయినా అడగండి. జవాబు రత్నాలబాల నుంచే, ఉన్నది ఉన్నట్టే. లేదా పైన మెనూ నుంచి ఎంచుకోండి.</p>
+              {/* సైట్ పేరు, ఉపశీర్షిక పైన HomeHero లో ఉన్నాయి — ఇక్కడ రెండోసారి వద్దు.
+                  మూడు వరుసలుగా ఉన్నదాన్ని ఒకే, సింపుల్ లైన్‌గా మార్చాం — ఇంగ్లీష్‌లో టైప్ చేసినా,
+                  తెలుగు పదం తెలియకపోయినా, మా డేటాబేస్ నుంచి తెలుగులోనే చూపిస్తామని ఒకే మాటలో (2026-12) */}
+              <h1 id="rb-ask-title">{greeting ? `${greeting} ` : ""}ఇంగ్లీష్‌లో టైప్ చేయండి చాలు — తెలుగు పదం తెలియకపోయినా, మా డేటాబేస్ నుంచి తెలుగులోనే చూపిస్తాం.</h1>
             </div>
             {form}
             {help}

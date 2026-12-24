@@ -1781,7 +1781,9 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 
 .rb-ask-hello { text-align: center; display: flex; flex-direction: column; gap: 10px; }
 .rb-ask-greeting { margin: 0; font-weight: 700; color: var(--accent-text, var(--primary)); font-size: 1.05rem; }
-.rb-ask-hello h1 { margin: 0; color: var(--foreground); font-size: clamp(1.8rem, 4.5vw, 2.8rem); line-height: 1.3; }
+/* పలకరింపు+ప్రశ్న+వివరణ మూడు వరుసలుగా ఉండేవి — ఇప్పుడు ఒకే వాక్యం (2026-12), అందుకే పెద్ద
+   శీర్షిక సైజు వద్దు — ఒక సాధారణ వాక్యంలా కనిపించేలా */
+.rb-ask-hello h1 { margin: 0 auto; max-width: 640px; color: var(--foreground); font-weight: 700; font-size: clamp(1.05rem, 2.6vw, 1.4rem); line-height: 1.5; }
 .rb-ask-hello p { margin: 0 auto; max-width: 600px; color: var(--muted-text); line-height: 1.8; }
 .rb-ask-title { margin: 0; font-size: 1.8rem; color: var(--foreground); }
 
@@ -2202,7 +2204,7 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-mala-tile__name { font-weight: 800; font-size: 1.1rem; color: var(--primary); }
 .rb-mala-tile__intro { color: var(--muted-text); font-size: .95rem; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { .rb-mala-tile { transition: none; } .rb-mala-tile:hover { transform: none; } }
-@media (max-width: 599.98px) { .rb-ask-hello h1 { font-size: 1.55rem; overflow-wrap: normal; word-break: keep-all; } }
+@media (max-width: 599.98px) { .rb-ask-hello h1 { font-size: 1rem; } }
 /* "ఈ రోజు తెలుగు నేర్చుకుందాం" — అక్షరం, గుణింతం, సంధి / సమాసం పలకలు */
 .rb-today-card.is-wide { grid-column: span 2; }
 @media (max-width: 699.98px) { .rb-today-card.is-wide { grid-column: auto; } }
@@ -2883,6 +2885,23 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
 .rb-dd__all { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 6px 4px 2px; padding: 9px 12px; border-radius: 10px; border-top: 1px solid var(--border); font-weight: 700; font-size: .92rem; color: var(--primary); text-decoration: none; }
 .rb-dd__all:hover, .rb-dd__all:focus-visible { background: var(--surface-muted, rgba(23, 61, 110, .06)); }
 .rb-dd__all svg { width: 18px; height: 18px; }
+
+/* ప్రతి పేజీ పై పట్టీలో వెతుకు బటన్ (NavSearch.tsx, 2026-12) — Navbar లోని .rb-drawer__search
+   మాదిరిగానే, Popover లో */
+.rb-navsearch__pop { width: min(380px, 92vw); padding: 12px; }
+.rb-navsearch { display: flex; flex-direction: column; gap: 8px; }
+.rb-navsearch__field { display: flex; align-items: center; gap: 8px; min-height: var(--tap-target); padding: 0 12px; border-radius: var(--radius-md); border: 2px solid var(--border-strong); background: var(--surface-elevated); color: var(--foreground); }
+.rb-navsearch__field:focus-within { border-color: var(--focus-ring); }
+.rb-navsearch__field > svg { color: var(--muted-text); flex-shrink: 0; }
+body .rb-navsearch__field .MuiInputBase-root { flex: 1; font-size: var(--fs-md); color: inherit; }
+.rb-navsearch__list { margin: 0; padding: 0; list-style: none; max-height: 280px; overflow-y: auto; }
+.rb-navsearch__item { display: flex; align-items: baseline; gap: 10px; padding: 9px 10px; border-radius: 10px; color: var(--foreground); text-decoration: none; }
+.rb-navsearch__item:hover, .rb-navsearch__item:focus-visible { background: var(--surface-muted, rgba(23, 61, 110, .06)); }
+.rb-navsearch__kind { flex: 0 0 auto; font-size: .78rem; font-weight: 700; color: var(--muted-text); }
+.rb-navsearch__title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.rb-navsearch__more { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; margin-top: 2px; padding: 8px 12px; border: 0; border-top: 1px solid var(--border); border-radius: 0 0 10px 10px; background: transparent; font: inherit; font-weight: 700; font-size: .92rem; color: var(--primary); cursor: pointer; }
+.rb-navsearch__more:hover, .rb-navsearch__more:focus-visible { background: var(--surface-muted, rgba(23, 61, 110, .06)); }
+.rb-navsearch__more svg { width: 18px; height: 18px; }
 @keyframes rbDdIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .rb-dd { animation: none; } }
 :root[data-theme="dark"] .rb-dd { background: #17202e !important; border-color: #2b3a52; }

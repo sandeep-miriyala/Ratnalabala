@@ -27,6 +27,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ModuleFavoriteButton from "@/app/components/ModuleFavoriteButton";
+import NavSearch from "@/app/components/ask/NavSearch";
 import UserButton, { LoginResultNote } from "@/app/components/UserButton";
 import StyleToggle from "@/app/components/ask/StyleToggle";
 import { MALA_GROUPS, type MalaGroup } from "@/lib/malas";
@@ -266,6 +267,8 @@ function DesktopNav({ compact, pathname, withFavorite }: { compact: boolean; pat
       {/* మెనూ పిల్స్ కి, కింది యుటిలిటీ ఐకాన్లకి మధ్య విడిగా కనిపించేలా ఒక చిన్న గీత (2026-12) */}
       <span className="rb-nav__sep" aria-hidden="true" />
 
+      {/* ప్రతి పేజీలోనూ పైన ఒకే వెతుకు బటన్ (2026-12) */}
+      <NavSearch />
       {withFavorite && <ModuleFavoriteButton />}
       <StyleToggle compact={compact} />
       <NavColorPicker variant="bar" />
@@ -438,6 +441,7 @@ function NavbarView({ pathname, withFavorite }: { pathname: string | null; withF
 
           {/* ☰ with a word — three lines alone may not be clear to older readers */}
           <div className="rb-nav__compact-tools">
+            <NavSearch />
             <StyleToggle compact />
             {withFavorite && <ModuleFavoriteButton />}
             <UserButton variant="mini" />
