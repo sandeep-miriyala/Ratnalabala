@@ -41,6 +41,7 @@ const NAV_GROUPS: NavGroup[] = MALA_GROUPS.map((g: MalaGroup) => ({
 }));
 
 const HOME_LABEL = "ముంగిలి";
+const OPEN_SOURCE_LABEL = "ఓపెన్ సోర్స్";
 const FEEDBACK_URL = "https://forms.gle/neSAQEpdRrQZPCCQ8";
 const MAIN_CONTENT_ID = "main-content";
 
@@ -299,7 +300,8 @@ function NavDrawer({ open, onClose, pathname }: { open: boolean; onClose: () => 
   }, [q]);
 
   const showHome = !q || HOME_LABEL.includes(q);
-  const nothing = !groups.length && !showHome;
+  const showOpenSource = !q || OPEN_SOURCE_LABEL.toLowerCase().includes(q);
+  const nothing = !groups.length && !showHome && !showOpenSource;
 
   return (
     <Drawer anchor="right" open={open} onClose={onClose} slotProps={{ paper: { className: "rb-drawer" } }}>
@@ -331,6 +333,7 @@ function NavDrawer({ open, onClose, pathname }: { open: boolean; onClose: () => 
         <div className="rb-drawer__body">
           <List disablePadding>
             {showHome && <DrawerItem item={{ label: HOME_LABEL, path: "/" }} pathname={pathname === "/" ? "/" : null} onClose={onClose} />}
+            {showOpenSource && <DrawerItem item={{ label: OPEN_SOURCE_LABEL, path: "/open-source" }} pathname={pathname} onClose={onClose} />}
             {groups.map((g) => (
               <li key={g.label} className="rb-drawer__group">
                 <h2 className="rb-drawer__group-title">

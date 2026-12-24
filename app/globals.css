@@ -2728,16 +2728,6 @@ p.rb-tclock-pop__en { font-size: .82rem; color: #5b6475; }
 .rb-hh__band--green { background: linear-gradient(90deg, #138808, transparent); }
 .rb-hh__chakra { flex: none; animation: rb-chakra 2.4s ease-out 1; }
 @keyframes rb-chakra { to { transform: rotate(360deg); } }
-/* పద్యం marquee */
-.rb-hh__marquee { position: relative; width: 100%; overflow: hidden; border-radius: 999px; background: #fff; border: 2px solid #f2c14e; padding: 6px 44px 6px 0; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 88%, transparent); }
-.rb-hh__track { display: flex; width: max-content; animation: rb-marquee 40s linear infinite; }
-.rb-hh__marquee:hover .rb-hh__track, .rb-hh__marquee.is-paused .rb-hh__track { animation-play-state: paused; }
-.rb-hh__poem { display: inline-flex; flex: none; }
-.rb-hh__line { white-space: nowrap; font-size: clamp(1.02rem, .95rem + .4vw, 1.25rem); font-weight: 700; color: #6e4300; padding-inline: 10px; }
-.rb-hh__sep { color: #e0a100; margin-inline-start: 18px; }
-@keyframes rb-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.rb-hh__marquee .rb-hh__pause { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 1px solid #e0a100; background: #fff8e7; color: #6e4300; }
-.rb-hh__pause:focus-visible { outline: 3px solid var(--focus-ring, #173d6e); outline-offset: 2px; }
 @media (max-width: 720px) {
   .rb-hh__inner { padding: 6px 8px 4px; gap: 6px; }
   .rb-hh__title { flex-direction: column; gap: 0; font-size: 1.45rem; }
@@ -2751,28 +2741,16 @@ p.rb-tclock-pop__en { font-size: .82rem; color: #5b6475; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rb-hh__w, .rb-hh__chakra { animation: none; }
-  .rb-hh__track { animation: none; flex-wrap: wrap; width: auto; justify-content: center; }
-  .rb-hh__poem + .rb-hh__poem { display: none; }
-  .rb-hh__poem { flex-wrap: wrap; justify-content: center; }
-  .rb-hh__pause { display: none; }
 }
-:root[data-motion="off"] .rb-hh__track { animation: none; flex-wrap: wrap; width: auto; justify-content: center; }
-:root[data-motion="off"] .rb-hh__poem + .rb-hh__poem { display: none; }
 :root[data-motion="off"] .rb-hh__w, :root[data-motion="off"] .rb-hh__chakra { animation: none; }
 /* చీకటి మోడ్ */
 :root[data-theme="dark"] .rb-hh__w--saffron { color: #ffb366; }
 :root[data-theme="dark"] .rb-hh__w--navy { color: #9cc0ff; }
 :root[data-theme="dark"] .rb-hh__w--green { color: #6fd17c; }
-:root[data-theme="dark"] .rb-hh__marquee { background: #222d40; }
-:root[data-theme="dark"] .rb-hh__line { color: #f6d98a; }
-:root[data-theme="dark"] .rb-hh__pause { background: #1a2333; color: #f6d98a; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .rb-hh__w--saffron { color: #ffb366; }
   :root:not([data-theme="light"]) .rb-hh__w--navy { color: #9cc0ff; }
   :root:not([data-theme="light"]) .rb-hh__w--green { color: #6fd17c; }
-  :root:not([data-theme="light"]) .rb-hh__marquee { background: #222d40; }
-  :root:not([data-theme="light"]) .rb-hh__line { color: #f6d98a; }
-  :root:not([data-theme="light"]) .rb-hh__pause { background: #1a2333; color: #f6d98a; }
 }
 
 /* పోస్టర్ అంకెలు ఎంపిక (తెలుగు ౧౨౩ / English 123) */
@@ -3599,6 +3577,15 @@ a.rb-user__row { text-decoration: none; }
 .rb-emoji-icon { display: inline-block; vertical-align: -0.18em; margin-inline-end: 0.3em; flex-shrink: 0; }
 .rb-emoji-icon:only-child { margin-inline-end: 0; }
 .rb-emoji-sq { display: inline-block; width: .9em; height: .9em; margin-inline-end: .35em; vertical-align: -0.1em; border-radius: 2px; }
+
+/* §open-source — /open-source పేజీ: telugu-akshara crate live demo */
+.rb-opensource__demo { margin-top: 12px; }
+.rb-opensource__label { display: block; font-weight: 700; margin-bottom: 8px; }
+.rb-opensource__textarea { width: 100%; box-sizing: border-box; min-height: 90px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--background); color: var(--foreground); font-size: 1.1rem; resize: vertical; }
+.rb-opensource__count { margin: 14px 0 8px; font-weight: 700; color: var(--primary); }
+.rb-opensource__chips li { font-size: 1.2rem; }
+.rb-opensource__error { margin-top: 14px; color: var(--primary); font-weight: 700; }
+.rb-opensource__footnote { margin-top: 28px; color: var(--foreground-muted, inherit); }
 
 /* ═══ గురించి: సాంకేతికత (TechStack) ═══ */
 .rb-techstack { display: grid; gap: 10px; }

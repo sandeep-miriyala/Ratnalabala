@@ -43,15 +43,9 @@ test.describe("పేరు పట్టీ (ప్రతి పేజీ పై
 });
 
 test.describe("ముంగిలి", () => {
-  test("ఉపశీర్షిక, పద్యం marquee ఆపవచ్చు", async ({ page }) => {
+  test("ఉపశీర్షిక కనిపిస్తుంది", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator(".rb-hh__sub")).toHaveText("చదవండి · వినండి · నేర్చుకోండి · పంచుకోండి");
-    const marquee = page.locator(".rb-hh__marquee");
-    await expect(marquee).toContainText("కలిసిపోయె తేట తెలుగునందు");
-    await expect(async () => {
-      await page.getByRole("button", { name: "పద్యం కదలిక ఆపు" }).click();
-      await expect(marquee).toHaveClass(/is-paused/, { timeout: 1000 });
-    }).toPass({ timeout: 10_000 });
   });
 
   test("సంగీతం బటన్: నొక్కితే మొదలు, మళ్ళీ నొక్కితే ఆగుతుంది", async ({ page }) => {

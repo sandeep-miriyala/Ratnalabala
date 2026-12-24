@@ -1,32 +1,24 @@
 "use client";
 
-import EmojiIcon from "@/app/components/EmojiIcon";
 /* ═══════════════════════════════════════════════════════════════
    ముంగిలి పై భాగం (మెనూ కిందే, చాట్ / క్లాసిక్ రెండింటిలోనూ)
 
    ┌ తాతగారు ┐  చదవండి · వినండి · నేర్చుకోండి · పంచుకోండి  [♪ సంగీతం]
    │ (ఎడమ    │  ━━━ కాషాయం ☸ ఆకుపచ్చ ━━━
-   │  మాత్రమే)│  « సంస్కృతంబులోని చక్కెర పాకంబు … »
+   │  మాత్రమే)│
    └─────────┘
    (త్రివర్ణ "రత్నాలబాల — పద్యాలవాల — భావాలమాల", గడియారం: పేరు పట్టీలో)
    [ గమనిక: "బొమ్మలతో తెలుగు" కదిలే బొమ్మల పట్టీ ఇక్కడ నుంచి Ratnalabala.tsx
      లోని దాని సొంత విభాగానికి మార్చాం — మొదటి చూపులో కనిపించేది ఎక్కువ
-     "పిల్లల ఆట"లా కాకుండా ఉండటానికి. ]
+     "పిల్లల ఆట"లా కాకుండా ఉండటానికి.
+     పద్యం కదిలే పట్టీ (marquee) తీసేశాం — అనవసరం అని అభిప్రాయం (2026-12). ]
 
    • శీర్షిక మూడు మాటలు త్రివర్ణంలో (కాషాయం · నీలం చక్రం · ఆకుపచ్చ)
-   • పద్యం ఎప్పుడూ కదులుతూ (marquee) — మౌస్ పెడితే / Tab తో ఆగుతుంది; కదలిక తగ్గించమన్నవారికి నిలకడగా
    ═══════════════════════════════════════════════════════════════ */
 
 import { useEffect, useRef, useState } from "react";
-import { Button, IconButton } from "@yuktishaalaa/yuktai/ui";
-import { MusicIcon, MusicOffIcon, PauseIcon, PlayIcon } from "@yuktishaalaa/yuktai/icons";
-
-const POEM = [
-  "ఉగ్గుపాలనుండి ఉయ్యాలలోననుండి",
-  "అమ్మ పాట పాడినట్టి భాష",
-  "తేనెవంటి మందు వీనులకును విందు",
-  "దేశభాషలందు తెలుగులెస్స!",
-];
+import { Button } from "@yuktishaalaa/yuktai/ui";
+import { MusicIcon, MusicOffIcon } from "@yuktishaalaa/yuktai/icons";
 
 /** అశోక చక్రం: 24 ఆకులు */
 function Chakra({ size = 22 }: { size?: number }) {
@@ -86,7 +78,6 @@ function MusicButton() {
 
 /** asH1: క్లాసిక్ రూపంలో పేజీ శీర్షిక (h1) ఇక్కడ — కనిపించేది పేరు పట్టీలో, ఇది screen reader కోసం */
 export default function HomeHero({ asH1 = false }: { asH1?: boolean }) {
-  const [paused, setPaused] = useState(false);
   return (
     <section className="rb-hh" aria-label="రత్నాలబాల పరిచయం">
       {asH1 && <h1 className="rb-sr-only">రత్నాలబాల జ్ఞానమాల — రత్నాలబాల, పద్యాలవాల, భావాలమాల</h1>}
@@ -101,26 +92,6 @@ export default function HomeHero({ asH1 = false }: { asH1?: boolean }) {
             <span className="rb-hh__band rb-hh__band--saffron" />
             <Chakra />
             <span className="rb-hh__band rb-hh__band--green" />
-          </div>
-
-          {/* పద్యం: ఎప్పుడూ కదులుతూ (రెండు సార్లు వరుసగా → అతుకు లేకుండా) */}
-          <div className={`rb-hh__marquee${paused ? " is-paused" : ""}`}>
-            <p className="rb-sr-only">{POEM.join(", ")}</p>
-            <div className="rb-hh__track" aria-hidden="true">
-              {[0, 1].map((k) => (
-                <span key={k} className="rb-hh__poem">
-                  {POEM.map((l) => (
-                    <span key={l} className="rb-hh__line">
-                      {l}
-                      <span className="rb-hh__sep"><EmojiIcon e="✿" /></span>
-                    </span>
-                  ))}
-                </span>
-              ))}
-            </div>
-            <IconButton size="small" className="rb-hh__pause" onClick={() => setPaused((v) => !v)} aria-pressed={paused} aria-label={paused ? "పద్యం కదలిక మొదలుపెట్టు" : "పద్యం కదలిక ఆపు"}>
-              {paused ? <PlayIcon size={16} /> : <PauseIcon size={16} />}
-            </IconButton>
           </div>
         </div>
 
