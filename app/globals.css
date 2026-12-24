@@ -1499,7 +1499,11 @@ body .rb-nav__bar {
 @media (min-width: 600px) { .rb-show-xs { display: none; } .rb-hide-xs { display: inline; } }
 
 .rb-nav__desktop,
-.rb-nav__compact-tools { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; flex-shrink: 0; }
+.rb-nav__compact-tools { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; flex-shrink: 0; }
+
+/* మెనూ పిల్స్ వరుస, యుటిలిటీ ఐకాన్ల గుంపు (అభిప్రాయం/❤/చాట్-క్లాసిక్/రంగు/మోడ్/లాగిన్) మధ్య కొంచెం
+   విడిగా కనిపించేలా — అన్నీ ఒకే వరుసలో నొక్కుకుపోయినట్టు కనిపించే సమస్యకు (2026-12 feedback) */
+.rb-nav__sep { width: 1px; align-self: stretch; margin-block: 10px; margin-inline: 2px; background: color-mix(in srgb, var(--background) 30%, transparent); flex-shrink: 0; }
 
 /* full → compact → ☰  (decided by measuring; "auto" = before measuring) */
 .rb-nav__bar[data-mode="drawer"] .rb-nav__desktop,
@@ -1514,7 +1518,7 @@ body .rb-nav__bar {
 
 /* Invisible copies used only for measuring */
 .rb-nav__measure { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
-.rb-nav__measure-inner { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; width: max-content; }
+.rb-nav__measure-inner { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; width: max-content; }
 
 /* Pills on the bar */
 body .rb-nav__pill {
@@ -1781,6 +1785,8 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-ask-hello p { margin: 0 auto; max-width: 600px; color: var(--muted-text); line-height: 1.8; }
 .rb-ask-title { margin: 0; font-size: 1.8rem; color: var(--foreground); }
 
+/* వెతుకుతుండగానే సూచనలు (autocomplete) కనిపించడానికి — ఫారం కిందే, position: relative (2026-12) */
+.rb-ask-form-wrap { position: relative; }
 .rb-ask-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px; border: 2px solid var(--border-strong); border-radius: 18px; background: var(--surface-elevated); }
 .rb-ask-form:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
 /* వెతుకు-పెట్టె 🔍 గుర్తు — టెక్స్ట్‌ఏరియా పక్కనే, నిలువుగా మధ్యలో (బహుళ వరుసలైనా మొదటి వరుసతో సరిపోయేలా) */
@@ -1794,6 +1800,16 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-ask-mic.is-on { background: var(--accent-light); color: var(--on-accent); border-color: var(--accent); }
 /* 🎤 తెలుగు/English వినే-భాష మార్చుకునే చిన్న బటన్ (translit.ts, 2026-12) */
 .rb-ask-voice-lang { width: 40px; min-height: 48px; border: 2px solid var(--border-strong); border-radius: 12px; background: var(--background); font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
+/* టైప్ చేస్తుండగానే సూచనలు (autocomplete) — ఫారం కింద తేలియాడే జాబితా (2026-12) */
+.rb-ask-suggest {
+  position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0; margin: 0; padding: 6px;
+  list-style: none; border: 2px solid var(--border-strong); border-radius: 14px; background: var(--surface-elevated);
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--foreground) 14%, transparent); max-height: 320px; overflow-y: auto;
+}
+.rb-ask-suggest li { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+.rb-ask-suggest li.is-active, .rb-ask-suggest li:hover { background: var(--accent-light); color: var(--on-accent); }
+.rb-ask-suggest__kind { flex: 0 0 auto; font-size: .8rem; font-weight: 700; opacity: .75; }
+.rb-ask-suggest__title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .rb-ask-voice-lang:disabled { opacity: .5; cursor: not-allowed; }
 .rb-ask-send { padding: 0 22px; border: 0; background: var(--primary); color: var(--background); font-size: 1.1rem; }
 .rb-ask-send:disabled { opacity: .6; cursor: not-allowed; }

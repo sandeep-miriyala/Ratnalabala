@@ -263,6 +263,9 @@ function DesktopNav({ compact, pathname, withFavorite }: { compact: boolean; pat
         </a>
       )}
 
+      {/* మెనూ పిల్స్ కి, కింది యుటిలిటీ ఐకాన్లకి మధ్య విడిగా కనిపించేలా ఒక చిన్న గీత (2026-12) */}
+      <span className="rb-nav__sep" aria-hidden="true" />
+
       {withFavorite && <ModuleFavoriteButton />}
       <StyleToggle compact={compact} />
       <NavColorPicker variant="bar" />

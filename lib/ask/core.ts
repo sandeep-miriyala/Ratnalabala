@@ -145,6 +145,15 @@ export function reply(index: Prepared[], question: string): Reply {
   return { kind, best: asItem(top.i), more, related: [], ...(otherKind ? { otherKind } : {}) };
 }
 
+/** టైప్ చేస్తుండగానే చూపే సూచనలు (autocomplete) — reply() కన్నా వదులుగా పోలుస్తుంది, ఒకటి కన్నా ఎక్కువ ఫలితాలు */
+export function suggest(index: Prepared[], question: string, limit = 6): Item[] {
+  const { words } = parse(question);
+  if (!words.length || !index.length) return [];
+  const scored = index.map((i) => ({ i, ...score(i, words) })).filter((r) => r.found > 0);
+  scored.sort((a, b) => b.found - a.found || b.score - a.score);
+  return scored.slice(0, limit).map((r) => asItem(r.i));
+}
+
 export const KIND_LABEL: Record<Kind, string> = { p: "పద్యం", s: "కథ", m: "సామెత", g: "మాల" };
 
 export function titleFor(q: string): string {

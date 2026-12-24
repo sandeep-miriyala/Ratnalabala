@@ -14,7 +14,7 @@ import EmojiIcon from "@/app/components/EmojiIcon";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { MALA_GROUPS } from "@/lib/malas";
-import { prepare, reply, titleFor, type Item, type Prepared } from "@/lib/ask/core";
+import { KIND_LABEL, prepare, reply, suggest, titleFor, type Item, type Prepared } from "@/lib/ask/core";
 import { expandQuery } from "@/lib/ask/translit";
 import { replyToSpec } from "@/lib/ask/cards";
 import AskCards from "./AskCards";
@@ -208,6 +208,21 @@ export default function RatnaChat() {
     setRemembers(saveChats(next));
   }, []);
 
+  // టైప్ చేస్తుండగానే సూచనలు (autocomplete) — ఇంగ్లీష్ అక్షరాలతో టైప్ చేసినా పనిచేసేలా expandQuery వాడతాం
+  const [suggestions, setSuggestions] = useState<Item[]>([]);
+  const [activeSug, setActiveSug] = useState(-1);
+  useEffect(() => {
+    const text = q.trim();
+    if (!text) { setSuggestions([]); setActiveSug(-1); return; }
+    let cancelled = false;
+    void loadIndex().then((ix) => {
+      if (cancelled) return;
+      setSuggestions(suggest(ix, expandQuery(text)));
+      setActiveSug(-1);
+    });
+    return () => { cancelled = true; };
+  }, [q]);
+
   async function ask(question: string) {
     const text = question.trim();
     if (!text || busy) return;
@@ -234,9 +249,26 @@ export default function RatnaChat() {
     e.preventDefault();
     void ask(q);
   }
+  function pickSuggestion(item: Item) {
+    setSuggestions([]);
+    setActiveSug(-1);
+    void ask(item.t);
+  }
   function keys(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (suggestions.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      const n = suggestions.length;
+      setActiveSug((i) => (e.key === "ArrowDown" ? (i + 1) % n : (i - 1 + n) % n));
+      return;
+    }
+    if (suggestions.length && e.key === "Escape") {
+      setSuggestions([]);
+      setActiveSug(-1);
+      return;
+    }
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
+      if (activeSug >= 0 && suggestions[activeSug]) { pickSuggestion(suggestions[activeSug]); return; }
       void ask(q);
     }
   }
@@ -250,6 +282,7 @@ export default function RatnaChat() {
   }
 
   const form = (
+    <div className="rb-ask-form-wrap">
     <form className={landing ? "rb-ask-form is-big" : "rb-ask-form"} onSubmit={submit}>
       {/* వెతుకు-పెట్టె అని మొదటి చూపులోనే తెలియాలని 🔍 (TCS Ultimatix లాంటి పోర్టల్ సెర్చ్ బార్ స్ఫూర్తితో, 2026-12) */}
       <span className="rb-ask-form__search-icon" aria-hidden="true"><EmojiIcon e="🔍" /></span>
@@ -257,8 +290,10 @@ export default function RatnaChat() {
       <textarea
         id="rb-ask-q" ref={input} lang="te" rows={landing ? 3 : 2} value={q} maxLength={300}
         onChange={(e) => setQ(e.target.value)} onKeyDown={keys} onFocus={() => void loadIndex()}
+        onBlur={() => window.setTimeout(() => setSuggestions([]), 100)}
         placeholder={voice.listening ? "వింటున్నాను… మాట్లాడండి" : "ఏదైనా అడగండి: పద్యం, కథ, సామెత, మాల…"}
-        aria-describedby="rb-ask-help"
+        aria-describedby="rb-ask-help" role="combobox" aria-autocomplete="list" aria-expanded={suggestions.length > 0}
+        aria-controls="rb-ask-suggest-list" aria-activedescendant={activeSug >= 0 ? `rb-ask-sug-${activeSug}` : undefined}
       />
       <div className="rb-ask-form__tools">
         {voice.supported && (
@@ -282,6 +317,21 @@ export default function RatnaChat() {
         <button type="submit" className="rb-ask-send" disabled={busy || !q.trim()}>{busy ? "వెతుకుతున్నాను…" : "అడగండి"}</button>
       </div>
     </form>
+    {suggestions.length > 0 && (
+      <ul id="rb-ask-suggest-list" role="listbox" aria-label="సూచనలు" className="rb-ask-suggest">
+        {suggestions.map((s, i) => (
+          <li
+            key={`${s.k}-${s.u}-${s.t}`} id={`rb-ask-sug-${i}`} role="option" aria-selected={i === activeSug}
+            className={i === activeSug ? "is-active" : undefined}
+            onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setActiveSug(i)} onClick={() => pickSuggestion(s)}
+          >
+            <span className="rb-ask-suggest__kind">{KIND_LABEL[s.k]}</span>
+            <span className="rb-ask-suggest__title">{s.t}</span>
+          </li>
+        ))}
+      </ul>
+    )}
+    </div>
   );
 
   const help = (
