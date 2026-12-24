@@ -17,6 +17,7 @@ import {
   type GameId,
   type Progress,
   type Question,
+  cycleQuestion,
   lettersQuestion,
   loadProgress,
   numbersQuestion,
@@ -27,10 +28,29 @@ import {
   GAMES_CHANGED,
 } from "@/app/components/games/kidsGames";
 
+/* సైకిల్ ఆట చిహ్నం — ప్యాకేజీలో లేదు కాబట్టి ఇక్కడే చిన్న SVG */
+function CycleIcon({ size = 34 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="5.5" cy="17.5" r="3.5" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="18.5" cy="17.5" r="3.5" stroke="currentColor" strokeWidth="1.8" />
+      <path
+        d="M5.5 17.5 10 8l6 0 2.5 9.5M10 8 8 10.5h5l3 7"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M8 10.5h7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const GAMES: { id: GameId; Icon: typeof ImageIcon; tone: string }[] = [
   { id: "pictures", Icon: ImageIcon, tone: "#c25e00" },
   { id: "letters", Icon: TextIcon, tone: "#0b5cad" },
   { id: "numbers", Icon: TrophyIcon, tone: "#0f7a1f" },
+  { id: "cycle", Icon: CycleIcon, tone: "#8a3ab8" },
 ];
 
 /* చిన్న శబ్దాలు (ఫైళ్ళు లేకుండా) */
@@ -73,7 +93,9 @@ function Play({ game, level, words, onDone, onBack }: { game: GameId; level: num
     if (game === "pictures") return picturesQuestion(level, words);
     if (game === "letters") return lettersQuestion(level);
     const w = words[Math.floor(Math.random() * words.length)];
-    return numbersQuestion(level, w?.image ?? "/icons/apple-touch-icon.png");
+    const img = w?.image ?? "/icons/apple-touch-icon.png";
+    if (game === "cycle") return cycleQuestion(level, img);
+    return numbersQuestion(level, img);
   }, [game, level, words]);
 
   const [index, setIndex] = useState(0);
@@ -131,6 +153,15 @@ function Play({ game, level, words, onDone, onBack }: { game: GameId; level: num
           <span key={i} className={i < index ? "is-done" : i === index ? "is-now" : ""} />
         ))}
       </div>
+
+      {game === "cycle" && (
+        <div className="rb-kg__road" aria-hidden="true">
+          <span className="rb-kg__road-track" />
+          <span className="rb-kg__road-bike" style={{ left: `${(index / Math.max(PER_LEVEL - 1, 1)) * 100}%` }}>
+            🚲
+          </span>
+        </div>
+      )}
 
       <p className="rb-kg__ask">{q.ask}</p>
 

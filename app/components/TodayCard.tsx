@@ -614,51 +614,59 @@ function Lesson({ poems, poemsLoading = false }: { poems: Poem[]; poemsLoading?:
           </>
         )}
 
-        {/* ── పంపండి ── */}
+        {/* ── పంపండి — ఒకే బటన్ ముఖ్యం (WhatsApp), మిగతావన్నీ "మరిన్ని ఎంపికలు" లో ముడిచి
+            (18 పోస్టర్లు, డౌన్‌లోడ్, వీడియో, అంకెల ఎంపిక — ఒకేసారి చూపిస్తే మొదటి చూపులో గందరగోళం) ── */}
         <footer className="rb-lesson__foot">
-          <div className="rb-digits" role="radiogroup" aria-label="పోస్టర్ ఎన్ని">
-            <span className="rb-digits__label">పోస్టర్:</span>
-            <button type="button" role="radio" aria-checked={posterMode === "3"} className="rb-digits__opt" onClick={() => choosePosterMode("3")}>
-              3 పేజీలు (కలిపి)
-            </button>
-            <button type="button" role="radio" aria-checked={posterMode === "18"} className="rb-digits__opt" onClick={() => choosePosterMode("18")}>
-              18 విడివిడిగా
-            </button>
-          </div>
-          {posterMode === "18" && (
-            <>
-              <button type="button" className="rb-today-btn rb-today-btn--wa" onClick={() => void runAll18("share18")} disabled={!!busy || !L}>
-                <ShareIcon size={20} aria-hidden="true" /> {busy === "share18" ? "తయారవుతోంది…" : "18 పోస్టర్లూ WhatsApp లో పంపండి"}
-              </button>
-              <button type="button" className="rb-today-btn" onClick={() => void runAll18("save18")} disabled={!!busy || !L}>
-                <DownloadIcon size={20} aria-hidden="true" /> {busy === "save18" ? "తయారవుతోంది…" : "18 పోస్టర్లూ డౌన్‌లోడ్"}
-              </button>
-              <p className="rb-lesson__hint">ఒక్కటే కావాలంటే ఆ వరుసలో 📥 పోస్టర్ నొక్కండి.</p>
-            </>
-          )}
-          <div className="rb-digits" role="radiogroup" aria-label="పోస్టర్‌లో అంకెలు">
-            <span className="rb-digits__label">పోస్టర్ అంకెలు:</span>
-            <button type="button" role="radio" aria-checked={digits === "te"} className="rb-digits__opt" onClick={() => chooseDigits("te")}>
-              తెలుగు ౧ ౨ ౩
-            </button>
-            <button type="button" role="radio" aria-checked={digits === "en"} className="rb-digits__opt" onClick={() => chooseDigits("en")}>
-              English 1 2 3
-            </button>
-          </div>
-          {posterMode === "3" && (
-            <>
-              <button type="button" className="rb-today-btn rb-today-btn--wa" onClick={() => run("share")} disabled={!!busy || !L}>
-                <ShareIcon size={20} aria-hidden="true" /> {busy === "share" ? "తయారవుతోంది…" : "పోస్టర్ WhatsApp లో పంపండి"}
-              </button>
-              <button type="button" className="rb-today-btn" onClick={() => run("save")} disabled={!!busy || !L}>
-                <DownloadIcon size={20} aria-hidden="true" /> డౌన్‌లోడ్
-              </button>
-            </>
-          )}
-          <button type="button" className="rb-today-btn" onClick={() => void makeVideo()} disabled={!!busy || !L} aria-busy={busy === "video"}>
-            <MovieIcon size={20} aria-hidden="true" /> {busy === "video" ? `వీడియో ${progress ? pctText(progress.pct) : ""}` : "వీడియో (మాటతో)"}
+          <button
+            type="button"
+            className="rb-today-btn rb-today-btn--wa"
+            onClick={() => (posterMode === "18" ? void runAll18("share18") : run("share"))}
+            disabled={!!busy || !L}
+          >
+            <ShareIcon size={20} aria-hidden="true" />{" "}
+            {busy === "share" || busy === "share18" ? "తయారవుతోంది…" : "ఈ రోజు పాఠం WhatsApp లో పంపండి"}
           </button>
-          <span className="rb-lesson__font">పోస్టర్ ఫాంట్: {font.label} (రోజుకొక ఫాంట్)</span>
+
+          <details className="rb-fold rb-lesson__more-opts">
+            <summary>మరిన్ని ఎంపికలు (డౌన్‌లోడ్, వీడియో, పోస్టర్ రూపం)</summary>
+            <div className="rb-lesson__more-opts-body">
+              <div className="rb-digits" role="radiogroup" aria-label="పోస్టర్ ఎన్ని">
+                <span className="rb-digits__label">పోస్టర్:</span>
+                <button type="button" role="radio" aria-checked={posterMode === "3"} className="rb-digits__opt" onClick={() => choosePosterMode("3")}>
+                  3 పేజీలు (కలిపి)
+                </button>
+                <button type="button" role="radio" aria-checked={posterMode === "18"} className="rb-digits__opt" onClick={() => choosePosterMode("18")}>
+                  18 విడివిడిగా
+                </button>
+              </div>
+              {posterMode === "18" && (
+                <>
+                  <button type="button" className="rb-today-btn" onClick={() => void runAll18("save18")} disabled={!!busy || !L}>
+                    <DownloadIcon size={20} aria-hidden="true" /> {busy === "save18" ? "తయారవుతోంది…" : "18 పోస్టర్లూ డౌన్‌లోడ్"}
+                  </button>
+                  <p className="rb-lesson__hint">ఒక్కటే కావాలంటే ఆ వరుసలో 📥 పోస్టర్ నొక్కండి.</p>
+                </>
+              )}
+              {posterMode === "3" && (
+                <button type="button" className="rb-today-btn" onClick={() => run("save")} disabled={!!busy || !L}>
+                  <DownloadIcon size={20} aria-hidden="true" /> డౌన్‌లోడ్
+                </button>
+              )}
+              <div className="rb-digits" role="radiogroup" aria-label="పోస్టర్‌లో అంకెలు">
+                <span className="rb-digits__label">పోస్టర్ అంకెలు:</span>
+                <button type="button" role="radio" aria-checked={digits === "te"} className="rb-digits__opt" onClick={() => chooseDigits("te")}>
+                  తెలుగు ౧ ౨ ౩
+                </button>
+                <button type="button" role="radio" aria-checked={digits === "en"} className="rb-digits__opt" onClick={() => chooseDigits("en")}>
+                  English 1 2 3
+                </button>
+              </div>
+              <button type="button" className="rb-today-btn" onClick={() => void makeVideo()} disabled={!!busy || !L} aria-busy={busy === "video"}>
+                <MovieIcon size={20} aria-hidden="true" /> {busy === "video" ? `వీడియో ${progress ? pctText(progress.pct) : ""}` : "వీడియో (మాటతో)"}
+              </button>
+              <span className="rb-lesson__font">పోస్టర్ ఫాంట్: {font.label} (రోజుకొక ఫాంట్)</span>
+            </div>
+          </details>
         </footer>
         {progress && (
           <div className="rb-vprog" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.pct} aria-valuetext={`${progress.pct} శాతం — ${progress.step}`}>

@@ -4,7 +4,7 @@
 import { GUNINTA_MARKS, GUNINTA_SWARALU, GUNINTA_VYANJANALU } from "@/data/bhashaMala";
 import { numberToTelugu, toTeluguDigits } from "@/lib/teluguNumbers";
 
-export type GameId = "pictures" | "letters" | "numbers";
+export type GameId = "pictures" | "letters" | "numbers" | "cycle";
 
 export type Choice = { key: string; text?: string; image?: string };
 export type Question = {
@@ -42,6 +42,11 @@ export const GAME_INFO: Record<GameId, { title: string; intro: string; levels: s
     title: "అంకెలతో ఆట",
     intro: "లెక్కపెట్టండి, తెలుగు అంకెలు నేర్చుకోండి",
     levels: ["లెక్కపెట్టండి 1–5", "లెక్కపెట్టండి 1–10", "1 → ౧ (1–20)", "విని అంకె (1–50)", "అంకె → మాట (1–100)"],
+  },
+  cycle: {
+    title: "సైకిల్ ఆట",
+    intro: "తొక్కుతూ తొక్కుతూ — అక్షరాలు, అంకెలు కలిపి సాధన",
+    levels: ["సులభం", "కొంచెం వేగం", "మిశ్రమం", "వేగం పెరిగింది", "పూర్తి ప్రయాణం"],
   },
 };
 
@@ -134,6 +139,11 @@ export function numbersQuestion(level: number, countImage: string): Question {
     answer: String(n),
     say: numberToTelugu(n),
   };
+}
+
+/* ── సైకిల్ ఆట: ప్రతి సరైన జవాబు ఒక తొక్కు — అక్షరాలు, అంకెలు కలిపి ── */
+export function cycleQuestion(level: number, countImage: string): Question {
+  return rnd(2) === 0 ? lettersQuestion(level) : numbersQuestion(level, countImage);
 }
 
 export function starsFor(score: number): number {

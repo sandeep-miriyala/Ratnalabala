@@ -12,11 +12,9 @@ import TodayCard from "@/app/components/TodayCard";
 import PictureStrip from "@/app/components/PictureStrip";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BookIcon, CalendarIcon, ChatIcon, GridIcon, ImageIcon, InfoIcon, QuoteIcon } from "@yuktishaalaa/yuktai/icons";
-import { Button, Collapse } from "@yuktishaalaa/yuktai/ui";
+import { BookIcon, CalendarIcon, ChatIcon, GridIcon, ImageIcon, QuoteIcon } from "@yuktishaalaa/yuktai/icons";
+import { Button } from "@yuktishaalaa/yuktai/ui";
 import type { SvgIconComponent } from "@yuktishaalaa/yuktai/ui";
-import { ExpandMoreRounded as ExpandMoreRoundedIcon } from "@/lib/yuktai-icons";
-import { ExpandLessRounded as ExpandLessRoundedIcon } from "@/lib/yuktai-icons";
 import { AutoStoriesTwoTone as AutoStoriesTwoToneIcon } from "@/lib/yuktai-icons";
 import { HeadphonesTwoTone as HeadphonesTwoToneIcon } from "@/lib/yuktai-icons";
 import { SchoolTwoTone as SchoolTwoToneIcon } from "../../lib/yuktai-icons";
@@ -92,21 +90,6 @@ function SectionHead({ id, kicker, children }: { id: string; kicker?: string; ch
   );
 }
 
-function Toggle({ open, onClick, icon, children, controls }: { open: boolean; onClick: () => void; icon?: React.ReactNode; children: React.ReactNode; controls: string }) {
-  return (
-    <Button
-      onClick={onClick}
-      aria-expanded={open}
-      aria-controls={controls}
-      startIcon={icon}
-      endIcon={open ? <ExpandLessRoundedIcon /> : <ExpandMoreRoundedIcon />}
-      className="rb-btn rb-btn--quiet rb-btn--sm"
-    >
-      {children}
-    </Button>
-  );
-}
-
 /* ═══════════════════════════════════════════════════════════════ */
 
 /* ─── అంకెలు: కనిపించగానే 0 నుంచి లెక్కపెడతాయి (motion తగ్గించమన్నవారికి నేరుగా అంకె) ─── */
@@ -175,12 +158,26 @@ const HERO_TILES = [
   { Icon: ImageIcon, name: "రోజూ పోస్టర్", line: "WhatsApp లో పంపండి", href: "#today-h" },
 ] as const;
 
+type HomeTab = "today" | "malas" | "kids" | "about";
+const HOME_TABS: { id: HomeTab; label: string }[] = [
+  { id: "today", label: "ఈ రోజు పాఠం" },
+  { id: "malas", label: "మాలలు" },
+  { id: "kids", label: "పిల్లల కోసం" },
+  { id: "about", label: "గురించి" },
+];
+
 export default function RatnalabalaHighlights({ poets, hideHero = false }: { poets?: React.ReactNode; hideHero?: boolean }) {
   const [poems, setPoems] = useState<Poem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pick, setPick] = useState(0);
-  const [aboutOpen, setAboutOpen] = useState(false);
+  /* లాండింగ్ పేజీ గందరగోళంగా ఉండకూడదని — అన్నీ ఒకేసారి పేజీ నిండా కాకుండా, ట్యాబ్‌లుగా */
+  const [tab, setTab] = useState<HomeTab>("today");
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const goTab = (t: HomeTab) => {
+    setTab(t);
+    window.setTimeout(() => tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  };
 
   useEffect(() => {
     let alive = true;
@@ -240,10 +237,10 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
           </ul>
 
           <div className="rb-row rb-row--center rb-row--stack-xs rb-hero__actions">
-            <Button component="a" href="#today-h" className="rb-btn rb-btn--ink rb-btn--lg">
+            <Button onClick={() => goTab("today")} className="rb-btn rb-btn--ink rb-btn--lg">
               <BookIcon size={20} aria-hidden="true" /> ఈ రోజు పాఠం
             </Button>
-            <Button component="a" href="#malas-title" className="rb-btn rb-btn--outline rb-btn--lg">
+            <Button onClick={() => goTab("malas")} className="rb-btn rb-btn--outline rb-btn--lg">
               <GridIcon size={20} aria-hidden="true" /> అన్ని మాలలు
             </Button>
           </div>
@@ -251,46 +248,66 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
       </header>
       )}
 
-      {/* ═══════════ 2. ఈ రోజు తెలుగు నేర్చుకుందాం (పాఠం + WhatsApp పోస్టర్) ═══════════ */}
-      <TodayCard poems={poems} poemsLoading={loading} />
-
-      {/* ═══════════ 2బి. ఒక్క చూపులో ఎంత ఉందో — అంకెలు ═══════════ */}
+      {/* ═══════════ 2బి. ఒక్క చూపులో ఎంత ఉందో — అంకెలు (ఎప్పుడూ కనిపిస్తాయి, ట్యాబ్‌లతో సంబంధం లేకుండా) ═══════════ */}
       <CountUpStats />
 
-      <div className="rb-container">
-        {/* ═══════════ 3. అన్ని మాలలు — గుంపులు + పలకలు ═══════════ */}
-        <section className="rb-section" aria-labelledby="malas-title">
-          <SectionHead id="malas-title" kicker={`${MALA_COUNT} మాలలు — ఏది కావాలో నొక్కండి`}>
-            మాలలు అన్వేషించండి
-          </SectionHead>
+      {/* ═══════════ 3. ముఖ్య భాగం — ఒకేసారి అంతా చూపిస్తే గందరగోళం కాబట్టి ట్యాబ్‌లుగా:
+          ఈ రోజు పాఠం · మాలలు · పిల్లల కోసం · గురించి. కింద ఒక్కటే విభాగం కనిపిస్తుంది. ═══════════ */}
+      <div className="rb-container" ref={tabsRef}>
+        <div className="rb-hometabs" role="tablist" aria-label="ముంగిలి విభాగాలు">
+          {HOME_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`hometab-${t.id}`}
+              aria-selected={tab === t.id}
+              aria-controls={`homepanel-${t.id}`}
+              className={`rb-hometabs__tab${tab === t.id ? " is-active" : ""}`}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
 
-          {/* సరళంగా: మొదటి 3 గుంపులు నేరుగా కనిపిస్తాయి; మిగతావి "మరిన్ని" లో — అన్నీ ఒకేసారి చూపిస్తే గందరగోళం */}
-          <MalaGroupList groups={MALA_GROUPS_FIRST} />
-          {MALA_GROUPS_REST.length > 0 && (
-            <details className="rb-fold">
-              <summary>మరిన్ని మాలలు చూడండి ({MALA_GROUPS_REST_COUNT})</summary>
-              <MalaGroupList groups={MALA_GROUPS_REST} />
-            </details>
-          )}
-        </section>
-
-        {/* ═══════════ 3బి. పిల్లల కోసం బొమ్మలు — దీని సొంత విభాగంలో (ముందు hero లో ఉండేది).
-            PictureStrip లోపలే దాని h2 ఉంది, కాబట్టి ఇక్కడ వేరే SectionHead వద్దు (రెండు శీర్షికలు వద్దు). */}
-        <section className="rb-section" aria-label="చిన్నారుల కోసం బొమ్మలతో తెలుగు">
-          <PictureStrip />
-        </section>
-
-        {/* ═══════════ 4. ప్రాజెక్ట్ గురించి (ముడిచి) ═══════════ */}
-        <section className="rb-about rb-section" aria-label="ప్రాజెక్ట్ గురించి">
-          <div className="rb-row rb-row--center">
-            <Toggle open={aboutOpen} onClick={() => setAboutOpen((v) => !v)} controls="about-panel">
-              <InfoIcon size={18} aria-hidden="true" /> {aboutOpen ? "తక్కువగా చూపించు" : "ప్రాజెక్ట్ గురించి పూర్తిగా"}
-            </Toggle>
+        {tab === "today" && (
+          <div role="tabpanel" id="homepanel-today" aria-labelledby="hometab-today">
+            <TodayCard poems={poems} poemsLoading={loading} />
           </div>
+        )}
 
-          <Collapse in={aboutOpen} timeout={200} unmountOnExit>
+        {tab === "malas" && (
+          <section className="rb-section" role="tabpanel" id="homepanel-malas" aria-labelledby="hometab-malas">
+            <SectionHead id="malas-title" kicker={`${MALA_COUNT} మాలలు — ఏది కావాలో నొక్కండి`}>
+              మాలలు అన్వేషించండి
+            </SectionHead>
+
+            {/* సరళంగా: మొదటి 3 గుంపులు నేరుగా కనిపిస్తాయి; మిగతావి "మరిన్ని" లో — అన్నీ ఒకేసారి చూపిస్తే గందరగోళం */}
+            <MalaGroupList groups={MALA_GROUPS_FIRST} />
+            {MALA_GROUPS_REST.length > 0 && (
+              <details className="rb-fold">
+                <summary>మరిన్ని మాలలు చూడండి ({MALA_GROUPS_REST_COUNT})</summary>
+                <MalaGroupList groups={MALA_GROUPS_REST} />
+              </details>
+            )}
+          </section>
+        )}
+
+        {tab === "kids" && (
+          /* PictureStrip లోపలే దాని h2 ఉంది, కాబట్టి ఇక్కడ వేరే SectionHead వద్దు (రెండు శీర్షికలు వద్దు). */
+          <section className="rb-section" role="tabpanel" id="homepanel-kids" aria-labelledby="hometab-kids">
+            <PictureStrip />
+            <p className="rb-row rb-row--center" style={{ marginTop: 14 }}>
+              <Link href="/aatalu" className="rb-btn rb-btn--outline">అన్ని ఆటలు చూడండి →</Link>
+            </p>
+          </section>
+        )}
+
+        {tab === "about" && (
+          <section className="rb-about rb-section" role="tabpanel" id="homepanel-about" aria-labelledby="hometab-about">
             {/* సరళంగా: ఏమిటి · ఎవరిది · ఏమున్నాయి · మా మాట · కృతజ్ఞతలు */}
-            <div id="about-panel" className="rb-panel rb-about-simple">
+            <div className="rb-panel rb-about-simple">
               <dl className="rb-about-list">
                 <div>
                   <dt>ఇది ఏమిటి?</dt>
@@ -322,8 +339,8 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
                 </div>
               </dl>
             </div>
-          </Collapse>
-        </section>
+          </section>
+        )}
       </div>
     </div>
   );

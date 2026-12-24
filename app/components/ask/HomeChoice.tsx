@@ -19,8 +19,10 @@ export default function HomeChoice({ poets }: { poets: React.ReactNode }) {
     );
   return (
     <>
-      {/* మొదట అసలు పని: అడిగే పెట్టె. తర్వాత బొమ్మల పట్టీ (HomeHero) */}
+      {/* మొదట అసలు పని: అడిగే పెట్టె. తర్వాత బొమ్మల పట్టీ (HomeHero)
+          ఒక్క వాక్యం: ఈ సైట్ ఏమిటో చాట్ రూపంలో కూడా మొదటి చూపులోనే తెలియాలి */}
       <div className="rb-container rb-ask-wrap rb-ask-wrap--first">
+        <p className="rb-ask-intro">తెలుగు నేర్చుకోవడానికి ఉచిత వేదిక — ఇక్కడ ప్రశ్న అడగండి, లేదా కింద మాలలు/ఆటలు ఎంచుకోండి.</p>
         <RatnaChat />
       </div>
       <HomeHero />

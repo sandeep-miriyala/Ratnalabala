@@ -3033,6 +3033,19 @@ a.rb-user__row { text-decoration: none; }
 }
 /* ముంగిలి: అడిగే పెట్టె మొదట */
 .rb-ask-wrap--first { padding-top: 18px; }
+/* చాట్ రూపంలో పెట్టె పైన ఒక్క వాక్యం — ఇది ఏమిటో మొదటి చూపులోనే */
+.rb-ask-intro { margin: 0 0 10px; text-align: center; color: var(--muted-text); font-size: .98rem; }
+
+/* ముంగిలి ముఖ్య భాగం ట్యాబ్‌లు — ఈ రోజు పాఠం / మాలలు / పిల్లల కోసం / గురించి */
+.rb-hometabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 18px 0 14px; padding-bottom: 10px; border-bottom: 2px solid var(--border); }
+.rb-hometabs__tab { min-height: 44px; padding: 8px 18px; border: 2px solid transparent; border-radius: 999px; background: transparent; color: var(--muted-text); font: inherit; font-weight: 800; font-size: .98rem; cursor: pointer; }
+.rb-hometabs__tab:hover { background: var(--surface); color: var(--foreground); }
+.rb-hometabs__tab.is-active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.rb-hometabs__tab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+@media (max-width: 480px) {
+  .rb-hometabs { gap: 4px; }
+  .rb-hometabs__tab { padding: 6px 12px; font-size: .9rem; }
+}
 
 /* ═══ నా పేజీ (/naa-peji) ═══ */
 .rb-me { max-width: 980px; padding-block: 24px 56px; }
@@ -3176,6 +3189,12 @@ a.rb-user__row { text-decoration: none; }
 :root[data-theme="dark"] .rb-kg__game { background: #17202e; }
 :root[data-theme="dark"] .rb-kg__choice.is-right { background: #173b20; color: #a8f0b4; }
 :root[data-theme="dark"] .rb-kg__choice.is-wrong { background: #3b1a17; }
+
+/* సైకిల్ ఆట — ప్రశ్నకు ప్రశ్నకు ముందుకు తొక్కే రోడ్డు */
+.rb-kg__road { position: relative; width: 100%; max-width: 480px; height: 34px; }
+.rb-kg__road-track { position: absolute; inset-inline: 0; top: 50%; height: 4px; transform: translateY(-50%); border-radius: 999px; background: repeating-linear-gradient(90deg, var(--border-strong) 0 10px, transparent 10px 20px); }
+.rb-kg__road-bike { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 1.6rem; transition: left .5s ease; }
+@media (prefers-reduced-motion: reduce) { .rb-kg__road-bike { transition: none; } }
 
 /* ═══ అంకెలమాల (/ankelamala) ═══ */
 .rb-num { max-width: 900px; padding-block: 20px 56px; display: grid; gap: 16px; }
