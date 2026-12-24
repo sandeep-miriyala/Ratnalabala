@@ -90,9 +90,8 @@ export default function HomeHero({ asH1 = false }: { asH1?: boolean }) {
   return (
     <section className="rb-hh" aria-label="రత్నాలబాల పరిచయం">
       {asH1 && <h1 className="rb-sr-only">రత్నాలబాల జ్ఞానమాల — రత్నాలబాల, పద్యాలవాల, భావాలమాల</h1>}
+      {/* తాతగారి బొమ్మ ఇక్కడ నుంచి మెనూ పట్టీ ఎడమవైపుకు తరలించాం — Navbar.tsx/.rb-nav__kavi (2026-12) */}
       <div className="rb-hh__inner">
-        <img src="/kavi-hero.webp" alt="" width={240} height={360} className="rb-hh__kavi rb-hh__kavi--l" decoding="async" fetchPriority="low" />
-
         <div className="rb-hh__mid">
           <div className="rb-hh__row">
             <p className="rb-hh__sub">చదవండి · వినండి · నేర్చుకోండి · పంచుకోండి</p>

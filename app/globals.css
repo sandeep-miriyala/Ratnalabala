@@ -1480,7 +1480,10 @@ body .rb-nav__bar {
 @media (min-width: 600px) { body .rb-nav__bar { padding-inline: 16px; } }
 @media (min-width: 900px) { body .rb-nav__bar { min-height: 64px; padding-inline: 24px; } }
 
-.rb-nav__brand { display: inline-flex; align-items: center; min-height: 44px; flex-shrink: 1; min-width: 0; color: var(--background); }
+.rb-nav__brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; flex-shrink: 1; min-width: 0; color: var(--background); }
+/* తాతగారి (కవి) బొమ్మ — ముంగిలి హీరో విభాగం నుంచి మెనూ పట్టీ ఎడమవైపుకు తరలించాం (2026-12):
+   పెద్ద తెరలో పేరు టెక్స్ట్ దాక్కున్నా ఈ చిన్న బొమ్మ ఎప్పుడూ కనిపిస్తుంది */
+.rb-nav__kavi { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; object-position: top center; flex-shrink: 0; background: #fff; }
 
 .rb-nav__brand-text {
   display: block;
@@ -2290,7 +2293,9 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 .rb-hero__center { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .rb-hero--simple .rb-hero__title { margin: 4px 0 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 .4em; }
 .rb-hero--simple .rb-hero__title-sub { display: inline; }
-.rb-hero--simple .rb-hero__lead { max-width: 640px; margin: 0; }
+.rb-hero--simple .rb-hero__lead { max-width: 56em; margin: 0; }
+/* ఒకే లైన్‌లో (2026-12): ఇరుకైన max-width వల్ల రెండు లైన్లుగా విరిగేది — వెడల్పు ఉంటే ఒకే లైన్ */
+@media (min-width: 760px) { .rb-hero--simple .rb-hero__lead { white-space: nowrap; font-size: clamp(.95rem, .7rem + .6vw, 1.2rem); } }
 .rb-hero--simple .rb-hero__actions { margin-top: 6px; }
 
 .rb-countup { padding-block: 8px 20px; }
@@ -2504,8 +2509,9 @@ p.rb-tclock-pop__en { font-size: .82rem; color: #5b6475; }
 :root[data-theme="dark"] .rb-tclock__day, :root[data-theme="dark"] .rb-brand__speed { color: #c7d2e2; }
 :root[data-theme="dark"] .rb-tclock:hover { background: #1a2333; }
 /* పేరు పట్టీ ఇప్పుడు పైనే ఉంది: మెనూ పట్టీలోని చిన్న పేరు అక్కర్లేదు (ఫోన్‌లో ☰ పక్కన ఉంచుతాం) */
-/* పెద్ద తెరలో పేరు పైన పట్టీలో ఉంది: మెనూ పట్టీలో రెండోసారి వద్దు — ఆ చోటు మెనూ గుంపులకే */
-@media (min-width: 900px) { .rb-brand ~ header .rb-nav__brand { display: none; } }
+/* పెద్ద తెరలో పేరు పైన పట్టీలో ఉంది: మెనూ పట్టీలో అక్షరాలు రెండోసారి వద్దు — ఆ చోటు మెనూ గుంపులకే.
+   తాతగారి బొమ్మ (.rb-nav__kavi) మాత్రం అక్కడే ఉంచుతాం — టెక్స్ట్ మాత్రమే దాక్కుంటుంది (2026-12) */
+@media (min-width: 900px) { .rb-brand ~ header .rb-nav__brand-text { display: none; } }
 
 /* ═══ ▶ సహాయం వీడియో: పక్కన తేలే చిన్న బటన్ (ప్రతి పేజీలో) ═══ */
 .rb-help { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 1200; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
@@ -2533,17 +2539,24 @@ p.rb-tclock-pop__en { font-size: .82rem; color: #5b6475; }
 
 /* ═══ FOOTER: పేజీ చివర, మూడు గుంపుల లింకులు ═══ */
 .rb-foot { margin-top: 24px; background: var(--secondary); color: #e8eef7; border-top: 5px solid var(--accent); }
-.rb-foot__nav { max-width: 1200px; margin: 0 auto; padding: 8px 12px 4px; }
-.rb-foot__nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
-footer.rb-foot .rb-foot__nav a { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 2px 10px; border-radius: 999px; color: #fff; text-decoration: none; font-weight: 700; font-size: .92rem; }
-footer.rb-foot .rb-foot__nav a:hover { background: rgba(255, 255, 255, .12); color: var(--accent-light); }
 .rb-foot a:focus-visible { outline: 3px solid var(--accent-light); outline-offset: 2px; border-radius: 6px; }
-.rb-foot__bottom { max-width: 1200px; margin: 0 auto; padding: 6px 12px 0; border-top: 1px solid rgba(255, 255, 255, .2); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; justify-content: center; font-size: .8rem; color: #cfdbec; }
-.rb-foot__bottom > * { display: inline-flex; align-items: center; gap: 5px; }
-footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.rb-foot__bottom {
+  max-width: 1200px; margin: 0 auto; padding: 10px 12px; display: grid;
+  grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px 14px;
+  font-size: .8rem; color: #cfdbec;
+}
+.rb-foot__meta { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 14px; justify-self: end; text-align: right; }
+.rb-foot__meta > * { display: inline-flex; align-items: center; gap: 5px; }
+.rb-foot__left { display: flex; align-items: center; justify-self: start; }
+.rb-foot__today-center { display: flex; justify-content: center; justify-self: center; }
+.rb-foot__today, .rb-foot__deployed { margin: 0; display: inline-flex; align-items: center; gap: 5px; color: #cfdbec; opacity: .9; }
+.rb-foot__deployed { font-size: .75rem; opacity: .75; }
+@media (max-width: 640px) {
+  .rb-foot__bottom { grid-template-columns: 1fr; text-align: center; }
+  .rb-foot__left, .rb-foot__today-center, .rb-foot__meta { justify-self: center; justify-content: center; text-align: center; }
+}
 :root[data-theme="dark"] .rb-foot { background: #0f2340; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rb-foot { background: #0f2340; } }
-@media print { .rb-foot__nav { display: none; } }
 /* =========================================================
    Ratnalabala – Cartoon Telugu Learning
    Append this section to app/globals.css
@@ -2712,8 +2725,7 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
    గమనిక: ఇది పైన ఉన్న పేరు పట్టీ (BrandBanner) లాగే వేరే "బ్యానర్ పెట్టె"లా కనిపించకూడదు —
    అందుకే సొంత నేపథ్యం/అంచు/నీడ లేవు; సాధారణ పేజీ నేపథ్యంలోనే, ఒకే కొనసాగింపుగా కనిపిస్తుంది. */
 .rb-hh { position: relative; z-index: 1; }
-.rb-hh__inner { max-width: 1080px; margin: 0 auto; padding: 6px 16px 4px; display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 16px; }
-.rb-hh__kavi { width: 100%; height: auto; display: block; mix-blend-mode: multiply; align-self: center; }
+.rb-hh__inner { max-width: 1080px; margin: 0 auto; padding: 6px 16px 4px; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 16px; }
 .rb-hh__mid { min-width: 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .rb-hh__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; }
 .rb-hh__music { border-radius: 999px !important; font-family: inherit !important; font-weight: 700 !important; }
@@ -2744,13 +2756,13 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
 .rb-hh__marquee .rb-hh__pause { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 1px solid #e0a100; background: #fff8e7; color: #6e4300; }
 .rb-hh__pause:focus-visible { outline: 3px solid var(--focus-ring, #173d6e); outline-offset: 2px; }
 @media (max-width: 720px) {
-  .rb-hh__inner { grid-template-columns: 64px minmax(0, 1fr) 64px; padding: 6px 8px 4px; gap: 6px; }
+  .rb-hh__inner { padding: 6px 8px 4px; gap: 6px; }
   .rb-hh__title { flex-direction: column; gap: 0; font-size: 1.45rem; }
   .rb-hh__dash { display: none; }
 }
-/* phone: గడియారం, పద్యం పూర్తి వెడల్పులో; కవి బొమ్మలు శీర్షిక పక్కనే */
+/* phone: గడియారం, పద్యం పూర్తి వెడల్పులో */
 @media (max-width: 720px) {
-  .rb-hh__inner { grid-template-columns: 52px minmax(0, 1fr); gap: 6px; padding-inline: 8px; }
+  .rb-hh__inner { gap: 6px; padding-inline: 8px; }
   .rb-hh__sub { font-size: .8rem; white-space: nowrap; }
   .rb-hh__row { gap: 4px 8px; }
 }
@@ -2765,7 +2777,6 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
 :root[data-motion="off"] .rb-hh__poem + .rb-hh__poem { display: none; }
 :root[data-motion="off"] .rb-hh__w, :root[data-motion="off"] .rb-hh__chakra { animation: none; }
 /* చీకటి మోడ్ */
-:root[data-theme="dark"] .rb-hh__kavi { mix-blend-mode: normal; border-radius: 14px; }
 :root[data-theme="dark"] .rb-hh__w--saffron { color: #ffb366; }
 :root[data-theme="dark"] .rb-hh__w--navy { color: #9cc0ff; }
 :root[data-theme="dark"] .rb-hh__w--green { color: #6fd17c; }
@@ -2773,7 +2784,6 @@ footer.rb-foot .rb-foot__bottom a { color: #fff; text-decoration: underline; tex
 :root[data-theme="dark"] .rb-hh__line { color: #f6d98a; }
 :root[data-theme="dark"] .rb-hh__pause { background: #1a2333; color: #f6d98a; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .rb-hh__kavi { mix-blend-mode: normal; border-radius: 14px; }
   :root:not([data-theme="light"]) .rb-hh__w--saffron { color: #ffb366; }
   :root:not([data-theme="light"]) .rb-hh__w--navy { color: #9cc0ff; }
   :root:not([data-theme="light"]) .rb-hh__w--green { color: #6fd17c; }
@@ -3480,11 +3490,6 @@ a.rb-user__row { text-decoration: none; }
 :root[data-theme="dark"] .ad-table th { background: #1d2a3d; }
 
 /* ═══ అడుగు భాగం: ప్రాజెక్టు గురించి ═══ */
-.rb-foot__about { max-width: 900px; margin: 0 auto 18px; padding: 0 16px 16px; text-align: center; border-bottom: 1px solid rgba(255, 255, 255, .18); }
-.rb-foot__about h2 { margin: 0 0 6px; font-size: 1.1rem; color: #f2c14e; }
-.rb-foot__about p { margin: 0 auto 8px; max-width: 760px; line-height: 1.8; opacity: .95; }
-.rb-foot__more { font-weight: 800; color: #f2c14e !important; }
-.rb-foot__admin { opacity: .7; }
 
 /* ═══ గురించి (/gurinchi) ═══ */
 .rb-about { max-width: 900px; padding-block: 24px 56px; line-height: 1.8; }

@@ -12,7 +12,7 @@ import TodayCard from "@/app/components/TodayCard";
 import PictureStrip from "@/app/components/PictureStrip";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BookIcon, CalendarIcon, ChatIcon, GridIcon, ImageIcon, QuoteIcon } from "@yuktishaalaa/yuktai/icons";
+import { BookIcon, GridIcon } from "@yuktishaalaa/yuktai/icons";
 import { Button } from "@yuktishaalaa/yuktai/ui";
 import type { SvgIconComponent } from "@yuktishaalaa/yuktai/ui";
 import { AutoStoriesTwoTone as AutoStoriesTwoToneIcon } from "@/lib/yuktai-icons";
@@ -148,15 +148,9 @@ function CountUpStats() {
 }
 
 /** hideHero: ముఖ పేజీ "చాట్" రూపంలో పైన ప్రశ్న పెట్టె ఉంటుంది, అందుకే పెద్ద శీర్షిక (h1) రెండోసారి వద్దు */
-/** ముంగిలి పైన పెద్ద బొమ్మల పలకలు: సైట్ ఏమిటో మొదటి చూపులోనే (English అక్షరాలు ఉన్న emoji వద్దు: 🔤, 📅) */
-const HERO_TILES = [
-  { Icon: null, name: "అక్షరాలు", line: "అ నుంచి ఱ వరకు", href: "/aksharamala" },
-  { Icon: QuoteIcon, name: "పద్యాలు", line: "చదవండి, వినండి", href: "/poems" },
-  { Icon: BookIcon, name: "కథలు", line: "నీతి కథలు", href: "/kathamala" },
-  { Icon: ChatIcon, name: "సామెతలు", line: "అర్థంతో", href: "/sametalu" },
-  { Icon: CalendarIcon, name: "పంచాంగం", line: "తిథి, నక్షత్రం", href: "/panchangam" },
-  { Icon: ImageIcon, name: "రోజూ పోస్టర్", line: "WhatsApp లో పంపండి", href: "#today-h" },
-] as const;
+/** బొమ్మల పలకల గ్రిడ్ (HERO_TILES) ఇక్కడ నుంచి తీసేశాం — ఇప్పుడు నావ్‌బార్‌లో ఇవే వర్గాలు
+   డ్రాప్‌డౌన్ సబ్‌మెనూలుగా ఉన్నాయి (అక్షరాలు/వ్యాకరణం/పద్యాలు/చదువు/కళలు/పంచాంగం/ఆటలు) —
+   ముంగిలిలో మళ్ళీ అవే కార్డులు చూపించడం నకిలీ (duplicate menu review, 2026-12) */
 
 type HomeTab = "today" | "malas" | "kids" | "about";
 const HOME_TABS: { id: HomeTab; label: string }[] = [
@@ -230,39 +224,6 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
           <p className="rb-hero__lead">
             <strong>తెలుగు నేర్చుకోవడానికి ఉచిత వెబ్‌సైట్</strong> — పిల్లలకూ, పెద్దలకూ. ఏది కావాలో బొమ్మ నొక్కండి.
           </p>
-          {/* ఇది ఏమిటో ఒక్క చూపులో: పెద్ద బొమ్మలు, ఒక్కో మాట */}
-          <ul className="rb-hero-tiles" aria-label="రత్నాలబాలలో ఏమున్నాయి">
-            {HERO_TILES.map((t) => {
-              const tileBody = (
-                <>
-                  <span className={`rb-hero-tile__icon${t.Icon ? "" : " rb-hero-tile__icon--letter"}`} aria-hidden="true">
-                    {t.Icon ? <t.Icon size={40} /> : "అ"}
-                  </span>
-                  <span className="rb-hero-tile__name">{t.name}</span>
-                  <span className="rb-hero-tile__line">{t.line}</span>
-                </>
-              );
-              /* "రోజూ పోస్టర్" పలక #today-h కు స్క్రోల్ చేయాలని ఉద్దేశం, కానీ ట్యాబ్‌లుగా మార్చాక
-                 "ఈ రోజు పాఠం" ట్యాబ్ ఎంచుకోనప్పుడు ఆ id DOM లో ఉండదు — అందుకే బటన్‌గా, ట్యాబ్‌ను కూడా మారుస్తూ
-                 (hero-tile anchor fix, tabs redesign follow-up, 2026-12) */
-              if (t.href === "#today-h") {
-                return (
-                  <li key={t.href}>
-                    <button type="button" onClick={() => goTab("today")} className="rb-hero-tile rb-hero-tile--btn">
-                      {tileBody}
-                    </button>
-                  </li>
-                );
-              }
-              return (
-                <li key={t.href}>
-                  <Link href={t.href} className="rb-hero-tile">
-                    {tileBody}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
 
           <div className="rb-row rb-row--center rb-row--stack-xs rb-hero__actions">
             <Button onClick={() => goTab("today")} className="rb-btn rb-btn--ink rb-btn--lg">

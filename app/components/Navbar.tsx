@@ -434,6 +434,8 @@ function NavbarView({ pathname }: { pathname: string | null }) {
       <AppBar position="sticky" elevation={0} className="rb-nav">
         <Toolbar ref={toolbarRef} disableGutters className="rb-nav__bar" data-mode={mode ?? "auto"}>
           <Link ref={brandRef} href="/" aria-label="రత్నాలబాల–జ్ఞానమాల, ముంగిలి" className="rb-nav__brand">
+            {/* తాతగారి బొమ్మ — ముంగిలి హీరో నుంచి ఇక్కడికి తరలించాం, ఎప్పుడూ కనిపించేలా (2026-12) */}
+            <img src="/kavi-hero.webp" alt="" width={32} height={32} className="rb-nav__kavi" decoding="async" fetchPriority="low" />
             <span className="rb-nav__brand-text">
               <span className="rb-show-xs">రత్నాలబాల</span>
               <span className="rb-hide-xs">రత్నాలబాల–జ్ఞానమాల</span>
