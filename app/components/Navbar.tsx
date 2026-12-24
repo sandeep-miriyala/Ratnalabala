@@ -248,6 +248,10 @@ function DesktopNav({ compact, pathname }: { compact: boolean; pathname: string 
         {HOME_LABEL}
       </BarLink>
 
+      <BarLink href="/open-source" active={isActivePath("/open-source", pathname)} compact={compact}>
+        {OPEN_SOURCE_LABEL}
+      </BarLink>
+
       {NAV_GROUPS.map((g) => (
         <DesktopGroup key={g.label} group={g} compact={compact} pathname={pathname} />
       ))}
