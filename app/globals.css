@@ -1500,6 +1500,9 @@ body .rb-nav__bar {
 
 .rb-nav__desktop,
 .rb-nav__compact-tools { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; flex-shrink: 0; }
+/* డెస్క్‌టాప్‌లో compact మోడ్ కూడా ఇరుకైతే (చాలా మాలలు + చిన్న విండో) డ్రాయర్‌కు పడిపోకుండా,
+   స్క్రోల్ చేసుకునేలా — ఇప్పటికీ ఇదే "standard" డ్రాప్‌డౌన్ మెనూ కనిపిస్తుంది, ☰కు మారదు (2026-12) */
+@media (min-width: 900px) { .rb-nav__desktop { overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; } }
 
 /* మెనూ పిల్స్ వరుస, యుటిలిటీ ఐకాన్ల గుంపు (అభిప్రాయం/❤/చాట్-క్లాసిక్/రంగు/మోడ్/లాగిన్) మధ్య కొంచెం
    విడిగా కనిపించేలా — అన్నీ ఒకే వరుసలో నొక్కుకుపోయినట్టు కనిపించే సమస్యకు (2026-12 feedback) */
@@ -2411,10 +2414,12 @@ body .rb-drawer__row .MuiListItemText-primary { font-size: 1rem; font-weight: 60
 @keyframes rb-name-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .rb-brand__mark, .rb-brand__ra, .rb-brand__shine, .rb-brand__name { animation: none !important; } }
 :root[data-motion="off"] .rb-brand__mark, :root[data-motion="off"] .rb-brand__ra, :root[data-motion="off"] .rb-brand__shine, :root[data-motion="off"] .rb-brand__name { animation: none !important; }
-.rb-brand__words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+/* పేరు + ఉపశీర్షిక ఒకే లైన్‌లో (2026-12): రెండు వేర్వేరు వరుసలుగా కాకుండా, బేస్‌లైన్‌లో పక్కపక్కనే; ఇరుకైతేనే wrap */
+.rb-brand__words { display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; min-width: 0; }
 .rb-brand__name { font-size: clamp(1.8rem, 1.2rem + 2.2vw, 2.8rem); font-weight: 700; line-height: 1.2; color: #173d6e; }
 .rb-brand__sub { font-size: .6em; color: #9a5b00; }
 .rb-brand__tag { font-size: clamp(.92rem, .8rem + .45vw, 1.2rem); font-weight: 800; color: #9aa3b2; line-height: 1.4; white-space: nowrap; }
+.rb-brand__tag::before { content: "\2022  "; color: #9aa3b2; }
 .rb-brand__tag--s { color: #c25e00; }
 .rb-brand__tag--n { color: #0b3a8c; }
 .rb-brand__tag--g { color: #0f7a1f; }
@@ -2965,8 +2970,6 @@ select { background-color: var(--surface-elevated, #fff); color: var(--foregroun
 /* ═══ ఫోన్ / ఇన్‌స్టాల్ చేసిన యాప్ (PWA): పైన బొమ్మలు చిన్నవి ═══ */
 @media (max-width: 600px) {
   .rb-nav__compact-tools { gap: 2px; }
-  .rb-nav__compact-tools .rb-style-toggle { padding: 2px; border-radius: 10px; }
-  .rb-nav__compact-tools .rb-style-toggle button { min-height: 32px; min-width: 32px; padding: 0 6px; }
   .rb-nav__compact-tools svg { width: 18px !important; height: 18px !important; }
   body .rb-nav__compact-tools .rb-nav__icon-btn, body .rb-nav__compact-tools .MuiIconButton-root { width: 34px !important; height: 34px !important; min-width: 34px; min-height: 34px; padding: 6px; }
   .rb-nav__compact-tools .rb-nav__pill { min-height: 34px; padding: 2px 10px; font-size: .9rem; gap: 4px; }
@@ -3046,6 +3049,11 @@ select { background-color: var(--surface-elevated, #fff); color: var(--foregroun
 .rb-user__confirm { display: grid; gap: 8px; padding: 10px; border-radius: 12px; background: rgba(179, 38, 30, .07); }
 .rb-user__confirm p { margin: 0; line-height: 1.5; }
 .rb-drawer__user { padding: 4px 16px 8px; }
+/* డ్రాయర్‌లో ముఖ పేజీ రూపం (చాట్/క్లాసిక్) — పైన ఐకాన్ల వరుస నుంచి తీసేసి, లేబుల్‌తో ఇక్కడ (2026-12) */
+.rb-drawer__style { padding: 4px 16px 10px; }
+.rb-drawer__style-h { margin: 0 0 6px; font-size: .8rem; font-weight: 700; color: var(--muted-text); }
+.rb-drawer__style .rb-style-toggle { width: 100%; }
+.rb-drawer__style .rb-style-toggle button { flex: 1 1 0; justify-content: center; }
 .rb-user__row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 12px; border: 1px dashed var(--border-strong); border-radius: 12px; background: transparent; color: var(--foreground); font: inherit; font-weight: 700; text-align: start; cursor: pointer; }
 .rb-user__row:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .rb-user__opt { margin-inline-start: auto; font-size: .8rem; font-weight: 600; color: var(--muted-text); }
@@ -3060,7 +3068,7 @@ select { background-color: var(--surface-elevated, #fff); color: var(--foregroun
 .rb-privacy a { color: var(--primary); font-weight: 700; }
 
 /* ═══ పై పట్టీలో ఒకే బటన్: "Google తో ప్రవేశించండి" ═══ */
-.rb-user__signin { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 40px; padding: 4px 14px; border-radius: 999px; background: #f2c14e; color: #173d6e; font-weight: 800; font-size: .95rem; line-height: 1.2; text-decoration: none; white-space: nowrap; box-shadow: 0 1px 0 rgba(0, 0, 0, .15); }
+.rb-user__signin { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 40px; padding: 4px 14px; border: 0; border-radius: 999px; background: #f2c14e; color: #173d6e; font: inherit; font-weight: 800; font-size: .95rem; line-height: 1.2; text-decoration: none; white-space: nowrap; cursor: pointer; box-shadow: 0 1px 0 rgba(0, 0, 0, .15); }
 .rb-user__signin:hover { background: #ffd56b; }
 .rb-user__signin:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .rb-user__signin.is-compact { padding: 4px 10px; font-size: .9rem; }

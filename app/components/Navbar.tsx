@@ -26,7 +26,6 @@ import { ArrowForwardRounded as ArrowForwardRoundedIcon } from "@/lib/yuktai-ico
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import ModuleFavoriteButton from "@/app/components/ModuleFavoriteButton";
 import NavSearch from "@/app/components/ask/NavSearch";
 import UserButton, { LoginResultNote } from "@/app/components/UserButton";
 import StyleToggle from "@/app/components/ask/StyleToggle";
@@ -241,7 +240,7 @@ function GroupMenu({ anchor, onClose, groupIndex, pathname }: { anchor: HTMLElem
 }
 
 /* ─── one row of the bar ─── */
-function DesktopNav({ compact, pathname, withFavorite }: { compact: boolean; pathname: string | null; withFavorite: boolean }) {
+function DesktopNav({ compact, pathname }: { compact: boolean; pathname: string | null }) {
   return (
     <>
       <BarLink href="/" active={pathname === "/"} compact={compact}>
@@ -269,8 +268,6 @@ function DesktopNav({ compact, pathname, withFavorite }: { compact: boolean; pat
 
       {/* ప్రతి పేజీలోనూ పైన ఒకే వెతుకు బటన్ (2026-12) */}
       <NavSearch />
-      {withFavorite && <ModuleFavoriteButton />}
-      <StyleToggle compact={compact} />
       <NavColorPicker variant="bar" />
       <ThemeToggleButton variant={compact ? "icon" : "bar"} />
       <UserButton variant={compact ? "compact" : "bar"} />
@@ -323,6 +320,12 @@ function NavDrawer({ open, onClose, pathname }: { open: boolean; onClose: () => 
 
         <div className="rb-drawer__user">
           <UserButton variant="row" />
+        </div>
+
+        {/* ముఖ పేజీ రూపం (చాట్ / క్లాసిక్): ఇక్కడ లేబుల్‌తో స్పష్టంగా — పైన ఐకాన్ల వరుసలో అస్పష్టంగా ఉండేది (2026-12) */}
+        <div className="rb-drawer__style">
+          <p className="rb-drawer__style-h">ముఖ పేజీ రూపం</p>
+          <StyleToggle />
         </div>
 
         <div className="rb-drawer__body">
@@ -381,7 +384,12 @@ function useNavMode() {
     const available = bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - brand.offsetWidth - 24;
     const full = fullRef.current?.scrollWidth ?? Infinity;
     const compact = compactRef.current?.scrollWidth ?? Infinity;
-    setMode(full <= available ? "full" : compact <= available ? "compact" : "drawer");
+    // డెస్క్‌టాప్ వెడల్పుల్లో (≥900px) ఎప్పుడూ ☰ డ్రాయర్‌కు పడిపోకూడదు — "నిలువు మాలలు" డ్రాప్‌డౌన్లతో
+    // ఒక సాధారణ (standard) మెనూగానే కనిపించాలి; ఇరుకుగా ఉంటే compact లేబుళ్ళతో అయినా అదే పద్ధతి (2026-12)
+    const isDesktopWidth = typeof window !== "undefined" && window.innerWidth >= 900;
+    if (full <= available) setMode("full");
+    else if (compact <= available || isDesktopWidth) setMode("compact");
+    else setMode("drawer");
   }, []);
 
   useIsoLayoutEffect(() => {
@@ -399,18 +407,18 @@ function useNavMode() {
   return { mode, toolbarRef, brandRef, fullRef, compactRef };
 }
 
-function MeasureCopy({ innerRef, compact, withFavorite }: { innerRef: React.RefObject<HTMLDivElement | null>; compact: boolean; withFavorite: boolean }) {
+function MeasureCopy({ innerRef, compact }: { innerRef: React.RefObject<HTMLDivElement | null>; compact: boolean }) {
   return (
     <div aria-hidden className="rb-nav__measure">
       <div ref={innerRef} {...{ inert: true }} className="rb-nav__measure-inner">
-        <DesktopNav compact={compact} pathname={null} withFavorite={withFavorite} />
+        <DesktopNav compact={compact} pathname={null} />
       </div>
     </div>
   );
 }
 
 /* ─── navbar ─── */
-function NavbarView({ pathname, withFavorite }: { pathname: string | null; withFavorite: boolean }) {
+function NavbarView({ pathname }: { pathname: string | null }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { mode, toolbarRef, brandRef, fullRef, compactRef } = useNavMode();
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
@@ -432,18 +440,16 @@ function NavbarView({ pathname, withFavorite }: { pathname: string | null; withF
             </span>
           </Link>
 
-          <MeasureCopy innerRef={fullRef} compact={false} withFavorite={withFavorite} />
-          <MeasureCopy innerRef={compactRef} compact withFavorite={withFavorite} />
+          <MeasureCopy innerRef={fullRef} compact={false} />
+          <MeasureCopy innerRef={compactRef} compact />
 
           <nav aria-label="ప్రధాన మెనూ" className="rb-nav__desktop">
-            <DesktopNav compact={mode === "compact"} pathname={pathname} withFavorite={withFavorite} />
+            <DesktopNav compact={mode === "compact"} pathname={pathname} />
           </nav>
 
           {/* ☰ with a word — three lines alone may not be clear to older readers */}
           <div className="rb-nav__compact-tools">
             <NavSearch />
-            <StyleToggle compact />
-            {withFavorite && <ModuleFavoriteButton />}
             <UserButton variant="mini" />
             {/* చిన్న తెరలో ఐకాన్ మాత్రమే (అక్షరం దాక్కుంటుంది, aria-label తోనే అందుబాటు) */}
             <Button onClick={() => setDrawerOpen(true)} aria-expanded={drawerOpen} aria-haspopup="dialog" aria-label="మెనూ తెరవండి" startIcon={<MenuIcon />} className="rb-nav__pill rb-nav__outline rb-nav__menu-btn">
@@ -460,12 +466,12 @@ function NavbarView({ pathname, withFavorite }: { pathname: string | null; withF
 }
 
 function NavbarWithPath() {
-  return <NavbarView pathname={usePathname()} withFavorite />;
+  return <NavbarView pathname={usePathname()} />;
 }
 
 export default function Navbar() {
   return (
-    <Suspense fallback={<NavbarView pathname={null} withFavorite={false} />}>
+    <Suspense fallback={<NavbarView pathname={null} />}>
       <NavbarWithPath />
     </Suspense>
   );

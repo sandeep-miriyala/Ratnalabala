@@ -4,64 +4,37 @@
    FOOTER — ప్రతి పేజీ చివర (ఇంతకు ముందులా తెరపై అంటుకుని ఉండదు: చదివే అక్షరాలను కప్పదు)
 
    చిన్నగా, రెండు వరుసలే (పేరు, కార్టూన్, వాక్యం పైన పేరు పట్టీలో ఇప్పటికే ఉన్నాయి):
-   వరుస 1 : ముఖ్యమైన 7 లింకులు (yuktai icons తో)
-   వరుస 2 : © year యుక్తిశాల AI · సందర్శనలు · అభిప్రాయం · ఫాంట్ రూపకర్తలకు ధన్యవాదాలు · చివరి మార్పు
+   వరుస 1 : ముఖ్యమైన 4 లింకులు మాత్రమే (yuktai icons తో) — మిగిలినవి /gnanamala, /gurinchi లో (2026-12 సరళీకరణ)
+   వరుస 2 : © year యుక్తిశాల AI · సందర్శనలు · APK · గోప్యత · గురించి · అభిప్రాయం
 
    • తేలే బటన్లు (⚙, సహాయం) కప్పకుండా కింద ఖాళీ (bottomSpace)
-   • Year, visits, deploy time effects లోనే — render లో new Date() లేదు (Cache Components)
-   • Deploy time: NEXT_PUBLIC_DEPLOYED_AT (next.config.ts), India time, తెలుగు నెల పేర్లు
+   • Year, visits effects లోనే — render లో new Date() లేదు (Cache Components)
    • Styles: globals.css "rb-foot-*"
    ═══════════════════════════════════════════════════════════════ */
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookIcon, CalendarIcon, ChatIcon, ClockIcon, DownloadIcon, NamaskarIcon, PenIcon, PlayIcon, QuoteIcon, TextIcon, UsersIcon } from "@yuktishaalaa/yuktai/icons";
-
-/** Set at build time in next.config.ts → env.NEXT_PUBLIC_DEPLOYED_AT */
-const DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT ?? "";
-
-type Deployed = { iso: string; date: string; time: string };
-
-/** "11 అక్టో 2026" and "6:29 PM", always in India time */
-function formatDeployed(iso: string): Deployed | null {
-  const d = new Date(iso);
-  if (!iso || Number.isNaN(d.getTime())) return null;
-  const zone = { timeZone: "Asia/Kolkata" } as const;
-  // te-IN prints "11, అక్టో 2026" — build "11 అక్టో 2026" from the parts instead
-  const parts = new Intl.DateTimeFormat("te-IN", { ...zone, day: "numeric", month: "short", year: "numeric" }).formatToParts(d);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
-  return {
-    iso,
-    date: `${part("day")} ${part("month")} ${part("year")}`,
-    time: new Intl.DateTimeFormat("en-IN", { ...zone, hour: "numeric", minute: "2-digit", hour12: true }).format(d).toUpperCase(),
-  };
-}
+import { BookIcon, CalendarIcon, ChatIcon, DownloadIcon, TextIcon, UsersIcon } from "@yuktishaalaa/yuktai/icons";
 
 const FEEDBACK_URL = "https://forms.gle/neSAQEpdRrQZPCCQ8";
 
-/* ముంగిలి పైన "బొమ్మల పలకలు" (HERO_TILES, Ratnalabala.tsx) ఇప్పటికే అక్షరాలు/పద్యాలు/కథలు/సామెతలు/పంచాంగం
-   చూపిస్తాయి కాబట్టి ఇక్కడ అవే మళ్ళీ ఇవ్వం — పైన కనిపించని వర్గాలు (వ్యాకరణం, చదువు, కళలు) + అన్ని మాలల
-   సూచిక + ఉపయోగకర లింకులు మాత్రమే (duplicate footer link review, 2026-12) */
+/* ఫుటర్ సరళీకరణ (2026-12): చాలా లింకులు/వరుసలు ఉండేవి — ముఖ్యమైనవి మాత్రమే ఉంచాం.
+   మిగిలినవి (కళలు, పిల్లల ఆటలు, మా కవులు, ఫాంట్ రూపకర్తలు, చివరి మార్పు టైమ్‌స్టాంప్) /gnanamala,
+   /gurinchi వంటి పేజీల్లో ఇప్పటికే అందుబాటులో ఉన్నాయి — ప్రతి పేజీ చివర పునరావృతం అవసరం లేదు. */
 const LINKS: { label: string; href: string; Icon: typeof BookIcon }[] = [
   { label: "వ్యాకరణం", href: "/sandhi", Icon: TextIcon },
   { label: "చదువు", href: "/pustakamala", Icon: BookIcon },
-  { label: "కళలు", href: "/khatiMala", Icon: QuoteIcon },
   { label: "జ్ఞానమాల — అన్ని మాలలు", href: "/gnanamala", Icon: CalendarIcon },
-  { label: "సహాయ వీడియోలు", href: "/video", Icon: PlayIcon },
-  { label: "మా కవులు", href: "/mira", Icon: PenIcon },
-  { label: "పిల్లల ఆటలు", href: "/aatalu", Icon: PlayIcon },
   { label: "నా పేజీ", href: "/naa-peji", Icon: UsersIcon },
 ];
 
 export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }) {
   const [year, setYear] = useState<number | null>(null);
   const [views, setViews] = useState<number | null>(null);
-  const [deployed, setDeployed] = useState<Deployed | null>(null);
 
-  /* Year + deploy time — in the browser only */
+  /* Year — in the browser only */
   useEffect(() => {
     setYear(new Date().getFullYear());
-    setDeployed(formatDeployed(DEPLOYED_AT));
   }, []);
 
   /* Visits: count this visit, then read the total (a number only, nothing about the reader) */
@@ -128,17 +101,6 @@ export default function Footer({ bottomSpace = "0px" }: { bottomSpace?: string }
         <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
           <ChatIcon size={16} aria-hidden="true" /> అభిప్రాయం<span className="rb-sr-only"> (కొత్త ట్యాబ్‌లో)</span>
         </a>
-        <Link
-          href="/shailimala"
-          title="సిలికానాంధ్ర, FreeTeluguFonts.com, telugufonts.in, శ్రీ అప్పాజీ అంబరీష దర్భ గారు, శ్రీ పురుషోత్ కుమార్ గుత్తుల గారు మరియు ఇతర రూపకర్తలు. ఫాంట్లన్నీ శైలిమాలలో."
-        >
-          <NamaskarIcon size={16} aria-hidden="true" /> ఫాంట్ రూపకర్తలకు ధన్యవాదాలు
-        </Link>
-        {deployed && (
-          <time dateTime={deployed.iso} title="ఈ సైట్ చివరిసారి నవీకరించిన సమయం (IST)">
-            <ClockIcon size={16} aria-hidden="true" /> చివరి మార్పు: {deployed.date}, {deployed.time}
-          </time>
-        )}
       </div>
     </footer>
   );

@@ -2,7 +2,10 @@
 
 /* Google తో ప్రవేశం — ఐచ్ఛికం. ప్రవేశం లేకుండానే అన్నీ పనిచేస్తాయి.
    variant="icon": పై పట్టీలో చిన్న బటన్ (desktop).  variant="row": మెనూ (drawer) లో ఒక వరుస.
-   GOOGLE_CLIENT_ID సర్వర్‌లో లేకపోతే ఏమీ చూపించదు. */
+   GOOGLE_CLIENT_ID సర్వర్‌లో లేకపోతే ఏమీ చూపించదు.
+   "ప్రవేశం" నొక్కితే నేరుగా Google కి కాదు — ముందు SignInChoice పాప్‌ఓవర్‌లో
+   "సాధారణ వినియోగదారు" (Google) vs "Admin" (/admin/login) అని అడుగుతుంది (2026-12,
+   admin login పేజీ ఎక్కడి నుంచీ కనిపించట్లేదన్న ఫీడ్‌బ్యాక్ మేరకు). */
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -18,6 +21,24 @@ const RESULT_TEXT = {
   start: "ప్రవేశించడానికి పైన వ్యక్తి గుర్తు (ఫోన్‌లో: మెనూ) → \"Google తో ప్రవేశించండి\" నొక్కండి.",
   cancelled: "ప్రవేశం రద్దు చేశారు. లాగిన్ లేకుండానే అన్నీ వాడవచ్చు.",
 } as const;
+
+/* ప్రవేశించని వారు "ప్రవేశం" నొక్కితే నేరుగా Google కి కాకుండా, ముందుగా
+   "సాధారణ వినియోగదారా, Admin నా?" అని అడుగుతుంది — admin login పేజీ ఇక్కడ్నుంచి
+   కనిపించట్లేదన్న ఫీడ్‌బ్యాక్ మేరకు (2026-12). Admin ఎంపిక /admin/login కు తీసుకెళుతుంది. */
+function SignInChoice({ href, onClose }: { href: string; onClose: () => void }) {
+  return (
+    <div className="rb-user__panel rb-user__choice">
+      <p className="rb-user__title">ఎలా ప్రవేశించాలి?</p>
+      <a href={href} className="rb-user__action is-main" onClick={onClose}>
+        <PersonIcon size={18} aria-hidden="true" /> సాధారణ వినియోగదారు — Google తో ప్రవేశం
+      </a>
+      <Link href="/admin/login" className="rb-user__action" onClick={onClose}>
+        <ShieldCheckIcon size={18} aria-hidden="true" /> Admin ప్రవేశం
+      </Link>
+      <p className="rb-user__fine">పాఠకులకు ఐచ్ఛికం; Admin సైట్ నిర్వహణ కోసం మాత్రమే.</p>
+    </div>
+  );
+}
 
 function initial(name: string) {
   return Array.from(name.trim())[0]?.toUpperCase() || "?";
@@ -137,8 +158,8 @@ export function LoginResultNote() {
 
 /**
  * variant:
- *   "bar"     — పై మెనూ పట్టీలో పూర్తి బటన్: "Google తో ప్రవేశించండి" (ఒక్క నొక్కు → Google)
- *   "compact" — ఇరుకైన desktop పట్టీ: "Google ప్రవేశం"
+ *   "bar"     — పై మెనూ పట్టీలో పూర్తి బటన్: "ప్రవేశించండి" (నొక్కితే సాధారణ/Admin ఎంపిక)
+ *   "compact" — ఇరుకైన desktop పట్టీ: "ప్రవేశం"
  *   "mini"    — ఫోన్ పై పట్టీ: "ప్రవేశం" అనే చిన్న బటన్
  *   "row"     — ☰ మెనూ (drawer) లో ఒక వరుస
  * ప్రవేశించాక అన్నిటిలో: పేరు మొదటి అక్షరం → నొక్కితే బయటకు / ఖాతా తొలగింపు.
@@ -146,6 +167,7 @@ export function LoginResultNote() {
 export default function UserButton({ variant = "bar" }: { variant?: "bar" | "compact" | "mini" | "row" }) {
   const { user, signInHref } = useUser();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [choiceAnchor, setChoiceAnchor] = useState<HTMLElement | null>(null);
   const [href, setHref] = useState("/api/auth/google/start");
 
   // ఈ పేజీకే తిరిగి రావడానికి (browser లో మాత్రమే తెలుస్తుంది)
@@ -155,25 +177,50 @@ export default function UserButton({ variant = "bar" }: { variant?: "bar" | "com
   // ప్రవేశించిన వారికి జవాబు రాగానే బటన్ బదులు వారి ఫోటో / అక్షరం వస్తుంది.
 
   const open = (e: React.MouseEvent<HTMLElement>) => setAnchor(e.currentTarget);
+  const openChoice = (e: React.MouseEvent<HTMLElement>) => setChoiceAnchor(e.currentTarget);
   const tip = "ఐచ్ఛికం: Google నుంచి పేరు, email మాత్రమే. ప్రవేశించకుండానే అన్నీ వాడవచ్చు.";
 
-  /* ప్రవేశించని వారికి: ఒకే బటన్, నేరుగా Google కి */
+  /* ప్రవేశించని వారికి: "ప్రవేశం" నొక్కితే ముందు ఎంపిక (సాధారణ వినియోగదారు / Admin) — నేరుగా Google కి కాదు */
   if (!user) {
     if (variant === "row")
       return (
-        <a href={href} className="rb-user__row">
-          <LoginIcon size={20} aria-hidden="true" />
-          <span>Google తో ప్రవేశించండి</span>
-          <span className="rb-user__opt">ఐచ్ఛికం</span>
-        </a>
+        <>
+          <button type="button" className="rb-user__row" onClick={openChoice} aria-haspopup="dialog" aria-expanded={!!choiceAnchor}>
+            <LoginIcon size={20} aria-hidden="true" />
+            <span>ప్రవేశించండి</span>
+            <span className="rb-user__opt">ఐచ్ఛికం</span>
+          </button>
+          <Popover
+            open={!!choiceAnchor}
+            anchorEl={choiceAnchor}
+            onClose={() => setChoiceAnchor(null)}
+            anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+            transformOrigin={{ vertical: "top", horizontal: "left" }}
+            slotProps={{ paper: { className: "rb-user__pop" } }}
+          >
+            <SignInChoice href={href} onClose={() => setChoiceAnchor(null)} />
+          </Popover>
+        </>
       );
     return (
-      <Tooltip title={tip}>
-        <a href={href} className={`rb-user__signin${variant === "bar" ? "" : " is-compact"}`}>
-          <LoginIcon size={18} aria-hidden="true" />
-          {variant === "mini" ? "ప్రవేశం" : variant === "compact" ? "Google ప్రవేశం" : "Google తో ప్రవేశించండి"}
-        </a>
-      </Tooltip>
+      <>
+        <Tooltip title={tip}>
+          <button type="button" className={`rb-user__signin${variant === "bar" ? "" : " is-compact"}`} onClick={openChoice} aria-haspopup="dialog" aria-expanded={!!choiceAnchor}>
+            <LoginIcon size={18} aria-hidden="true" />
+            {variant === "mini" ? "ప్రవేశం" : variant === "compact" ? "ప్రవేశం" : "ప్రవేశించండి"}
+          </button>
+        </Tooltip>
+        <Popover
+          open={!!choiceAnchor}
+          anchorEl={choiceAnchor}
+          onClose={() => setChoiceAnchor(null)}
+          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+          transformOrigin={{ vertical: "top", horizontal: "right" }}
+          slotProps={{ paper: { className: "rb-user__pop" } }}
+        >
+          <SignInChoice href={href} onClose={() => setChoiceAnchor(null)} />
+        </Popover>
+      </>
     );
   }
 
