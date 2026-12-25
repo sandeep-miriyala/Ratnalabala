@@ -3578,15 +3578,6 @@ a.rb-user__row { text-decoration: none; }
 .rb-emoji-icon:only-child { margin-inline-end: 0; }
 .rb-emoji-sq { display: inline-block; width: .9em; height: .9em; margin-inline-end: .35em; vertical-align: -0.1em; border-radius: 2px; }
 
-/* §open-source — /open-source పేజీ: telugu-akshara crate live demo */
-.rb-opensource__demo { margin-top: 12px; }
-.rb-opensource__label { display: block; font-weight: 700; margin-bottom: 8px; }
-.rb-opensource__textarea { width: 100%; box-sizing: border-box; min-height: 90px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--background); color: var(--foreground); font-size: 1.1rem; resize: vertical; }
-.rb-opensource__count { margin: 14px 0 8px; font-weight: 700; color: var(--primary); }
-.rb-opensource__chips li { font-size: 1.2rem; }
-.rb-opensource__error { margin-top: 14px; color: var(--primary); font-weight: 700; }
-.rb-opensource__footnote { margin-top: 28px; color: var(--foreground-muted, inherit); }
-
 /* ═══ గురించి: సాంకేతికత (TechStack) ═══ */
 .rb-techstack { display: grid; gap: 10px; }
 .rb-techstack__lead { margin: 0 0 4px; color: var(--muted-text); }
@@ -3642,3 +3633,174 @@ a.rb-user__row { text-decoration: none; }
 @media (max-width: 400px) { .rb-brand__today { gap: 4px 8px; padding: 8px 10px; } }
 @media (prefers-reduced-motion: reduce) { .rb-diks__rose g { transition: none !important; } }
 .rb-diks__digits { min-height: 44px; font-weight: 700 !important; }
+
+
+/* §open-source — /open-source పేజీ: telugu-akshara crate live demo */
+.rb-opensource__quickstart {
+  margin: 16px 0;
+  padding: 16px 20px;
+}
+
+.rb-opensource__quickstart pre {
+  margin: 8px 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+}
+
+.rb-opensource__meta-line {
+  font-size: var(--fs-sm);
+  color: var(--muted-text);
+  margin: 8px 0 0;
+}
+
+.rb-opensource__compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.rb-opensource__demo {
+  margin-top: 12px;
+}
+
+.rb-opensource__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.rb-opensource__label {
+  display: block;
+  font-weight: 800;
+  margin-bottom: 0;
+}
+
+.rb-opensource__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rb-btn-preset,
+.rb-btn-subtle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 14px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.rb-btn-preset:hover,
+.rb-btn-subtle:hover {
+  background: var(--surface);
+  border-color: var(--primary);
+}
+
+.rb-btn-preset.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--background);
+}
+
+.rb-btn-preset:focus-visible,
+.rb-btn-subtle:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.rb-opensource__textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 100px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: var(--fs-lg);
+  line-height: 1.8;
+  resize: vertical;
+}
+
+.rb-opensource__textarea:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-color: var(--primary);
+}
+
+.rb-opensource__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+
+.rb-opensource__count {
+  margin: 0;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.rb-opensource__compare {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--muted-text);
+}
+
+.rb-opensource__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rb-opensource__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rb-opensource__chips li {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  min-height: 2.6rem;
+  padding: 4px 12px;
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.rb-opensource__empty {
+  margin: 12px 0 0;
+  color: var(--muted-text);
+}
+
+.rb-opensource__error {
+  margin-top: 14px;
+  color: var(--error);
+  font-weight: 700;
+}
+
+.rb-opensource__footnote {
+  margin-top: 28px;
+  color: var(--muted-text);
+}

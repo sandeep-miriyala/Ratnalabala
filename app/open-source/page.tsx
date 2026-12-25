@@ -6,6 +6,13 @@ export const metadata: Metadata = {
   title: "ఓపెన్ సోర్స్ — రత్నాలబాల జ్ఞానమాల",
   description:
     "రత్నాలబాల నుంచి పుట్టిన ఓపెన్ సోర్స్ Rust crate: telugu-akshara — తెలుగు వచనాన్ని అక్షరాలుగా విడగొట్టే లైబ్రరీ, crates.io లో అందరికీ ఉచితం.",
+  openGraph: {
+    title: "telugu-akshara — రత్నాలబాల ఓపెన్ సోర్స్ (Rust)",
+    description:
+      "తెలుగు వచనాన్ని వత్తులు, గుణింతాలు విరిగిపోకుండా మనం చదువుకునే అక్షరాలుగా విడగొట్టే zero-dependency Rust లైబ్రరీ.",
+    type: "website",
+    locale: "te_IN",
+  },
 };
 
 export default function OpenSourcePage() {
@@ -24,29 +31,80 @@ export default function OpenSourcePage() {
           crate. రత్నాలబాల వెబ్‌సైట్ లోపల అక్షర-వారీ ఆటలు, లెక్కింపు కోసం వాడిన లాజిక్ నుంచి వేరుచేసి,
           ఎవరైనా Rust ప్రాజెక్టులో వాడుకునేలా విడిగా ప్రచురించాం.
         </p>
-        <ul className="rb-pills">
+
+        <ul className="rb-pills" aria-label="ప్రాజెక్ట్ లింకులు">
           <li>
-            <a className="rb-pill" href="https://crates.io/crates/telugu-akshara" target="_blank" rel="noopener noreferrer">
+            <a
+              className="rb-pill"
+              href="https://crates.io/crates/telugu-akshara"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               crates.io ↗
             </a>
           </li>
           <li>
-            <a className="rb-pill" href="https://github.com/sandeep-miriyala/telugu-akshara" target="_blank" rel="noopener noreferrer">
+            <a
+              className="rb-pill"
+              href="https://github.com/sandeep-miriyala/telugu-akshara"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               GitHub ↗
             </a>
           </li>
           <li>
-            <a className="rb-pill" href="https://docs.rs/telugu-akshara" target="_blank" rel="noopener noreferrer">
+            <a
+              className="rb-pill"
+              href="https://docs.rs/telugu-akshara"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               docs.rs ↗
             </a>
           </li>
         </ul>
+
+        <div className="rb-card rb-opensource__quickstart">
+          <p className="rb-opensource__label">త్వరగా వాడుకోవడానికి (Rust):</p>
+          <pre>
+            <code>cargo add telugu-akshara</code>
+          </pre>
+          <p className="rb-opensource__meta-line">
+            <strong>29 యూనిట్ టెస్టులు</strong> · <strong>Zero dependencies</strong> ·{" "}
+            <strong>MIT / Apache-2.0</strong>
+          </p>
+        </div>
+
         <p>
-          <strong>29 యూనిట్ టెస్టులు</strong> — వేమన శతకం, సుమతీ శతకం, భద్రాచల రామదాసు కీర్తన,
-          పోతన భాగవతం లోని రెండు కష్టమైన పద్యాలు (దట్టమైన సమాస గొలుసులు), మరియు వత్తుల, గుణింతాల,
-          తెలుగు అంకెల విభిన్న సందర్భాలతో సహా — నిజమైన తెలుగు పద్యాలపై verify చేశాం, కేవలం నిఘంటువు
-          పదాలపై మాత్రమే కాదు. MIT / Apache-2.0 లైసెన్సుల కింద, ఎవరైనా ఉచితంగా వాడుకోవచ్చు.
+          వేమన శతకం, సుమతీ శతకం, భద్రాచల రామదాసు కీర్తన, పోతన భాగవతం లోని రెండు కష్టమైన పద్యాలు
+          (దట్టమైన సమాస గొలుసులు), మరియు వత్తుల, గుణింతాల, తెలుగు అంకెల విభిన్న సందర్భాలతో సహా —
+          నిజమైన తెలుగు పద్యాలపై verify చేశాం, కేవలం నిఘంటువు పదాలపై మాత్రమే కాదు.
         </p>
+      </section>
+
+      <section>
+        <h2>ఎందుకు అవసరం?</h2>
+        <div className="rb-opensource__compare-grid">
+          <div className="rb-card">
+            <p>
+              ❌ <strong>సాధారణ <code>.chars()</code>:</strong> ప్రతి హల్లు, గుణింతం, విసర్గ
+              విడివిడిగా విరిగిపోతాయి.
+            </p>
+            <p lang="te">
+              <code>దుఃఖ</code> → ద, ు, ః, ఖ
+            </p>
+          </div>
+          <div className="rb-card">
+            <p>
+              ✅ <strong><code>telugu-akshara</code>:</strong> మనం చదువుకునే అసలైన అక్షరాలుగా
+              నీట్‌గా విడిపోతాయి.
+            </p>
+            <p lang="te">
+              <code>దుఃఖ</code> → దుః, ఖ
+            </p>
+          </div>
+        </div>
       </section>
 
       <section>
