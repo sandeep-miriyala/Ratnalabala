@@ -237,6 +237,19 @@ export default function RatnalabalaHighlights({ poets, hideHero = false }: { poe
       </header>
       )}
 
+      {/* ═══════════ 2ఎ. 2027 పంచాంగం + పద్యాల క్యాలెండర్ PDF — ఎప్పుడూ కనిపించే డౌన్‌లోడ్ బ్యానర్ ═══════════ */}
+      <div className="rb-container">
+        <div className="rb-panel rb-row rb-row--between rb-row--stack-xs">
+          <div className="rb-stack">
+            <h2>2027 పంచాంగం + పద్యాల క్యాలెండర్ (PDF)</h2>
+            <p>12 నెలల తిథి, నక్షత్రం, పండుగలు — ప్రతి నెలకు 3 పద్యాలు మిరియాల వెంకటరత్నం గారివి కలిపి, ఒకే PDF లో.</p>
+          </div>
+          <a href="/downloads/Ratnalabala-Panchangam-2027.pdf" download="Ratnalabala-Panchangam-2027.pdf" className="rb-btn rb-btn--primary">
+            PDF డౌన్‌లోడ్
+          </a>
+        </div>
+      </div>
+
       {/* ═══════════ 2బి. ఒక్క చూపులో ఎంత ఉందో — అంకెలు (ఎప్పుడూ కనిపిస్తాయి, ట్యాబ్‌లతో సంబంధం లేకుండా) ═══════════ */}
       <CountUpStats />
 

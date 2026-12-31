@@ -48,6 +48,27 @@ export default function PanchangamMala() {
   const [picked, setPicked] = useState<Date | null>(null);
   const [loc, setLoc] = useState<Loc>(null);
   const [geo, setGeo] = useState<"idle" | "wait" | "found" | LocateError>("idle");
+  const [imgBusy, setImgBusy] = useState(false);
+
+  // ప్రతి నెల చిత్రాన్ని విడిగా డౌన్‌లోడ్ చేస్తుంది (.zip లేకుండా) — ఫోన్‌లో zip తెరవలేనివారికీ సులువు.
+  // బ్రౌజర్ ఒకేసారి చాలా డౌన్‌లోడ్‌లను ఆపకుండా ఒక్కొక్కటి మధ్య కొంచెం ఆగి (400ms) చేస్తుంది.
+  const downloadAllPanchangamImages = async () => {
+    setImgBusy(true);
+    try {
+      for (let m = 1; m <= 12; m++) {
+        const mm = String(m).padStart(2, "0");
+        const a = document.createElement("a");
+        a.href = `/downloads/panchangam-2027/Ratnalabala-Panchangam-2027-Month-${mm}.png`;
+        a.download = `Ratnalabala-Panchangam-2027-Month-${mm}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        await new Promise((r) => setTimeout(r, 400));
+      }
+    } finally {
+      setImgBusy(false);
+    }
+  };
 
   useEffect(() => {
     const now = new Date();
@@ -242,6 +263,36 @@ export default function PanchangamMala() {
         <p className="rb-pan-small">
           మీ కుటుంబపు పుట్టినరోజులు, పెద్దల తిథులు తెలుగు తిథి ప్రకారం ఏ తేదీకో చూడాలా?{" "}
           <Link href="/tithulu" className="rb-pan-link">మన తిథులు →</Link>
+        </p>
+      </section>
+
+      {/* ── పూర్తి సంవత్సర PDF డౌన్‌లోడ్ ── */}
+      <section className="rb-pan-card" aria-labelledby="pan-pdf">
+        <h2 id="pan-pdf" className="rb-pan-h2"><BookIcon size={22} aria-hidden="true" /> 2027 పూర్తి పంచాంగ క్యాలెండర్ (PDF)</h2>
+        <p className="rb-pan-small">
+          12 నెలల తిథి, నక్షత్రం, పండుగలు — ప్రతి నెలకు 3 పద్యాలు (మిరియాల వెంకటరత్నం గారివి) తో కలిపి, ప్రింట్ చేసుకోవడానికి అనువుగా ఒకే PDF లో.
+        </p>
+        <a
+          href="/downloads/Ratnalabala-Panchangam-2027.pdf"
+          download="Ratnalabala-Panchangam-2027.pdf"
+          className="rb-pan-btn"
+        >
+          PDF డౌన్‌లోడ్ చేసుకోండి
+        </a>
+      </section>
+
+      {/* ── WhatsApp స్టేటస్ చిత్రాలు — మొబైల్‌లో పెట్టుకోవడానికి క్లీన్‌గా, zip లేకుండా ── */}
+      <section className="rb-pan-card" aria-labelledby="pan-status">
+        <h2 id="pan-status" className="rb-pan-h2"><BookIcon size={22} aria-hidden="true" /> WhatsApp స్టేటస్ చిత్రాలు (12)</h2>
+        <p className="rb-pan-small">
+          ప్రతి నెలకు ఒక చిత్రం — ఆ నెల పేరు + ముఖ్య పండుగలు మాత్రమే, పెద్ద అక్షరాలతో, చిన్న ఫోన్ స్క్రీన్‌లో కూడా స్పష్టంగా
+          కనిపించేలా తయారుచేశాం (పూర్తి పంచాంగం వివరాలు పైన PDF లో ఉంటాయి).
+        </p>
+        <button type="button" className="rb-pan-btn" onClick={() => void downloadAllPanchangamImages()} disabled={imgBusy}>
+          {imgBusy ? "డౌన్‌లోడ్ అవుతోంది…" : "స్టేటస్ చిత్రాలు (12) డౌన్‌లోడ్"}
+        </button>
+        <p className="rb-pan-small">
+          చిత్రాలు zip లో కాకుండా ఒక్కొక్కటిగా డౌన్‌లోడ్ అవుతాయి — ఫోన్ గ్యాలరీ నుంచి నేరుగా WhatsApp స్టేటస్‌గా పెట్టుకోవచ్చు.
         </p>
       </section>
 
