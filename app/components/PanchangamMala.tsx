@@ -285,8 +285,9 @@ export default function PanchangamMala() {
       <section className="rb-pan-card" aria-labelledby="pan-status">
         <h2 id="pan-status" className="rb-pan-h2"><BookIcon size={22} aria-hidden="true" /> WhatsApp స్టేటస్ చిత్రాలు (12)</h2>
         <p className="rb-pan-small">
-          ప్రతి నెలకు ఒక చిత్రం — ఆ నెల పేరు + ముఖ్య పండుగలు మాత్రమే, పెద్ద అక్షరాలతో, చిన్న ఫోన్ స్క్రీన్‌లో కూడా స్పష్టంగా
-          కనిపించేలా తయారుచేశాం (పూర్తి పంచాంగం వివరాలు పైన PDF లో ఉంటాయి).
+          ప్రతి నెలకు ఒక పండుగ పోస్టర్ — మామిడాకుల తోరణం, తాతగారి ఫోటో, నెల పేరు + సంవత్సరం (2027),
+          ఆ నెల ముఖ్య రోజులు అన్నీ, ఆ నెల 3 పద్యాలు (మిరియాల వెంకటరత్నం గారివి) — అందంగా, చిన్న ఫోన్
+          స్క్రీన్‌లో కూడా స్పష్టంగా కనిపించేలా తయారుచేశాం (పూర్తి పంచాంగం వివరాలు పైన PDF లో ఉంటాయి).
         </p>
         <button type="button" className="rb-pan-btn" onClick={() => void downloadAllPanchangamImages()} disabled={imgBusy}>
           {imgBusy ? "డౌన్‌లోడ్ అవుతోంది…" : "స్టేటస్ చిత్రాలు (12) డౌన్‌లోడ్"}
