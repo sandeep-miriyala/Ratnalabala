@@ -48,6 +48,15 @@ type FontOption = { label: string; value: TeluguFont; group?: string };
 const GROUP_MINE = "నా ఫాంట్లు";
 const GROUP_SITE = "తెలుగు ఫాంట్లు";
 
+// NavaLipi fonts display Telugu Unicode text using Roman/English letterforms
+// (transliteration, not real Telugu script). Flagged so the UI can explain it
+// to the reader the moment one is picked.
+const TRANSLITERATION_FONTS = new Set<TeluguFont>([
+  "NavaLipi-Italic" as TeluguFont,
+  "NavaLipiEasy-Italic" as TeluguFont,
+  "NavaLipiPhonetic-Italic" as TeluguFont,
+]);
+
 type AgentDecision = { fontFamily: TeluguFont; fontSizeMultiplier: number; reason: string };
 
 /* ================================================================== */
@@ -382,6 +391,7 @@ export default function FontControlsTelugu({
   const isAtMax = fontSize >= hi;
   const isDefault = fontFamily === DEFAULT_FONT && Math.abs(fontSize - defaultSize) < 0.001;
   const sizePercent = Math.round((Number.isFinite(fontSize) ? fontSize : DEFAULT_SIZE) * 100);
+  const isTransliterationFont = TRANSLITERATION_FONTS.has(fontFamily);
 
   // Telugu A→Z; the current font is always an option (so the box is never blank)
   const options = useMemo(() => {
@@ -521,6 +531,27 @@ export default function FontControlsTelugu({
                 నా ఫాంట్
               </Button>
             </Tooltip>
+
+            {/* 🔤→🔡 NavaLipi fonts show Telugu as English/Roman letters —
+                explain that the moment one is picked, bilingually. */}
+            {isTransliterationFont && (
+              <Typography
+                role="status"
+                sx={{
+                  width: "100%",
+                  fontSize: "0.82rem",
+                  color: "var(--primary, #8b3a1f)",
+                  lineHeight: 1.6,
+                  mt: 0.5,
+                }}
+              >
+                ఇది తెలుగును ఆంగ్ల అక్షరాల్లో (రోమన్ లిపిలో) చూపించే ప్రత్యేక ఫాంట్ — అసలు తెలుగు
+                లిపి కాదు.
+                <br />
+                This is a special font that displays Telugu as English/Roman letters —
+                it isn&apos;t real Telugu script.
+              </Typography>
+            )}
           </Box>
 
           {/* 🔠 Size */}
