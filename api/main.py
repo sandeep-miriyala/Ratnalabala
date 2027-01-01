@@ -261,6 +261,10 @@ FONT_CATALOG = [
     {"label": "శీల వీర్రాజు", "value": "SeelaVeerraju"},
     {"label": "ఎస్ పి బాలసుబ్రహ్మణ్యం", "value": "SPBalasubrahmanyam"},
     {"label": "శ్యామల రమణ", "value": "Syamala Ramana"},
+    {"label": "నవలిపి (క్లాసిక్)", "value": "NavaLipi-Italic"},
+    {"label": "నవలిపి (ఈజీ)", "value": "NavaLipiEasy-Italic"},
+    {"label": "నవలిపి (ఫొనెటిక్)", "value": "NavaLipiPhonetic-Italic"},
+    {"label": "రాంషా", "value": "Ramsha"},
 ]
 
 FONT_VALUES = {f["value"] for f in FONT_CATALOG}
@@ -332,6 +336,10 @@ FONT_FILES: dict[str, tuple[tuple[str, ...], int, bool]] = {
     "SeelaVeerraju": (("SeelaVeerraju.otf", "SeelaVeerraju.ttf"), 400, False),
     "SPBalasubrahmanyam": (("SPBalasubrahmanyam.otf", "SPBalasubrahmanyam.ttf"), 400, False),
     "Syamala Ramana": (("Syamala Ramana.otf",), 400, False),
+    "NavaLipi-Italic": (("NavaLipi-Italic.ttf",), 400, True),
+    "NavaLipiEasy-Italic": (("NavaLipiEasy-Italic.ttf",), 400, True),
+    "NavaLipiPhonetic-Italic": (("NavaLipiPhonetic-Italic.ttf",), 400, True),
+    "Ramsha": (("Ramsha.ttf",), 400, False),
 }
 
 # ── కొత్త ఫాంట్లు తమంతట తామే ──────────────────────────────────────

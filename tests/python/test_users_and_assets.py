@@ -150,6 +150,22 @@ class AutoFontTests(unittest.TestCase):
             for name in files:
                 self.assertTrue((fonts_dir / name).is_file(), f"{value}: {name}")
 
+    def test_special_font_labels_are_telugu_and_values_match_font_families(self):
+        expected = {
+            "NavaLipi-Italic": "నవలిపి (క్లాసిక్)",
+            "NavaLipiEasy-Italic": "నవలిపి (ఈజీ)",
+            "NavaLipiPhonetic-Italic": "నవలిపి (ఫొనెటిక్)",
+            "Ramsha": "రాంషా",
+        }
+        catalog = {font["value"]: font["label"] for font in main.FONT_CATALOG}
+        self.assertEqual({value: catalog.get(value) for value in expected}, expected)
+        self.assertTrue(set(expected).issubset(main.FONT_FILES))
+
+        payloads = {font["value"]: font for font in main.handle_fonts()[1]}
+        for value, label in expected.items():
+            self.assertEqual(payloads[value]["label"], label)
+            self.assertEqual(payloads[value]["value"], value)
+
 
 if __name__ == "__main__":
     unittest.main()
