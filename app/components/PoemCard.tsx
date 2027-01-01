@@ -177,10 +177,12 @@ const DEFAULT_KAVI_IMAGE_SRC = "/CartoonStyle.png";
 
 const KAVI_IMAGE_MAP: Record<string, string> = {
   "డాక్టర్ మిరియాల రామకృష్ణ": "/MiriaPen.jpg",
+  "నిర్మాణం, పర్యవేక్షణ, సారధ్యం  మిరియాల దిలీపు": "/Dileep.jpeg"
 };
 
 const KAVI_FOCAL_MAP: Record<string, string> = {
   "డాక్టర్ మిరియాల రామకృష్ణ": "50% 15%",
+  "నిర్మాణం, పర్యవేక్షణ, సారధ్యం  మిరియాల దిలీపు": "50% 15%",
 };
 const DEFAULT_FOCAL_POINT = "50% 20%";
 
