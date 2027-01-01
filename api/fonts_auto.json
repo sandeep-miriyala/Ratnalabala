@@ -1,5 +1,26 @@
 [
   {
+    "value": "NavaLipi-Italic",
+    "label": "NavaLipi Italic",
+    "file": "NavaLipi-Italic.ttf",
+    "weight": 400,
+    "italic": true
+  },
+  {
+    "value": "NavaLipiEasy-Italic",
+    "label": "NavaLipiEasy Italic",
+    "file": "NavaLipiEasy-Italic.ttf",
+    "weight": 400,
+    "italic": true
+  },
+  {
+    "value": "NavaLipiPhonetic-Italic",
+    "label": "NavaLipiPhonetic Italic",
+    "file": "NavaLipiPhonetic-Italic.ttf",
+    "weight": 400,
+    "italic": true
+  },
+  {
     "value": "Ramsha",
     "label": "Ramsha",
     "file": "Ramsha.ttf",
