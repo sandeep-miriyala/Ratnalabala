@@ -1,27 +1,27 @@
 [
   {
-    "value": "NavaLipi-Italic",
+    "value": "నవలిపి (ఇటాలిక్)",
     "label": "నవలిపి (ఇటాలిక్)",
     "file": "NavaLipi-Italic.ttf",
     "weight": 400,
     "italic": true
   },
   {
-    "value": "NavaLipiEasy-Italic",
+    "value": "నవలిపి ఈజీ (ఇటాలిక్)",
     "label": "నవలిపి ఈజీ (ఇటాలిక్)",
     "file": "NavaLipiEasy-Italic.ttf",
     "weight": 400,
     "italic": true
   },
   {
-    "value": "NavaLipiPhonetic-Italic",
+    "value": "నవలిపి ఫొనెటిక్ (ఇటాలిక్)",
     "label": "నవలిపి ఫొనెటిక్ (ఇటాలిక్)",
     "file": "NavaLipiPhonetic-Italic.ttf",
     "weight": 400,
     "italic": true
   },
   {
-    "value": "Ramsha",
+    "value": "రాంషా",
     "label": "రాంషా",
     "file": "Ramsha.ttf",
     "weight": 400,
